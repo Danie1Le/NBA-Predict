@@ -87,14 +87,17 @@
   border-radius: 3px;
 }
 
-/* A team colour: --fill, or --fill-dark on the dark card (see teamFill in teams.js). */
+/* A team colour: --fill, or --fill-dark on the dark card, with the line colour
+   (as text colour) that reads on it (see teamFill in teams.js). */
 .team-fill {
   background-color: var(--fill);
+  color: var(--line);
 }
 
 @media (prefers-color-scheme: dark) {
   .team-fill {
     background-color: var(--fill-dark);
+    color: var(--line-dark);
   }
 }
 
