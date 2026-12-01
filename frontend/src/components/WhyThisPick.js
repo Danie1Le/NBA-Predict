@@ -71,8 +71,8 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
             })}
           </ol>
           <p className="text-small text-muted">
-            Each number is that input's push in log-odds; together with the model's baseline they give the
-            home team's chance to win.
+            The largest pushes, in log-odds. All 12 inputs together with the model's baseline give the home
+            team's chance to win.
           </p>
         </>
       )}
