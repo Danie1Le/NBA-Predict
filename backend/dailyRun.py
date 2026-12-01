@@ -154,7 +154,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
         _read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
         _read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
         today, _committed_models(model_path), counted)
-    summary_text = json.dumps(summary, indent=2) + '\n'
+    summary_text = json.dumps(summary, indent=2, allow_nan=False) + '\n'
 
     # 6. Write. Existing bytes are kept and new rows appended after them.
     _write_all([(team_games_path, _appended(team_games_text, TEAM_GAMES_COLUMNS, new_team_rows)),
