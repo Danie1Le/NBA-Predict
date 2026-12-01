@@ -69,12 +69,14 @@ NBA-Predict/
 │ ├── routes.py / main.py     # FastAPI app
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
 │ ├── test_leakage.py         # guards against the model seeing the future
-│ └── test_frozen_model.py    # the committed model matches a fresh train and its hash
+│ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
+│ ├── picksGuard.py           # append-only guard and commit times for Picks
+│ └── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
 │
 ├── frontend/                 # React app
 │ └── src/components/
 │
-├── .github/workflows/ci.yml  # leakage tests + frontend build on every PR and push to master
+├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
 ├── docs/adr/                 # architecture decision records
 ├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
 ├── README.md
@@ -181,3 +183,46 @@ python frozenModel.py
 
 Regenerating it is not a refresh. Any new file is a new Model Version with
 its own Live Record, so never overwrite the file a live record is using.
+
+---
+
+## 🔎 Verifying Picks
+
+Every **Pick** is a row in `live/picks.csv`, committed to this repo's git
+history before its game's **Tip-off**. Picks are only ever appended: no row is
+edited, reordered or removed, and a game never gets a second Pick (see
+`docs/adr/0002`). A Pick counts toward the **Live Record** only if the commit
+that added its row is timestamped before Tip-off. GitHub keeps its own push
+log for just 90 days, so the commit timestamp decides, and the GitHub Actions
+run logs are backup evidence.
+
+Anyone can check this from a full clone (a shallow clone can't show when rows
+were added, and the guard refuses one):
+
+```bash
+git clone https://github.com/Danie1Le/NBA-Predict.git && cd NBA-Predict
+
+# Each Pick's commit, commit time (UTC) and whether it beat Tip-off.
+python backend/picksGuard.py times
+
+# The same by hand: the commit that added each row...
+git blame -s live/picks.csv
+# ...and that commit's committer time.
+git show -s --format='%H %cI' <commit>
+
+# Every change ever made to the Picks file; each should only add lines.
+git log -p --format='%H %cI' -- live/picks.csv
+
+# The append-only check, between any earlier commit and now.
+python backend/picksGuard.py check --base <commit>
+```
+
+`picksGuard.py` needs only Python's standard library and git. The CI workflow
+runs the same check on every pull request (against the PR's base) and every
+push to `master` (against the commit before it), and fails on any edited,
+reordered or removed Pick. It then prints each Pick's commit time into the run
+log, so the
+[Actions run logs](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml)
+hold a second, independently timestamped copy of the evidence. To cross-check a
+Pick there, open a run from after the Pick's commit and find its `GAME_ID` in
+the "List each Pick's commit time" step.
