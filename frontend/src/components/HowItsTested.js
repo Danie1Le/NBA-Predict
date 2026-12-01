@@ -1,26 +1,8 @@
 import React from 'react';
 import { SOURCE_URL } from './TopBar';
-
-// The 2024-25 Backtest, as published in the README. It's bundled with the
-// page, so this section is static: no runtime data and no network calls.
-const BACKTEST = [
-  {
-    model: 'Shipped model',
-    detail: 'Logistic regression, 12 features. It makes the Picks.',
-    accuracy: '66.6%',
-    auc: '0.721',
-    logLoss: '0.613',
-    shipped: true,
-  },
-  {
-    model: 'Elo rating alone',
-    detail: 'The two teams’ Elo ratings and nothing else.',
-    accuracy: '66.1%',
-    auc: '0.717',
-    logLoss: '0.615',
-  },
-  { model: 'Home Baseline', detail: 'Always pick the home team.', accuracy: '54.1%', auc: null, logLoss: null },
-];
+// The 2024-25 Backtest from evaluate.py, bundled with the page (no runtime data
+// or network calls). readme.test.js holds the README's table to the same file.
+import BACKTEST from '../backtest.json';
 
 // A value the row doesn't have is a grey dash, never a zero.
 const Figure = ({ value }) => (value === null ? <span className="text-muted">–</span> : value);
@@ -87,6 +69,9 @@ const Backtest = () => (
         ))}
       </tbody>
     </table>
+    <p className="max-w-prose">
+      Logistic regression makes the Picks because, with about 1,000 training games, the tree models overfit.
+    </p>
     <p className="max-w-prose">
       On its high-confidence calls, 55% of games, the shipped model was right 74% of the time. Reproduce the table by
       running evaluate.py in the backend folder of the <TextLink href={SOURCE_URL}>Source on GitHub</TextLink>.

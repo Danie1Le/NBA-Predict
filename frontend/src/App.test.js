@@ -188,13 +188,20 @@ test("How it's tested shows the 2024-25 Backtest with the README's figures", () 
     'Log loss',
   ]);
 
-  const [, shipped, elo, home] = within(table).getAllByRole('row');
+  const [, shipped, forest, xgboost, elo, home] = within(table).getAllByRole('row');
   expect(within(shipped).getByRole('rowheader')).toHaveTextContent(/Shipped model/);
   expect(cellsOf(shipped)).toEqual(['66.6%', '0.721', '0.613']);
+  expect(within(forest).getByRole('rowheader')).toHaveTextContent(/Random forest/);
+  expect(cellsOf(forest)).toEqual(['63.3%', '0.698', '0.629']);
+  expect(within(xgboost).getByRole('rowheader')).toHaveTextContent(/XGBoost/);
+  expect(cellsOf(xgboost)).toEqual(['62.5%', '0.681', '0.649']);
   expect(within(elo).getByRole('rowheader')).toHaveTextContent(/Elo rating alone/);
   expect(cellsOf(elo)).toEqual(['66.1%', '0.717', '0.615']);
   expect(within(home).getByRole('rowheader')).toHaveTextContent(/Always pick the home team/);
   expect(cellsOf(home)).toEqual(['54.1%', '–', '–']);
+  expect(within(section).getByRole('region', { name: '2024-25 Backtest' })).toHaveTextContent(
+    /Logistic regression makes the Picks because, with about 1,000 training games, the tree models overfit\./,
+  );
 
   // The proof sits on the page; nothing opens a popup to show it.
   expect(screen.queryByRole('button', { name: /How it works/i })).not.toBeInTheDocument();

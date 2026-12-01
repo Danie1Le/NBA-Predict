@@ -1,0 +1,32 @@
+[
+  {
+    "model": "Shipped model",
+    "detail": "Logistic regression, 12 features. It makes the Picks.",
+    "accuracy": "66.6%",
+    "auc": "0.721",
+    "logLoss": "0.613",
+    "shipped": true
+  },
+  {
+    "model": "Random forest",
+    "detail": "The same 12 features.",
+    "accuracy": "63.3%",
+    "auc": "0.698",
+    "logLoss": "0.629"
+  },
+  {
+    "model": "XGBoost",
+    "detail": "The same 12 features.",
+    "accuracy": "62.5%",
+    "auc": "0.681",
+    "logLoss": "0.649"
+  },
+  {
+    "model": "Elo rating alone",
+    "detail": "The two teams’ Elo ratings and nothing else.",
+    "accuracy": "66.1%",
+    "auc": "0.717",
+    "logLoss": "0.615"
+  },
+  { "model": "Home Baseline", "detail": "Always pick the home team.", "accuracy": "54.1%", "auc": null, "logLoss": null }
+]
