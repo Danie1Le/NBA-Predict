@@ -9,7 +9,7 @@ import TopBar, { SOURCE_URL } from './components/TopBar';
 import WhyThisPick from './components/WhyThisPick';
 import { formatDate } from './formatDate';
 import { contributions, homeWinProbability, topContributions } from './matchup';
-import { matchupColors, TEAMS } from './teams';
+import { findByAbbreviation, matchupColors, TEAMS } from './teams';
 // Bundled at build time from live/ (scripts/bundleLiveFiles.js); each is null
 // until the daily run first publishes it. The site makes no network requests.
 import form from './generated/form.json';
@@ -19,9 +19,6 @@ import model from './generated/model.json';
 // Open on the 2025 Finals so there's something to look at right away.
 const DEFAULT_AWAY = 'IND';
 const DEFAULT_HOME = 'OKC';
-
-const findByAbbreviation = (abbreviation) =>
-  TEAMS.find((team) => team.abbreviation === abbreviation?.toUpperCase());
 
 const findTeam = (id) => TEAMS.find((team) => team.id === id);
 
