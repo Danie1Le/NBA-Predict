@@ -69,7 +69,8 @@
           "toward": "away",
           "team": "IND"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910069",
@@ -121,7 +122,8 @@
           "toward": "away",
           "team": "MEM"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910070",
@@ -173,7 +175,8 @@
           "toward": "home",
           "team": "MIA"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910071",
@@ -225,7 +228,8 @@
           "toward": "away",
           "team": "NYK"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910072",
@@ -277,7 +281,8 @@
           "toward": "home",
           "team": "HOU"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910073",
@@ -329,7 +334,8 @@
           "toward": "away",
           "team": "LAC"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910075",
@@ -381,7 +387,8 @@
           "toward": "away",
           "team": "UTA"
         }
-      ]
+      ],
+      "scored": false
     },
     {
       "game_id": "401910074",
@@ -433,7 +440,8 @@
           "toward": "away",
           "team": "MIN"
         }
-      ]
+      ],
+      "scored": false
     }
   ],
   "recent": []

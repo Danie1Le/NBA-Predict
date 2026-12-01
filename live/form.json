@@ -13,26 +13,6 @@
         "OPP_EFG_r10": 0.5349531592363148,
         "TOV_RATE_r10": 0.14292088086950555,
         "OREB_PCT_r10": 0.2915583096152591
-      },
-      "stats": {
-        "season_wins": 13,
-        "season_games": 19,
-        "season_win_pct": 0.6842105263157895,
-        "season_pts": 115.94736842105263,
-        "season_fg_pct": 0.44821052631578956,
-        "season_fg3_pct": 0.3444736842105263,
-        "season_ft_pct": 0.7645263157894737,
-        "last_5_wins": 5,
-        "last_5_games": 5,
-        "last_5_pts": 110.8,
-        "last_5_fg_pct": 0.43899999999999995,
-        "last_5_fg3_pct": 0.3602,
-        "last_5_ft_pct": 0.8092,
-        "last_5_reb": 48.4,
-        "last_5_ast": 28.0,
-        "last_5_tov": 13.6,
-        "last_10_wins": 8,
-        "last_10_games": 10
       }
     },
     "1610612738": {
@@ -46,26 +26,6 @@
         "OPP_EFG_r10": 0.5038765638673149,
         "TOV_RATE_r10": 0.14988700057367357,
         "OREB_PCT_r10": 0.30197037421058026
-      },
-      "stats": {
-        "season_wins": 13,
-        "season_games": 21,
-        "season_win_pct": 0.6190476190476191,
-        "season_pts": 111.33333333333333,
-        "season_fg_pct": 0.4458095238095238,
-        "season_fg3_pct": 0.3633809523809524,
-        "season_ft_pct": 0.7565238095238096,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 106.8,
-        "last_5_fg_pct": 0.446,
-        "last_5_fg3_pct": 0.3694,
-        "last_5_ft_pct": 0.7186000000000001,
-        "last_5_reb": 43.6,
-        "last_5_ast": 27.2,
-        "last_5_tov": 16.0,
-        "last_10_wins": 4,
-        "last_10_games": 10
       }
     },
     "1610612739": {
@@ -79,26 +39,6 @@
         "OPP_EFG_r10": 0.5758659636600851,
         "TOV_RATE_r10": 0.13412118412670737,
         "OREB_PCT_r10": 0.26325647706056576
-      },
-      "stats": {
-        "season_wins": 9,
-        "season_games": 20,
-        "season_win_pct": 0.45,
-        "season_pts": 117.45,
-        "season_fg_pct": 0.4718000000000001,
-        "season_fg3_pct": 0.3581500000000001,
-        "season_ft_pct": 0.7755000000000001,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 115.6,
-        "last_5_fg_pct": 0.46299999999999997,
-        "last_5_fg3_pct": 0.3412,
-        "last_5_ft_pct": 0.8322,
-        "last_5_reb": 40.4,
-        "last_5_ast": 24.8,
-        "last_5_tov": 13.8,
-        "last_10_wins": 4,
-        "last_10_games": 10
       }
     },
     "1610612740": {
@@ -112,26 +52,6 @@
         "OPP_EFG_r10": 0.5366045928966131,
         "TOV_RATE_r10": 0.13390020761212368,
         "OREB_PCT_r10": 0.2962195742592162
-      },
-      "stats": {
-        "season_wins": 7,
-        "season_games": 22,
-        "season_win_pct": 0.3181818181818182,
-        "season_pts": 113.77272727272727,
-        "season_fg_pct": 0.45045454545454544,
-        "season_fg3_pct": 0.3324090909090909,
-        "season_ft_pct": 0.7970909090909092,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 107.4,
-        "last_5_fg_pct": 0.41419999999999996,
-        "last_5_fg3_pct": 0.29860000000000003,
-        "last_5_ft_pct": 0.745,
-        "last_5_reb": 48.8,
-        "last_5_ast": 20.8,
-        "last_5_tov": 14.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612741": {
@@ -145,26 +65,6 @@
         "OPP_EFG_r10": 0.5252663096487108,
         "TOV_RATE_r10": 0.15087433213187706,
         "OREB_PCT_r10": 0.2650612013234631
-      },
-      "stats": {
-        "season_wins": 7,
-        "season_games": 19,
-        "season_win_pct": 0.3684210526315789,
-        "season_pts": 115.94736842105263,
-        "season_fg_pct": 0.4583157894736841,
-        "season_fg3_pct": 0.3374736842105263,
-        "season_ft_pct": 0.7901052631578948,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 115.2,
-        "last_5_fg_pct": 0.469,
-        "last_5_fg3_pct": 0.3758,
-        "last_5_ft_pct": 0.8290000000000001,
-        "last_5_reb": 40.8,
-        "last_5_ast": 29.4,
-        "last_5_tov": 12.6,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612742": {
@@ -178,26 +78,6 @@
         "OPP_EFG_r10": 0.5756623742488273,
         "TOV_RATE_r10": 0.14212108234790172,
         "OREB_PCT_r10": 0.26420186617861036
-      },
-      "stats": {
-        "season_wins": 12,
-        "season_games": 20,
-        "season_win_pct": 0.6,
-        "season_pts": 112.25,
-        "season_fg_pct": 0.4645,
-        "season_fg3_pct": 0.34075,
-        "season_ft_pct": 0.7854500000000001,
-        "last_5_wins": 4,
-        "last_5_games": 5,
-        "last_5_pts": 112.0,
-        "last_5_fg_pct": 0.46319999999999995,
-        "last_5_fg3_pct": 0.3338,
-        "last_5_ft_pct": 0.7838,
-        "last_5_reb": 42.2,
-        "last_5_ast": 27.8,
-        "last_5_tov": 13.2,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612743": {
@@ -211,26 +91,6 @@
         "OPP_EFG_r10": 0.5652308136863928,
         "TOV_RATE_r10": 0.1273398568620966,
         "OREB_PCT_r10": 0.25003400993572444
-      },
-      "stats": {
-        "season_wins": 11,
-        "season_games": 19,
-        "season_win_pct": 0.5789473684210527,
-        "season_pts": 114.73684210526316,
-        "season_fg_pct": 0.4789999999999999,
-        "season_fg3_pct": 0.34,
-        "season_ft_pct": 0.8271052631578947,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 115.2,
-        "last_5_fg_pct": 0.4548,
-        "last_5_fg3_pct": 0.34500000000000003,
-        "last_5_ft_pct": 0.883,
-        "last_5_reb": 42.8,
-        "last_5_ast": 26.4,
-        "last_5_tov": 13.4,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612744": {
@@ -244,26 +104,6 @@
         "OPP_EFG_r10": 0.5339249177593618,
         "TOV_RATE_r10": 0.16076108375866668,
         "OREB_PCT_r10": 0.3054482705575641
-      },
-      "stats": {
-        "season_wins": 11,
-        "season_games": 20,
-        "season_win_pct": 0.55,
-        "season_pts": 110.95,
-        "season_fg_pct": 0.44625000000000004,
-        "season_fg3_pct": 0.359,
-        "season_ft_pct": 0.7859,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 102.8,
-        "last_5_fg_pct": 0.43360000000000004,
-        "last_5_fg3_pct": 0.3238,
-        "last_5_ft_pct": 0.7594000000000001,
-        "last_5_reb": 44.2,
-        "last_5_ast": 27.6,
-        "last_5_tov": 17.4,
-        "last_10_wins": 4,
-        "last_10_games": 10
       }
     },
     "1610612745": {
@@ -277,26 +117,6 @@
         "OPP_EFG_r10": 0.5311764020005715,
         "TOV_RATE_r10": 0.1260537595746296,
         "OREB_PCT_r10": 0.32028187695298543
-      },
-      "stats": {
-        "season_wins": 16,
-        "season_games": 21,
-        "season_win_pct": 0.7619047619047619,
-        "season_pts": 118.23809523809524,
-        "season_fg_pct": 0.4954761904761906,
-        "season_fg3_pct": 0.38100000000000006,
-        "season_ft_pct": 0.7882857142857143,
-        "last_5_wins": 4,
-        "last_5_games": 5,
-        "last_5_pts": 119.4,
-        "last_5_fg_pct": 0.5359999999999999,
-        "last_5_fg3_pct": 0.38780000000000003,
-        "last_5_ft_pct": 0.7392,
-        "last_5_reb": 42.4,
-        "last_5_ast": 32.6,
-        "last_5_tov": 12.0,
-        "last_10_wins": 8,
-        "last_10_games": 10
       }
     },
     "1610612746": {
@@ -310,26 +130,6 @@
         "OPP_EFG_r10": 0.5618074783569009,
         "TOV_RATE_r10": 0.1417612725436303,
         "OREB_PCT_r10": 0.22629504635064174
-      },
-      "stats": {
-        "season_wins": 4,
-        "season_games": 19,
-        "season_win_pct": 0.21052631578947367,
-        "season_pts": 109.21052631578948,
-        "season_fg_pct": 0.4551578947368421,
-        "season_fg3_pct": 0.3678421052631579,
-        "season_ft_pct": 0.793,
-        "last_5_wins": 0,
-        "last_5_games": 5,
-        "last_5_pts": 101.6,
-        "last_5_fg_pct": 0.42460000000000003,
-        "last_5_fg3_pct": 0.29719999999999996,
-        "last_5_ft_pct": 0.7832000000000001,
-        "last_5_reb": 44.0,
-        "last_5_ast": 25.6,
-        "last_5_tov": 13.4,
-        "last_10_wins": 2,
-        "last_10_games": 10
       }
     },
     "1610612747": {
@@ -343,26 +143,6 @@
         "OPP_EFG_r10": 0.5297036433983949,
         "TOV_RATE_r10": 0.14886620101921336,
         "OREB_PCT_r10": 0.301356984770152
-      },
-      "stats": {
-        "season_wins": 16,
-        "season_games": 21,
-        "season_win_pct": 0.7619047619047619,
-        "season_pts": 116.80952380952381,
-        "season_fg_pct": 0.4784761904761905,
-        "season_fg3_pct": 0.3619047619047619,
-        "season_ft_pct": 0.7901904761904762,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 103.8,
-        "last_5_fg_pct": 0.44079999999999997,
-        "last_5_fg3_pct": 0.323,
-        "last_5_ft_pct": 0.8074,
-        "last_5_reb": 42.6,
-        "last_5_ast": 22.0,
-        "last_5_tov": 14.2,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612748": {
@@ -376,26 +156,6 @@
         "OPP_EFG_r10": 0.537278258215029,
         "TOV_RATE_r10": 0.12582266778635626,
         "OREB_PCT_r10": 0.26907495185010705
-      },
-      "stats": {
-        "season_wins": 12,
-        "season_games": 19,
-        "season_win_pct": 0.631578947368421,
-        "season_pts": 119.3157894736842,
-        "season_fg_pct": 0.4763684210526316,
-        "season_fg3_pct": 0.34789473684210526,
-        "season_ft_pct": 0.7427894736842106,
-        "last_5_wins": 4,
-        "last_5_games": 5,
-        "last_5_pts": 119.2,
-        "last_5_fg_pct": 0.4868,
-        "last_5_fg3_pct": 0.3614,
-        "last_5_ft_pct": 0.783,
-        "last_5_reb": 42.4,
-        "last_5_ast": 27.0,
-        "last_5_tov": 15.4,
-        "last_10_wins": 9,
-        "last_10_games": 10
       }
     },
     "1610612749": {
@@ -409,26 +169,6 @@
         "OPP_EFG_r10": 0.5497850818247901,
         "TOV_RATE_r10": 0.14656408571111496,
         "OREB_PCT_r10": 0.2746405366077154
-      },
-      "stats": {
-        "season_wins": 4,
-        "season_games": 22,
-        "season_win_pct": 0.18181818181818182,
-        "season_pts": 110.04545454545455,
-        "season_fg_pct": 0.44304545454545463,
-        "season_fg3_pct": 0.35304545454545455,
-        "season_ft_pct": 0.7538181818181818,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 112.4,
-        "last_5_fg_pct": 0.47700000000000004,
-        "last_5_fg3_pct": 0.3828,
-        "last_5_ft_pct": 0.7273999999999999,
-        "last_5_reb": 48.8,
-        "last_5_ast": 28.0,
-        "last_5_tov": 14.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612750": {
@@ -442,26 +182,6 @@
         "OPP_EFG_r10": 0.5028523120059469,
         "TOV_RATE_r10": 0.15701816516604686,
         "OREB_PCT_r10": 0.23508618738220255
-      },
-      "stats": {
-        "season_wins": 15,
-        "season_games": 21,
-        "season_win_pct": 0.7142857142857143,
-        "season_pts": 115.85714285714286,
-        "season_fg_pct": 0.4855714285714286,
-        "season_fg3_pct": 0.3808571428571429,
-        "season_ft_pct": 0.6864285714285716,
-        "last_5_wins": 4,
-        "last_5_games": 5,
-        "last_5_pts": 116.8,
-        "last_5_fg_pct": 0.5374000000000001,
-        "last_5_fg3_pct": 0.3972,
-        "last_5_ft_pct": 0.7032,
-        "last_5_reb": 43.4,
-        "last_5_ast": 27.8,
-        "last_5_tov": 15.6,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612751": {
@@ -475,26 +195,6 @@
         "OPP_EFG_r10": 0.5780268605313947,
         "TOV_RATE_r10": 0.1637831990608792,
         "OREB_PCT_r10": 0.2852412112374658
-      },
-      "stats": {
-        "season_wins": 5,
-        "season_games": 20,
-        "season_win_pct": 0.25,
-        "season_pts": 110.1,
-        "season_fg_pct": 0.4560999999999999,
-        "season_fg3_pct": 0.36545000000000005,
-        "season_ft_pct": 0.75325,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 107.8,
-        "last_5_fg_pct": 0.47919999999999996,
-        "last_5_fg3_pct": 0.38339999999999996,
-        "last_5_ft_pct": 0.7582000000000001,
-        "last_5_reb": 37.8,
-        "last_5_ast": 26.0,
-        "last_5_tov": 16.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612752": {
@@ -508,26 +208,6 @@
         "OPP_EFG_r10": 0.5189080106710524,
         "TOV_RATE_r10": 0.13653965112321828,
         "OREB_PCT_r10": 0.24982188779334602
-      },
-      "stats": {
-        "season_wins": 12,
-        "season_games": 20,
-        "season_win_pct": 0.6,
-        "season_pts": 109.3,
-        "season_fg_pct": 0.44630000000000003,
-        "season_fg3_pct": 0.36185,
-        "season_ft_pct": 0.8032,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 108.8,
-        "last_5_fg_pct": 0.45599999999999996,
-        "last_5_fg3_pct": 0.3584,
-        "last_5_ft_pct": 0.74,
-        "last_5_reb": 42.8,
-        "last_5_ast": 28.0,
-        "last_5_tov": 13.6,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612753": {
@@ -541,26 +221,6 @@
         "OPP_EFG_r10": 0.5393479198303425,
         "TOV_RATE_r10": 0.14141953628357296,
         "OREB_PCT_r10": 0.2684612233869524
-      },
-      "stats": {
-        "season_wins": 9,
-        "season_games": 19,
-        "season_win_pct": 0.47368421052631576,
-        "season_pts": 107.89473684210526,
-        "season_fg_pct": 0.45852631578947367,
-        "season_fg3_pct": 0.36368421052631583,
-        "season_ft_pct": 0.7723684210526316,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 103.8,
-        "last_5_fg_pct": 0.4574,
-        "last_5_fg3_pct": 0.3926,
-        "last_5_ft_pct": 0.7646,
-        "last_5_reb": 44.8,
-        "last_5_ast": 27.2,
-        "last_5_tov": 15.0,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612754": {
@@ -574,26 +234,6 @@
         "OPP_EFG_r10": 0.5576904772861907,
         "TOV_RATE_r10": 0.1229623735643105,
         "OREB_PCT_r10": 0.2334895555298238
-      },
-      "stats": {
-        "season_wins": 6,
-        "season_games": 20,
-        "season_win_pct": 0.3,
-        "season_pts": 110.85,
-        "season_fg_pct": 0.46135000000000004,
-        "season_fg3_pct": 0.32025000000000003,
-        "season_ft_pct": 0.77125,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 108.8,
-        "last_5_fg_pct": 0.4312,
-        "last_5_fg3_pct": 0.3116,
-        "last_5_ft_pct": 0.783,
-        "last_5_reb": 48.6,
-        "last_5_ast": 25.8,
-        "last_5_tov": 12.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612755": {
@@ -607,26 +247,6 @@
         "OPP_EFG_r10": 0.5703662964871412,
         "TOV_RATE_r10": 0.10897948927111625,
         "OREB_PCT_r10": 0.21463063328752793
-      },
-      "stats": {
-        "season_wins": 16,
-        "season_games": 21,
-        "season_win_pct": 0.7619047619047619,
-        "season_pts": 113.80952380952381,
-        "season_fg_pct": 0.4672857142857144,
-        "season_fg3_pct": 0.3483809523809524,
-        "season_ft_pct": 0.7929999999999999,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 111.6,
-        "last_5_fg_pct": 0.476,
-        "last_5_fg3_pct": 0.3328,
-        "last_5_ft_pct": 0.8082,
-        "last_5_reb": 39.2,
-        "last_5_ast": 28.0,
-        "last_5_tov": 9.8,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612756": {
@@ -640,26 +260,6 @@
         "OPP_EFG_r10": 0.5339311696168602,
         "TOV_RATE_r10": 0.1266700242494201,
         "OREB_PCT_r10": 0.2716570395287278
-      },
-      "stats": {
-        "season_wins": 9,
-        "season_games": 19,
-        "season_win_pct": 0.47368421052631576,
-        "season_pts": 113.10526315789474,
-        "season_fg_pct": 0.4708421052631578,
-        "season_fg3_pct": 0.35589473684210526,
-        "season_ft_pct": 0.762842105263158,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 110.4,
-        "last_5_fg_pct": 0.4568,
-        "last_5_fg3_pct": 0.3162,
-        "last_5_ft_pct": 0.7470000000000001,
-        "last_5_reb": 42.8,
-        "last_5_ast": 25.4,
-        "last_5_tov": 12.4,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612757": {
@@ -673,26 +273,6 @@
         "OPP_EFG_r10": 0.4933956652326838,
         "TOV_RATE_r10": 0.14403848939011363,
         "OREB_PCT_r10": 0.27985795425396265
-      },
-      "stats": {
-        "season_wins": 14,
-        "season_games": 20,
-        "season_win_pct": 0.7,
-        "season_pts": 116.5,
-        "season_fg_pct": 0.45714999999999995,
-        "season_fg3_pct": 0.35435,
-        "season_ft_pct": 0.7874000000000001,
-        "last_5_wins": 4,
-        "last_5_games": 5,
-        "last_5_pts": 113.6,
-        "last_5_fg_pct": 0.43499999999999994,
-        "last_5_fg3_pct": 0.3266,
-        "last_5_ft_pct": 0.7884,
-        "last_5_reb": 49.8,
-        "last_5_ast": 25.6,
-        "last_5_tov": 12.6,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612758": {
@@ -706,26 +286,6 @@
         "OPP_EFG_r10": 0.5569162238265635,
         "TOV_RATE_r10": 0.15780496609972405,
         "OREB_PCT_r10": 0.25949033646310243
-      },
-      "stats": {
-        "season_wins": 2,
-        "season_games": 20,
-        "season_win_pct": 0.1,
-        "season_pts": 106.45,
-        "season_fg_pct": 0.44989999999999986,
-        "season_fg3_pct": 0.33209999999999995,
-        "season_ft_pct": 0.75735,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 103.4,
-        "last_5_fg_pct": 0.43179999999999996,
-        "last_5_fg3_pct": 0.301,
-        "last_5_ft_pct": 0.7524000000000001,
-        "last_5_reb": 44.8,
-        "last_5_ast": 22.4,
-        "last_5_tov": 14.8,
-        "last_10_wins": 1,
-        "last_10_games": 10
       }
     },
     "1610612759": {
@@ -739,26 +299,6 @@
         "OPP_EFG_r10": 0.5189761426310056,
         "TOV_RATE_r10": 0.12837272764150354,
         "OREB_PCT_r10": 0.27380876985785274
-      },
-      "stats": {
-        "season_wins": 17,
-        "season_games": 22,
-        "season_win_pct": 0.7727272727272727,
-        "season_pts": 117.18181818181819,
-        "season_fg_pct": 0.465909090909091,
-        "season_fg3_pct": 0.3444090909090909,
-        "season_ft_pct": 0.7929545454545455,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 116.8,
-        "last_5_fg_pct": 0.46020000000000005,
-        "last_5_fg3_pct": 0.363,
-        "last_5_ft_pct": 0.7778,
-        "last_5_reb": 48.2,
-        "last_5_ast": 28.6,
-        "last_5_tov": 12.6,
-        "last_10_wins": 7,
-        "last_10_games": 10
       }
     },
     "1610612760": {
@@ -772,26 +312,6 @@
         "OPP_EFG_r10": 0.5578612732840619,
         "TOV_RATE_r10": 0.11056215556074118,
         "OREB_PCT_r10": 0.2675910599331018
-      },
-      "stats": {
-        "season_wins": 11,
-        "season_games": 21,
-        "season_win_pct": 0.5238095238095238,
-        "season_pts": 112.71428571428571,
-        "season_fg_pct": 0.46409523809523795,
-        "season_fg3_pct": 0.3546190476190476,
-        "season_ft_pct": 0.777952380952381,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 111.8,
-        "last_5_fg_pct": 0.4556,
-        "last_5_fg3_pct": 0.3806,
-        "last_5_ft_pct": 0.7262000000000001,
-        "last_5_reb": 43.4,
-        "last_5_ast": 22.0,
-        "last_5_tov": 9.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612761": {
@@ -805,26 +325,6 @@
         "OPP_EFG_r10": 0.5523377974376098,
         "TOV_RATE_r10": 0.11945244719139078,
         "OREB_PCT_r10": 0.26598652181842397
-      },
-      "stats": {
-        "season_wins": 8,
-        "season_games": 19,
-        "season_win_pct": 0.42105263157894735,
-        "season_pts": 112.52631578947368,
-        "season_fg_pct": 0.46568421052631576,
-        "season_fg3_pct": 0.33947368421052637,
-        "season_ft_pct": 0.7181052631578947,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 111.4,
-        "last_5_fg_pct": 0.4894,
-        "last_5_fg3_pct": 0.35819999999999996,
-        "last_5_ft_pct": 0.743,
-        "last_5_reb": 41.8,
-        "last_5_ast": 29.4,
-        "last_5_tov": 11.0,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612762": {
@@ -838,26 +338,6 @@
         "OPP_EFG_r10": 0.5252056104036156,
         "TOV_RATE_r10": 0.15713566921294236,
         "OREB_PCT_r10": 0.2641637021395893
-      },
-      "stats": {
-        "season_wins": 4,
-        "season_games": 21,
-        "season_win_pct": 0.19047619047619047,
-        "season_pts": 108.0,
-        "season_fg_pct": 0.45200000000000007,
-        "season_fg3_pct": 0.35004761904761905,
-        "season_ft_pct": 0.7359523809523809,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 105.6,
-        "last_5_fg_pct": 0.46179999999999993,
-        "last_5_fg3_pct": 0.34099999999999997,
-        "last_5_ft_pct": 0.6504,
-        "last_5_reb": 46.2,
-        "last_5_ast": 26.2,
-        "last_5_tov": 16.8,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612763": {
@@ -871,26 +351,6 @@
         "OPP_EFG_r10": 0.5222993168890947,
         "TOV_RATE_r10": 0.13636426458417836,
         "OREB_PCT_r10": 0.3035098813559912
-      },
-      "stats": {
-        "season_wins": 15,
-        "season_games": 21,
-        "season_win_pct": 0.7142857142857143,
-        "season_pts": 118.57142857142857,
-        "season_fg_pct": 0.4760476190476191,
-        "season_fg3_pct": 0.37847619047619047,
-        "season_ft_pct": 0.8440000000000002,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 107.2,
-        "last_5_fg_pct": 0.4492,
-        "last_5_fg3_pct": 0.30460000000000004,
-        "last_5_ft_pct": 0.8139999999999998,
-        "last_5_reb": 41.2,
-        "last_5_ast": 20.0,
-        "last_5_tov": 13.2,
-        "last_10_wins": 8,
-        "last_10_games": 10
       }
     },
     "1610612764": {
@@ -904,26 +364,6 @@
         "OPP_EFG_r10": 0.5584270535463617,
         "TOV_RATE_r10": 0.12627163817322035,
         "OREB_PCT_r10": 0.24228080433001575
-      },
-      "stats": {
-        "season_wins": 7,
-        "season_games": 21,
-        "season_win_pct": 0.3333333333333333,
-        "season_pts": 109.33333333333333,
-        "season_fg_pct": 0.45609523809523805,
-        "season_fg3_pct": 0.337,
-        "season_ft_pct": 0.7829047619047619,
-        "last_5_wins": 2,
-        "last_5_games": 5,
-        "last_5_pts": 104.8,
-        "last_5_fg_pct": 0.4502,
-        "last_5_fg3_pct": 0.3952,
-        "last_5_ft_pct": 0.7538,
-        "last_5_reb": 42.4,
-        "last_5_ast": 25.2,
-        "last_5_tov": 11.4,
-        "last_10_wins": 3,
-        "last_10_games": 10
       }
     },
     "1610612765": {
@@ -937,26 +377,6 @@
         "OPP_EFG_r10": 0.5222674859492318,
         "TOV_RATE_r10": 0.13473052040468417,
         "OREB_PCT_r10": 0.25884568800854135
-      },
-      "stats": {
-        "season_wins": 13,
-        "season_games": 20,
-        "season_win_pct": 0.65,
-        "season_pts": 112.2,
-        "season_fg_pct": 0.46609999999999996,
-        "season_fg3_pct": 0.3674,
-        "season_ft_pct": 0.7765000000000001,
-        "last_5_wins": 3,
-        "last_5_games": 5,
-        "last_5_pts": 105.4,
-        "last_5_fg_pct": 0.4556,
-        "last_5_fg3_pct": 0.3668,
-        "last_5_ft_pct": 0.765,
-        "last_5_reb": 40.4,
-        "last_5_ast": 29.4,
-        "last_5_tov": 14.4,
-        "last_10_wins": 6,
-        "last_10_games": 10
       }
     },
     "1610612766": {
@@ -970,26 +390,6 @@
         "OPP_EFG_r10": 0.5807111528927885,
         "TOV_RATE_r10": 0.1522233366702736,
         "OREB_PCT_r10": 0.34399906374776335
-      },
-      "stats": {
-        "season_wins": 5,
-        "season_games": 19,
-        "season_win_pct": 0.2631578947368421,
-        "season_pts": 102.42105263157895,
-        "season_fg_pct": 0.4136315789473684,
-        "season_fg3_pct": 0.3245263157894737,
-        "season_ft_pct": 0.8129473684210528,
-        "last_5_wins": 1,
-        "last_5_games": 5,
-        "last_5_pts": 108.8,
-        "last_5_fg_pct": 0.43439999999999995,
-        "last_5_fg3_pct": 0.3416,
-        "last_5_ft_pct": 0.7982,
-        "last_5_reb": 43.0,
-        "last_5_ast": 24.2,
-        "last_5_tov": 12.4,
-        "last_10_wins": 2,
-        "last_10_games": 10
       }
     }
   }
