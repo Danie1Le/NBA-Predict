@@ -46,7 +46,7 @@ afterEach(() => {
 const text = () => container.textContent.replace(/\s+/g, ' ');
 const pct = (p) => `${Math.round(p * 100)}%`;
 
-const pick = (id, teamId) => {
+const chooseTeam = (id, teamId) => {
   const select = container.querySelector(`#${id}`);
   act(() => {
     select.value = String(teamId);
@@ -58,8 +58,8 @@ test('picking teams shows the frozen model\'s prediction with no network request
   expect(text()).toContain(pct(first.home_win_prob));
   expect(text()).toContain(pct(1 - first.home_win_prob));
 
-  pick('away-team', second.away);
-  pick('home-team', second.home);
+  chooseTeam('away-team', second.away);
+  chooseTeam('home-team', second.home);
 
   expect(text()).toContain(pct(second.home_win_prob));
   expect(text()).toContain(pct(1 - second.home_win_prob));
@@ -73,7 +73,7 @@ test('team stats render from the published form', () => {
   const stats = (id) => FORM.teams[id].stats;
   const record = (s) => `${s.season_wins}–${s.season_games - s.season_wins}`;
 
-  expect(text()).toContain('2026-27 season, through Nov 28, 2026.');
+  expect(text()).toContain('2026–27 season, through Nov 28, 2026.');
   expect(text()).toContain(record(stats(first.away)));
   expect(text()).toContain(record(stats(first.home)));
   expect(text()).toContain(stats(first.home).season_pts.toFixed(1));
