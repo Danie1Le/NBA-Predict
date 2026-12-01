@@ -11,7 +11,7 @@ A home-win probability the model gives for any pairing of two teams, including m
 _Avoid_: Forecast
 
 **Pick**:
-A Prediction for a scheduled NBA game, published before its Tip-off, using that game's real rest days. Only Picks count toward the Live Record. Once published, a Pick is never changed.
+A Prediction for a scheduled NBA game, published before its Tip-off with that game's real rest days and never changed afterwards. Only Picks count toward the Live Record.
 _Avoid_: Live prediction, bet
 
 **Tip-off**:
@@ -19,11 +19,11 @@ The scheduled start time of a game. A Pick counts only if it was published befor
 _Avoid_: Game time, start
 
 **Void Pick**:
-A Pick for a game that was postponed, canceled or forfeited, or that still has no result 7 days after its Tip-off. It is left in the record but never scored. A rescheduled game gets a new Pick.
+A Pick for a game that was postponed, canceled or forfeited, or that still has no result 7 days after its Tip-off; it stays in the record but is never scored. A rescheduled game gets a new Pick.
 _Avoid_: Cancelled pick, deleted pick
 
 **Model Version**:
-The frozen, unchanging model that made a Pick. Each Model Version has its own Live Record.
+The frozen model that made a Pick. Each Model Version has its own Live Record.
 _Avoid_: Retrained model
 
 **Slate**:
@@ -48,5 +48,5 @@ _Avoid_: Live accuracy, track record
 A game that has finished and has a non-void Pick. Regular season, NBA Cup, play-in and playoff games count; preseason and All-Star games do not.
 
 **Home Baseline**:
-The comparison a Live Record is judged against. For accuracy it always picks the home team. For Brier score it gives the home team the same fixed probability every game, set before Picks began.
+What a Live Record is judged against. For accuracy it always picks the home team, and for Brier score it gives the home team the same fixed probability every game, set before Picks began.
 _Avoid_: Naive baseline, chance
