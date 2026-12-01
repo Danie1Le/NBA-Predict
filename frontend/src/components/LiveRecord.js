@@ -70,7 +70,7 @@ const RecentPicks = ({ picks }) => {
   if (!picks.length) return <Placeholder>No scored Picks yet.</Placeholder>;
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
         <table className="w-full text-left text-body">
           <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>
@@ -124,7 +124,8 @@ const LiveRecord = ({ summary }) => {
       aria-labelledby="live-record-heading"
       className="flex flex-col gap-3"
     >
-      <h3 id="live-record-heading" className="text-section font-medium">Live Record</h3>
+      {/* Read out, not shown: on screen it would repeat the Record heading just above. */}
+      <h3 id="live-record-heading" className="sr-only">Live Record</h3>
 
       {records.length === 0 ? (
         <Placeholder>

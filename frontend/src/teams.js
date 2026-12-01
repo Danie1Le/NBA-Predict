@@ -66,7 +66,7 @@ const distance = (a, b) => {
 
 // Two fills clash when they're close in OKLab, or are both saturated shades
 // of the same hue (navy next to royal blue reads as "one team").
-const clashes = (a, b) => {
+export const clashes = (a, b) => {
   const [, a1, b1] = oklab(a);
   const [, a2, b2] = oklab(b);
   const bothSaturated = Math.hypot(a1, b1) > 0.06 && Math.hypot(a2, b2) > 0.06;
@@ -75,20 +75,97 @@ const clashes = (a, b) => {
   return distance(a, b) < 20 || (bothSaturated && sameHue);
 };
 
+// The dark-mode card surface (--surface in index.css): what team fills must stand out from.
+const DARK_CARD = '#111111';
+
+const luminance = (hex) => {
+  const [r, g, b] = linearRgb(hex);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+export const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+const legible = (color) => contrast(color, DARK_CARD) >= 3;
+
+// Mixes a colour toward white by the fraction t.
+const tint = (hex, t) =>
+  `#${[1, 3, 5]
+    .map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')) /* hex digits, taste-skill-ignore */
+    .join('')}`;
+
+// Mixes a colour toward white until it reaches 3:1 on the dark card.
+const lighten = (hex) => {
+  for (let t = 0.1; ; t += 0.1) {
+    if (legible(tint(hex, t))) return tint(hex, t);
+  }
+};
+
+/**
+ * A team's colours in the order the dark card should try them: those with at
+ * least 3:1 contrast against it first, so a near-black or navy primary gives
+ * way to the first legible alternate, then lightened tints of the rest. The
+ * tints keep the clash handling an alternate when every legible colour clashes
+ * (Bulls against Rockets).
+ */
+export const legibleOnDark = (colors) => [
+  ...colors.filter(legible),
+  ...colors.filter((color) => !legible(color)).map(lighten),
+];
+
 // Like a road jersey: when colors clash, the away team switches to an alternate.
-export const matchupColors = (away, home) => {
-  const homeColor = home.colors[0];
-  if (!clashes(away.colors[0], homeColor)) return { away: away.colors[0], home: homeColor };
+const pickColors = (awayColors, homeColors) => {
+  const homeColor = homeColors[0];
+  if (!clashes(awayColors[0], homeColor)) return { away: awayColors[0], home: homeColor };
 
   const alternate =
-    away.colors.slice(1).find((color) => !clashes(color, homeColor)) ??
-    [...away.colors].sort((a, b) => distance(b, homeColor) - distance(a, homeColor))[0];
+    awayColors.slice(1).find((color) => !clashes(color, homeColor)) ??
+    [...awayColors].sort((a, b) => distance(b, homeColor) - distance(a, homeColor))[0];
   return { away: alternate, home: homeColor };
 };
 
-// Court lines use white on dark fills and black on light ones.
-export const inkFor = (hex) => {
-  const [r, g, b] = linearRgb(hex);
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  return 1.05 / (luminance + 0.05) >= 3 ? '#FFFFFF' : '#000000';
+// The dark card leaves little room between 3:1 against it and a clash with the
+// other team (mid greys, blues and greens all land close together), so when the
+// away team has no colour that clears the home team's, the home team gives way
+// to its next colour too. If no offered pair clears, the away fill is tinted
+// further toward white in small steps, and the home fill only if that can't work.
+const pickDarkColors = (awayColors, homeColors) => {
+  const picks = homeColors.map((home) => pickColors(awayColors, [home]));
+  const clear = picks.find(({ away, home }) => !clashes(away, home));
+  if (clear) return clear;
+
+  const { away, home } = picks[0];
+  const further = (fill, other) =>
+    Array.from({ length: 50 }, (_, i) => tint(fill, (i + 1) / 50)).find(
+      (color) => legible(color) && !clashes(color, other),
+    );
+  const awayTint = further(away, home);
+  if (awayTint) return { away: awayTint, home };
+  const homeTint = further(home, away);
+  return homeTint ? { away, home: homeTint } : picks[0];
 };
+
+/**
+ * The two teams' court fills, with the clash handling applied twice: once for
+ * the light page, and once (`dark`) over the colours as the dark card should try them.
+ */
+export const matchupColors = (away, home) => ({
+  ...pickColors(away.colors, home.colors),
+  dark: pickDarkColors(legibleOnDark(away.colors), legibleOnDark(home.colors)),
+});
+
+// Court lines use white on dark fills and black on light ones.
+export const inkFor = (hex) => (contrast(hex, '#FFFFFF') >= 3 ? '#FFFFFF' : '#000000');
+
+/**
+ * Style for a `team-fill` element: the light fill and the one dark mode swaps
+ * in (index.css), each with the line colour that reads on it (`--line*`).
+ */
+export const teamFill = (colors, side) => ({
+  '--fill': colors[side],
+  '--fill-dark': colors.dark[side],
+  '--line': inkFor(colors[side]),
+  '--line-dark': inkFor(colors.dark[side]),
+});

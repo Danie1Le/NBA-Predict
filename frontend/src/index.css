@@ -65,30 +65,6 @@
   }
 }
 
-/* The court keeps its 99:55 shape and takes the height the Matchup card
-   gives it. 8.5rem leaves room for the percentages above it and the
-   two-line caption below; spare height is split evenly around the group. */
-.court-fit {
-  container-type: inline-size;
-}
-
-@media (min-width: 768px) {
-  .court-fit {
-    container-type: size;
-    flex: 1 1 0%;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    justify-content: safe center;
-  }
-
-  .court-frame {
-    width: min(100cqw, (100cqh - 8.5rem) * 1.8);
-    margin-inline: auto;
-  }
-}
-
 /* Court: two team-coloured layers split at the away team's win probability.
    --split is set inline (e.g. 18%); 50% sits exactly on the half-court line. */
 .court {
@@ -97,6 +73,10 @@
   aspect-ratio: 99 / 55;
   overflow: hidden;
   border-radius: 6px;
+  /* A faint ink edge keeps a silver team (Spurs) visible on the white card.
+     Dark mode swaps near-black teams for a legible colour instead (teams.js). */
+  outline: 1px solid rgb(var(--ink) / 0.12);
+  outline-offset: -1px;
   transition: opacity 200ms ease;
 }
 
@@ -105,6 +85,20 @@
   aspect-ratio: auto;
   height: 6px;
   border-radius: 3px;
+}
+
+/* A team colour: --fill, or --fill-dark on the dark card, with the line colour
+   (as text colour) that reads on it (see teamFill in teams.js). */
+.team-fill {
+  background-color: var(--fill);
+  color: var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  .team-fill {
+    background-color: var(--fill-dark);
+    color: var(--line-dark);
+  }
 }
 
 .court-layer {

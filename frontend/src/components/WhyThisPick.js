@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
 import { pickTeams } from '../picks';
+import { teamFill } from '../teams';
 
 // Plain names for the model's inputs (backend/featureEngineering.MODEL_FEATURES).
 // Each is the home team's value minus the away team's, or Elo's home-win chance.
@@ -19,8 +20,8 @@ const INPUT_LABELS = {
   D_OREB_PCT_r10: 'Offensive rebounding, last 10',
 };
 
-const Dot = ({ color }) => (
-  <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full ring-1 ring-black/10" style={{ backgroundColor: color }} />
+const Dot = ({ colors, side }) => (
+  <span aria-hidden="true" className="team-fill inline-block size-2 shrink-0 rounded-full ring-1 ring-black/10" style={teamFill(colors, side)} />
 );
 
 // A Contribution that rounds to 0.00 says nothing: an equal-rest input of a
@@ -64,7 +65,7 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
                   <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
                     {Math.abs(contribution).toFixed(2)} toward{' '}
                     <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                      <Dot color={home ? colors.home : colors.away} />
+                      <Dot colors={colors} side={home ? 'home' : 'away'} />
                       {(home ? homeTeam : awayTeam).abbreviation}
                     </span>
                   </span>
