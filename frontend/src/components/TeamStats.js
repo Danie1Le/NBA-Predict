@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDate } from '../formatDate';
 
 const pct = (value) => `${(value * 100).toFixed(1)}%`;
 const avg = (value) => value.toFixed(1);
@@ -63,45 +64,24 @@ const Value = ({ stats, row, leads, color, align }) => {
   );
 };
 
-const StatusNote = ({ team, state, serverReady, onRetry }) => {
-  if (!serverReady) return null;
-  if (state?.status === 'error') {
-    return (
-      <p className="mt-2 text-sm text-label-2">
-        Stats for the {team.nickname} didn't load.{' '}
-        <button type="button" onClick={onRetry} className="font-medium text-tint underline-offset-2 hover:underline">
-          Try again
-        </button>
-      </p>
-    );
-  }
-  return null;
+const describeForm = (season, through) => {
+  if (!season) return 'Stats appear after the first daily run publishes 2026–27 form.';
+  const years = season.replace('-', '–');
+  if (!through) return `No ${years} games recorded yet.`;
+  return `${years} season, through ${formatDate(through)}.`;
 };
 
-const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverReady, onRetry }) => {
-  const away = awayState?.status === 'ready' ? awayState.data : null;
-  const home = homeState?.status === 'ready' ? homeState.data : null;
-  const loading = serverReady && (!away || !home) && awayState?.status !== 'error' && homeState?.status !== 'error';
-
+/** The two teams' records and averages side by side, from the published form (away, home: stats or null). */
+const TeamStats = ({ awayTeam, homeTeam, colors, away, home, season, through }) => {
   return (
     <section
       aria-labelledby="head-to-head-heading"
-      aria-busy={loading}
       className="flex min-h-0 flex-col rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-separator sm:p-5"
     >
       <h2 id="head-to-head-heading" className="text-lg font-semibold leading-tight tracking-tight">
         Head to head
       </h2>
-      <p className="mt-0.5 text-[0.8125rem] text-label-2">
-        {serverReady
-          ? "From the model's 2024–25 dataset, not every game."
-          : 'Stats load once the prediction server is ready.'}
-      </p>
-
-      <div className="space-y-1 empty:hidden">
-        <StatusNote team={awayTeam} state={awayState} serverReady={serverReady} onRetry={() => onRetry(awayTeam.id)} />
-        <StatusNote team={homeTeam} state={homeState} serverReady={serverReady} onRetry={() => onRetry(homeTeam.id)} />
-      </div>
+      <p className="mt-0.5 text-[0.8125rem] text-label-2">{describeForm(season, through)}</p>
 
       {/* The table stretches to fill the card; only the stat rows grow. */}
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
