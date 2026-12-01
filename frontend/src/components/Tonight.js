@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, tipOff, useChosenPick } from '../picks';
+import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, slateDate, tipOff, useChosenPick } from '../picks';
 import { Card, Placeholder } from './PageSection';
 import PredictionResult, { Court, CourtLayout } from './PredictionResult';
 import ResultMark from './ResultMark';
@@ -52,7 +52,6 @@ const PickRow = ({ pick, now, selected, onSelect }) => (
   </li>
 );
 
-const ET = 'America/New_York';
 const DAY = 24 * 60 * 60 * 1000;
 // The playoffs' longest break, before the Finals, is about 10 days; a playoff
 // Slate older than this was the season's last.
@@ -64,7 +63,7 @@ const OFFSEASON_AFTER_DAYS = 14;
 // day with no games from a late or failed run, so each line holds for both.
 const noSlateLine = (summary, now) => {
   if (!summary?.as_of) return 'Picks begin with the first daily run.';
-  const today = now.toLocaleDateString('en-CA', { timeZone: ET }); // 2026-12-05
+  const today = slateDate(now);
   if (summary.as_of === today) return null;
   const playoffs = summary.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
   if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {

@@ -1,4 +1,9 @@
-import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, scoredGames, tipOff } from './picks';
+import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, scoredGames, slateDate, tipOff } from './picks';
+
+test('a Slate date is the US-Eastern date, which turns over at 05:00 UTC in winter', () => {
+  expect(slateDate(new Date('2026-12-06T04:59:59Z'))).toBe('2026-12-05');
+  expect(slateDate(new Date('2026-12-06T05:00:00Z'))).toBe('2026-12-06');
+});
 
 // The daily run starts at 13:00 UTC (App.tonightResults.test.js holds that to the cron).
 test('the daily run publishes at 8am ET in standard time and 9am in daylight time', () => {

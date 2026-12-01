@@ -33,15 +33,19 @@ export const finalScore = ({ result }) =>
     ? null
     : `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
 
+const ET = 'America/New_York';
+
+/** The US-Eastern date of a moment, as Slates are dated: '2026-12-05'. */
+export const slateDate = (now) => now.toLocaleDateString('en-CA', { timeZone: ET });
+
 /**
  * The hour the daily run publishes Picks on the US-Eastern day of `now`, in
  * ET: '8am' in winter, '9am' in summer. The run starts at 13:00 UTC and
  * retries at 15:30 (.github/workflows/daily-picks.yml).
  */
 export const publishHour = (now) => {
-  const day = now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // 2026-12-05
-  return new Date(`${day}T13:00:00Z`)
-    .toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  return new Date(`${slateDate(now)}T13:00:00Z`)
+    .toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
 };
 
 /**
