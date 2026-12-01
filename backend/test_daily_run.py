@@ -466,6 +466,59 @@ def test_last_nights_picks_are_scored_before_todays_are_picked():
     assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
 
 
+def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked():
+    """
+    SA's home game with BOS on 2026-11-29 (401910052) is picked that morning,
+    then postponed. The status is the one ESPN gave CHA @ LAC on 2025-01-11
+    (event 401705104). As ESPN does, the makeup game is a new event, here
+    401910152 on 2026-12-01's Slate, noted "Rescheduled from Nov 29".
+    """
+    postponed = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
+        'id': '6', 'name': 'STATUS_POSTPONED', 'state': 'post', 'completed': False,
+        'description': 'Postponed', 'detail': 'Postponed', 'shortDetail': 'Postponed'}}
+    night = recorded('scoreboard_20261129.json')
+    event = next(e for e in night['events'] if e['id'] == '401910052')
+    event['status'] = copy.deepcopy(postponed)
+    event['competitions'][0]['status'] = copy.deepcopy(postponed)
+    for competitor in event['competitions'][0]['competitors']:
+        competitor['score'] = '0'
+        competitor.pop('winner', None)
+
+    makeup_slate = recorded('scoreboard_20261201.json')
+    makeup = copy.deepcopy(makeup_slate['events'][0])
+    makeup['id'] = makeup['competitions'][0]['id'] = '401910152'
+    makeup['date'] = makeup['competitions'][0]['date'] = '2026-12-02T00:30Z'
+    makeup['competitions'][0]['notes'] = [{'type': 'event', 'headline': 'Rescheduled from Nov 29'}]
+    for competitor in makeup['competitions'][0]['competitors']:
+        espn_id, abbreviation = ('24', 'SA') if competitor['homeAway'] == 'home' else ('2', 'BOS')
+        competitor['team'] = {'id': espn_id, 'abbreviation': abbreviation}
+    makeup_slate['events'].append(makeup)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
+            '20261129': night, '20261130': today_before_tip_off()}))
+        after_postponement = read_live_record(live)
+        run(live, '2026-12-01T15:00:00', FakeFeed(scoreboards={'20261201': makeup_slate}))
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert picks.count('401910052') == 1, 'the Void Pick must stay in the Picks file'
+    assert picks.count('401910152') == 1, 'the rescheduled game has no Pick'
+    void = results['401910052']
+    assert (void['STATUS'], void['HOME_POINTS'], void['AWAY_POINTS'], void['HOME_WON']) == \
+        ('postponed', '', '', '')
+
+    for summary in (after_postponement, record):
+        [version] = summary['model_versions']
+        assert version['scored_games'] == 9
+        assert '401910052' not in [p['game_id'] for p in summary['recent']]
+    assert '401910152' in [p['game_id'] for p in record['today']]
+
+
 # A small hand-made record. Picks with made-up probabilities for 2026-11-29's
 # games (outcomes from scoreboard_20261129.json) and one earlier game whose
 # result is already committed. NEWER is a second Model Version.
