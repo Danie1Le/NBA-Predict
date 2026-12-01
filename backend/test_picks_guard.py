@@ -7,9 +7,17 @@ driven in a temporary git repository whose commit dates the test sets, through
 the daily run's seam for which Picks the Live Record may score.
 """
 
+import os
+import subprocess
 import sys
+import tempfile
+from datetime import datetime, timedelta
+from pathlib import Path
 
-from picksGuard import append_only_problems
+from dailyRun import PICKS_FILE, RESULTS_FILE, daily_run
+from picksGuard import append_only_problems, commit_time_rule
+from test_daily_run import (YESTERDAY, FakeFeed, morning_feed, read_live_record, read_rows,
+                            slate_before_tip_off, starting_live_folder, utc)
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
@@ -63,6 +71,77 @@ def test_appending_a_copy_of_an_existing_pick_is_not_a_reorder():
     # Not a rewrite: every existing row keeps its line. (The commit-time rule
     # judges each copy by the commit that added it.)
     assert append_only_problems(picks_file(CLE, MEM), picks_file(CLE, MEM, CLE)) == []
+
+
+# ---------------------------------------------------------------- the commit-time rule
+
+def git(repo, *args, when=None):
+    """git in a throwaway repository, ignoring the machine's own git config."""
+    env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
+               GIT_AUTHOR_NAME='Picks bot', GIT_AUTHOR_EMAIL='bot@example.invalid',
+               GIT_COMMITTER_NAME='Picks bot', GIT_COMMITTER_EMAIL='bot@example.invalid')
+    if when:
+        env.update(GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+    return subprocess.run(['git', *args], cwd=repo, env=env, check=True,
+                          capture_output=True, text=True).stdout
+
+
+def commit_all(repo, message, when):
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-q', '-m', message, when=when)
+
+
+def new_repo(tmp):
+    git(tmp, 'init', '-q')
+    git(tmp, 'config', 'core.autocrlf', 'false')
+    return Path(tmp)
+
+
+def iso(moment):
+    return moment.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def picks_committed_on_time_but_one(tmp):
+    """
+    A repository where the morning of 2026-11-29 picks that night's ten games.
+    Every Pick but the last is committed at 15:01 UTC, hours before its
+    Tip-off; the last is committed a minute after its own Tip-off.
+    Returns the live folder and the late Pick's row.
+    """
+    repo = new_repo(tmp)
+    live = starting_live_folder(tmp)
+    commit_all(repo, '2026-27 team games through 2026-11-28', '2026-11-28T15:00:00Z')
+
+    daily_run(lambda: utc('2026-11-29T15:00:00'),
+              FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}), live)
+    picks_path = live / PICKS_FILE
+    full = picks_path.read_bytes()
+    lines = full.splitlines(keepends=True)
+    late = read_rows(picks_path)[-1]
+    assert len(lines) == 11, 'expected a header and ten Picks'
+
+    picks_path.write_bytes(b''.join(lines[:-1]))
+    commit_all(repo, 'Picks for 2026-11-29', '2026-11-29T15:01:00Z')
+    picks_path.write_bytes(full)
+    tip_off = datetime.fromisoformat(late['TIP_OFF_UTC'].replace('Z', '+00:00'))
+    commit_all(repo, 'A late Pick', iso(tip_off + timedelta(minutes=1)))
+    return live, late
+
+
+def test_a_pick_committed_after_tip_off_is_left_out_of_the_live_record():
+    with tempfile.TemporaryDirectory() as tmp:
+        live, late = picks_committed_on_time_but_one(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=commit_time_rule(live / PICKS_FILE))
+        record = read_live_record(live)
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+
+    on_time = sorted(set(YESTERDAY) - {late['GAME_ID']})
+    [version] = record['model_versions']
+    assert version['scored_games'] == 9
+    assert sorted(p['game_id'] for p in record['recent']) == on_time
+    # The late game still has its final score; only its Pick goes unscored.
+    assert results[late['GAME_ID']]['STATUS'] == 'final'
 
 
 if __name__ == '__main__':
