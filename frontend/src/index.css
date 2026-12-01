@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* Halfcourt's "achromatic ledger" tokens, stored as RGB channels for Tailwind
-   (see tailwind.config.js). The chrome holds no colour: ink text, a
-   near-black primary control and greys. Team colours, set inline on the
+   (see tailwind.config.js). The chrome holds no colour: ink text and greys,
+   with --accent only for the focus ring. Team colours, set inline on the
    courts, are the only strong hues on the page.
 
    Light mode sits on a pale hardwood-maple ground with white cards. Dark mode
@@ -21,8 +21,6 @@
   --ink: 10 10 10;
   --muted: 107 107 107;
   --accent: 20 20 20;
-  --on-accent: 255 255 255;
-  --negative: 196 36 42;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,8 +34,6 @@
     --ink: 255 255 255;
     --muted: 180 180 180;
     --accent: 255 255 255;
-    --on-accent: 0 0 0;
-    --negative: 229 86 111;
   }
 }
 
