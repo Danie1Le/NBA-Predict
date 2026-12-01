@@ -3,10 +3,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { checkHealth, describeError, getModels, getTeams, getTeamStats, predictGame } from './api';
 import HowItsTested from './components/HowItsTested';
 import LoadingSpinner from './components/LoadingSpinner';
+import MatchupState from './components/MatchupState';
 import ModelSelector from './components/ModelSelector';
 import PageSection, { Placeholder } from './components/PageSection';
 import PredictionResult from './components/PredictionResult';
-import ServerStatus from './components/ServerStatus';
 import TeamSelector from './components/TeamSelector';
 import TeamStats from './components/TeamStats';
 import TopBar, { SOURCE_URL } from './components/TopBar';
@@ -205,12 +205,12 @@ function App() {
           id="matchup"
           title="Matchup"
           subline="Each team's chance to win any 2024–25 matchup, from machine learning models."
-          aside={<ServerStatus state={server} onRetry={() => setConnectAttempt((n) => n + 1)} />}
         >
           {/* On tablets and up the court and the stats table flex to fill a
               block about one screen high. Phones stack the two cards. */}
           <div className="grid grid-cols-1 gap-3 md:h-[calc(100dvh-8rem)] md:max-h-[45rem] md:min-h-[34rem] md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
             <div className="flex min-h-0 flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+              <MatchupState state={server} onRetry={() => setConnectAttempt((n) => n + 1)} />
               <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 <TeamSelector
                   id="away-team"
