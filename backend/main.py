@@ -65,7 +65,7 @@ app = create_app()
 
 
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 8000))  # Render default port is 8000
+    port = int(os.getenv("PORT", 8000))
     
     print(f"Starting NBA Game Predictor API on port {port}")
     print(f"Current working directory: {os.getcwd()}")

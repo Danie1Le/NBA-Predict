@@ -27,7 +27,7 @@ ENV PYTHONUNBUFFERED=1
 ENV OMP_NUM_THREADS=1
 ENV MKL_NUM_THREADS=1
 
-# Expose port (Render will set PORT environment variable)
+# Expose port (overridable with the PORT environment variable)
 EXPOSE 8000
 
 # Health check
