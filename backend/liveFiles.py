@@ -16,6 +16,9 @@ TEAM_GAMES_FILE = 'team_games_2026_27.csv'
 PICKS_FILE = 'picks.csv'
 RESULTS_FILE = 'results.csv'
 LIVE_RECORD_FILE = 'live_record.json'
+# What the static site's predictor reads (browserFiles.py).
+MODEL_FILE = 'model.json'
+FORM_FILE = 'form.json'
 
 
 def parse_utc(text):

@@ -13,7 +13,10 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
-from preprocessing import ELO_START, HISTORY_COLS, current_team_state
+from preprocessing import ELO_START, HISTORY_COLS, current_team_state, load_team_games
+
+# The season the live form covers.
+LIVE_SEASON = '2026-27'
 
 # With no team games recorded yet, form is built from this Slate on. It is
 # before the 2026-27 opener; preseason games in between are skipped.
@@ -53,14 +56,66 @@ def team_state(team_games):
     """
     if not len(team_games):
         return pd.DataFrame(columns=HISTORY_COLS), {}
+    frame = _numeric(team_games)
+    state = current_team_state(frame, start_date=SEASON_FIRST_SLATE.isoformat())
+    latest = frame.groupby('Team_ID')['GAME_DATE_REAL'].max()
+    return state, {int(t): date.fromisoformat(d) for t, d in latest.items()}
+
+
+def _numeric(team_games):
     frame = team_games.copy()
     for column in TEAM_GAMES_COLUMNS:
         if column not in ('Game_ID', 'GAME_DATE', 'MATCHUP', 'WL', 'GAME_DATE_REAL', 'DATE_ADDED'):
             frame[column] = pd.to_numeric(frame[column])
     frame['Team_ID'] = frame['Team_ID'].astype(int)
-    state = current_team_state(frame, start_date=SEASON_FIRST_SLATE.isoformat())
-    latest = frame.groupby('Team_ID')['GAME_DATE_REAL'].max()
-    return state, {int(t): date.fromisoformat(d) for t, d in latest.items()}
+    return frame
+
+
+def team_panel(team_games):
+    """The 2026-27 team games as preprocessing's per-team rows (WON, PTS...), for team_stats."""
+    if not len(team_games):
+        return None
+    return load_team_games(_numeric(team_games), SEASON_FIRST_SLATE.isoformat())
+
+
+def team_stats(panel, team_id):
+    """
+    The team-stats panel's numbers for one team, from preprocessing's per-team
+    rows: the season so far, then the last 5 and last 10 games. A team with no
+    games (or no panel at all) gets zeros.
+    """
+    games = panel[panel['Team_ID'] == team_id] if panel is not None else pd.DataFrame(
+        columns=['GAME_DATE_REAL', 'Game_ID', 'WON', 'PTS', 'FG_PCT', 'FG3_PCT', 'FT_PCT',
+                 'REB', 'AST', 'TOV'])
+    games = games.sort_values(['GAME_DATE_REAL', 'Game_ID'], ascending=False)
+    last_5, last_10 = games.head(5), games.head(10)
+
+    def mean(frame, column):
+        return float(frame[column].mean()) if len(frame) else 0.0
+
+    def wins(frame):
+        return int(frame['WON'].sum())
+
+    return {
+        'season_wins': wins(games),
+        'season_games': len(games),
+        'season_win_pct': mean(games, 'WON'),
+        'season_pts': mean(games, 'PTS'),
+        'season_fg_pct': mean(games, 'FG_PCT'),
+        'season_fg3_pct': mean(games, 'FG3_PCT'),
+        'season_ft_pct': mean(games, 'FT_PCT'),
+        'last_5_wins': wins(last_5),
+        'last_5_games': len(last_5),
+        'last_5_pts': mean(last_5, 'PTS'),
+        'last_5_fg_pct': mean(last_5, 'FG_PCT'),
+        'last_5_fg3_pct': mean(last_5, 'FG3_PCT'),
+        'last_5_ft_pct': mean(last_5, 'FT_PCT'),
+        'last_5_reb': mean(last_5, 'REB'),
+        'last_5_ast': mean(last_5, 'AST'),
+        'last_5_tov': mean(last_5, 'TOV'),
+        'last_10_wins': wins(last_10),
+        'last_10_games': len(last_10),
+    }
 
 
 def team_form(state, nba_id):
