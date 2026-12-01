@@ -36,7 +36,7 @@ const shows = ({ contribution }) => Math.abs(contribution) >= 0.005;
  * contributions it says why there are none.
  */
 const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => {
-  // The Matchup and the Record each show one, so the heading's id is generated.
+  // The Matchup, Tonight and the Record each show one, so the heading's id is generated.
   const headingId = useId();
   return (
     <section

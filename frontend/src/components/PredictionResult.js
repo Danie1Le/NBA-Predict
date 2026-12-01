@@ -88,20 +88,20 @@ const TeamFigure = ({ team, pct, favored, align }) => (
 /**
  * The half-court in the two teams' colours, split at the home team's chance
  * (evenly before there is one). `slim` draws it as Tonight's court bar, with no
- * court lines.
+ * court lines. Spans, so it may sit inside a button.
  */
 export const Court = ({ colors, homeWinProbability, slim = false }) => {
   const split = homeWinProbability == null ? '50%' : `${((1 - homeWinProbability) * 100).toFixed(2)}%`;
   return (
-    <div className={slim ? 'court court-bar' : 'court'} style={{ '--split': split }}>
-      <div className="court-layer" style={{ backgroundColor: colors.home }}>
+    <span className={slim ? 'court court-bar' : 'court'} style={{ '--split': split }}>
+      <span className="court-layer" style={{ backgroundColor: colors.home }}>
         {!slim && <CourtLines ink={inkFor(colors.home)} />}
-      </div>
-      <div className="court-layer court-away" style={{ backgroundColor: colors.away }}>
+      </span>
+      <span className="court-layer court-away" style={{ backgroundColor: colors.away }}>
         {!slim && <CourtLines ink={inkFor(colors.away)} />}
-      </div>
-      <div className="court-seam" />
-    </div>
+      </span>
+      <span className="court-seam" />
+    </span>
   );
 };
 
