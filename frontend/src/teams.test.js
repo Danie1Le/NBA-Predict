@@ -43,16 +43,14 @@ test('the light fills are exactly what they were before the dark ones', () => {
   expect([...text].reduce((hash, ch) => (Math.imul(hash, 31) + ch.charCodeAt(0)) | 0, 7)).toBe(1445523930);
 });
 
-test('the dark fills clash in no matchup but these', () => {
-  // Greys, mid blues and greens are the only colours with 3:1 on the dark card
-  // for these teams, and every pairing of them sits inside the clash distance.
-  const stuck = allPairs().filter((pair) => {
+test('the dark fills clash in no matchup', () => {
+  // Where no offered colour clears (BKN, SAC, MIL and CHA greys and greens),
+  // one fill is tinted further toward white until it does.
+  const clashing = allPairs().filter((pair) => {
     const { dark } = matchupColors(...pair);
     return clashes(dark.away, dark.home);
   });
-  expect(stuck.map(name)).toEqual([
-    'MIL@BKN', 'MIL@SAC', 'BKN@MIL', 'BKN@SAC', 'BKN@CHA', 'SAC@MIL', 'SAC@BKN', 'CHA@BKN',
-  ]);
+  expect(clashing.map(name)).toEqual([]);
 });
 
 test('every dark fill has 3:1 on the dark card', () => {
