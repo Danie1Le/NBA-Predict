@@ -52,7 +52,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from espnFeed import (EASTERN, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore,
+from espnFeed import (EASTERN, STATUSES, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore,
                       parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
@@ -116,6 +116,14 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     # 1. Fetch and check every response before touching any file.
     slates = _slates_to_fetch(team_games, today, picks, results, now)
     games = [g for day in slates for g in parse_scoreboard(feed.scoreboard(day), day)]
+    # Unknown names pass through, but a renamed one would quietly stop Picks or
+    # results, so the run log and the bot's commit message say so.
+    for game in {g.event_id: g for g in games}.values():
+        if game.status not in STATUSES.values():
+            print(f'WARNING: unknown ESPN status {game.status} for event {game.event_id}')
+        if game.season_type.startswith('unknown-'):
+            print(f'WARNING: unknown ESPN season type {game.season_type} '
+                  f'for event {game.event_id}')
 
     recorded = set(team_games['Game_ID'])
     finished = sorted({g.event_id: g for g in games if g.counts and g.status == 'final'

@@ -717,6 +717,25 @@ def test_a_pick_with_no_result_a_week_after_tip_off_becomes_void():
     assert '2026-11-29' not in day_eight['slates_fetched']
 
 
+def test_an_unknown_espn_status_or_season_type_is_warned_about():
+    """
+    A status or season type the feed module doesn't know passes through, but
+    the run says so, which also puts it in the bot's commit message.
+    """
+    night = night_with('401910060', 'STATUS_SUSPENDED', 'Suspended')
+    next(e for e in night['events'] if e['id'] == '401910054')['season']['type'] = 9
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={'20261129': night}))
+
+    out = printed.getvalue()
+    assert 'WARNING: unknown ESPN status STATUS_SUSPENDED for event 401910060' in out, out
+    assert 'WARNING: unknown ESPN season type unknown-9 for event 401910054' in out, out
+    assert out.count('WARNING') == 2, out
+
+
 # A small hand-made record. Picks with made-up probabilities for 2026-11-29's
 # games (outcomes from scoreboard_20261129.json) and one earlier game whose
 # result is already committed. NEWER is a second Model Version.
