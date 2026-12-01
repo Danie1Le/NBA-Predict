@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { teamFill } from '../teams';
+import { Card } from './PageSection';
 
 // Top-down NBA court in feet (94 x 50), with a 2.5 ft apron around it.
 // Corner threes run straight until they meet the 23.75 ft arc at x = 14.2.
@@ -134,7 +135,7 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
           </p>
         ) : (
           <p className="text-muted">
-            The predictor starts with the first daily run, which publishes each team's 2026–27 form.
+            The predictor starts with the first daily run, which publishes each team's 2026-27 form.
           </p>
         )}
       </div>
@@ -151,9 +152,7 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
 export const CourtLayout = ({ first, court, why }) => (
   <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr]">
     <div className="lg:col-start-1 lg:row-start-1">{first}</div>
-    <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-      {court}
-    </div>
+    <Card className="self-start lg:col-start-2 lg:row-span-2 lg:row-start-1">{court}</Card>
     <div className="lg:col-start-1 lg:row-start-2">{why}</div>
   </div>
 );

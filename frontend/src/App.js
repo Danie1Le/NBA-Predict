@@ -2,7 +2,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import HowItsTested from './components/HowItsTested';
 import LiveRecord, { LiveRecordHeadline } from './components/LiveRecord';
-import PageSection from './components/PageSection';
+import PageSection, { Card } from './components/PageSection';
 import PredictionResult, { CourtLayout } from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
 import Tonight from './components/Tonight';
@@ -26,9 +26,8 @@ const findTeam = (id) => TEAMS.find((team) => team.id === id);
 // Which form the matchup's Contributions come from.
 const describeForm = (form) => {
   if (!form) return 'Contributions appear with the first daily run.';
-  const years = form.season.replace('-', '–');
-  if (!form.through) return `No ${years} games recorded yet.`;
-  return `${years} form, through ${formatDate(form.through)}.`;
+  if (!form.through) return `No ${form.season} games recorded yet.`;
+  return `${form.season} form, through ${formatDate(form.through)}.`;
 };
 
 // The matchup lives in the URL so a prediction can be shared or bookmarked.
@@ -88,14 +87,14 @@ function App() {
         <PageSection
           id="matchup"
           title="Matchup"
-          subline="Each team's chance to win any 2026–27 matchup, from current form and the model that makes the Picks. A hypothetical matchup assumes equal rest, so these are Predictions, not Picks."
+          subline="Each team's chance to win any 2026-27 matchup, from current form and the model that makes the Picks. A hypothetical matchup assumes equal rest, so these are Predictions, not Picks."
         >
           <CourtLayout
             first={
               // Away, swap and Home share a row on tablets. Beside the court the
               // column is too narrow for "Minnesota Timberwolves" twice, so from
               // desktop width the two stack with swap beside them.
-              <div className="grid grid-cols-1 items-end gap-2 rounded-card border border-border bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+              <Card className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
                 <TeamSelector
                   id="away-team"
                   label="Away"
@@ -128,7 +127,7 @@ function App() {
                   fill={teamFill(colors, 'home')}
                   onTeamSelect={setHomeId}
                 />
-              </div>
+              </Card>
             }
             court={
               <PredictionResult

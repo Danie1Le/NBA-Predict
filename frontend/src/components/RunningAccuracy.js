@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { percent } from '../picks';
+import { percent, scoredGames } from '../picks';
 
 const dayNumber = (isoDate) => Date.parse(`${isoDate}T00:00:00Z`) / 86400000;
 
@@ -45,10 +45,9 @@ const RunningAccuracy = ({ points }) => {
     { key: 'home_baseline_accuracy', label: 'Home Baseline', stroke: 'rgb(var(--muted))', className: 'text-muted' },
   ].map((s) => ({ ...s, end: y(latest[s.key]) }));
   const [model, baseline] = series;
-  const games = `${latest.scored_games} Scored Game${latest.scored_games === 1 ? '' : 's'}`;
   const summary =
     `Running accuracy from ${formatDate(points[0].date)} to ${formatDate(latest.date)}: ` +
-    `Model ${percent(latest.accuracy)}, Home Baseline ${percent(latest.home_baseline_accuracy)}, over ${games}.`;
+    `Model ${percent(latest.accuracy)}, Home Baseline ${percent(latest.home_baseline_accuracy)}, over ${scoredGames(latest.scored_games)}.`;
   const overlap = LABEL_GAP - Math.abs(model.end - baseline.end);
   if (overlap > 0) {
     const [upper, lower] = model.end <= baseline.end ? [model, baseline] : [baseline, model];

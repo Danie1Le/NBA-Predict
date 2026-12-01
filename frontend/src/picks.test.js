@@ -1,4 +1,14 @@
-import { finalScore, percent, pickedChance, pickTeams, tipOff } from './picks';
+import { finalScore, gameName, percent, pickedChance, pickTeams, scoredGames, tipOff } from './picks';
+
+test('a game is named away at home', () => {
+  expect(gameName({ away_team: 'DEN', home_team: 'LAL' })).toBe('DEN at LAL');
+});
+
+test('Scored Games are counted in the singular only for one', () => {
+  expect(scoredGames(0)).toBe('0 Scored Games');
+  expect(scoredGames(1)).toBe('1 Scored Game');
+  expect(scoredGames(23)).toBe('23 Scored Games');
+});
 
 const pick = { home_team: 'LAL', away_team: 'DEN', home_win_prob: 0.384 };
 

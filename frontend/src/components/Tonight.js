@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, percent, pickedChance, pickTeams, tipOff, useChosenPick } from '../picks';
-import { Placeholder } from './PageSection';
+import { finalScore, gameName, percent, pickedChance, pickTeams, tipOff, useChosenPick } from '../picks';
+import { Card, Placeholder } from './PageSection';
 import PredictionResult, { Court, CourtLayout } from './PredictionResult';
 import ResultMark from './ResultMark';
 import { PickWhyThisPick } from './WhyThisPick';
@@ -42,7 +42,7 @@ const PickRow = ({ pick, now, selected, onSelect }) => (
       className={`grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-2 text-left
                   hover:bg-raised ${selected ? 'bg-raised' : ''}`}
     >
-      <span className="truncate font-medium">{pick.away_team} at {pick.home_team}</span>
+      <span className="truncate font-medium">{gameName(pick)}</span>
       <span className="text-right">{pick.picked_winner} {percent(pickedChance(pick))}</span>
       <span className="truncate text-muted"><Status pick={pick} now={now} /></span>
       <span aria-hidden="true" className="w-16">
@@ -100,7 +100,7 @@ const Tonight = ({ summary }) => {
       {line && <p className="text-body">{line}</p>}
       <CourtLayout
         first={
-          <div className="rounded-card border border-border bg-surface p-4 sm:p-5">
+          <Card>
             <h3 id="tonight-slate" className="pb-2 text-section font-medium">Picks for {formatDate(summary.as_of)}</h3>
             <ul aria-labelledby="tonight-slate" className="-mx-2 text-body">
               {picks.map((pick) => (
@@ -113,7 +113,7 @@ const Tonight = ({ summary }) => {
                 />
               ))}
             </ul>
-          </div>
+          </Card>
         }
         court={<PredictionResult {...pickTeams(chosen)} homeWinProbability={chosen.home_win_prob} />}
         why={<PickWhyThisPick pick={chosen} />}

@@ -31,7 +31,7 @@ test('the Record shows each figure from the summary, each next to its Home Basel
     'Accuracy65%95% confidence interval 45%–81%Home Baseline 52%, always picking home',
   );
   expect(figure('Brier score')).toBe(
-    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54% for home every game, the 2024–25 home-win rate set before Picks began',
+    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54% for home every game, the 2024-25 home-win rate set before Picks began',
   );
   expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
   expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
@@ -125,11 +125,12 @@ test('the Matchup and the Record each have their own Why this pick', () => {
   expect(new Set(panels.map((panel) => panel.getAttribute('aria-labelledby'))).size).toBe(2);
 });
 
-test("the Record links to the Picks file's commit history", () => {
+test("the Record links to the Picks file's commit history, in the same tab as every other link", () => {
   render(<App />);
 
   expect(within(liveRecord()).getByRole('link', { name: /commit history/ })).toHaveAttribute(
     'href',
     'https://github.com/Danie1Le/NBA-Predict/commits/master/live/picks.csv',
   );
+  screen.getAllByRole('link').forEach((link) => expect(link).not.toHaveAttribute('target'));
 });

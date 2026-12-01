@@ -17,6 +17,12 @@ export const pickTeams = (pick) => {
  */
 export const percent = (value) => `${Math.round(value * 100)}%`;
 
+/** A Pick's game, away team first: 'DEN at LAL'. */
+export const gameName = (pick) => `${pick.away_team} at ${pick.home_team}`;
+
+/** A count of Scored Games, singular for one: '1 Scored Game', '23 Scored Games'. */
+export const scoredGames = (n) => `${n} Scored Game${n === 1 ? '' : 's'}`;
+
 /** The chance the model gave the team it picked. */
 export const pickedChance = (pick) =>
   pick.picked_winner === pick.home_team ? pick.home_win_prob : 1 - pick.home_win_prob;
