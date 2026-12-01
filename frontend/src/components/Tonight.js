@@ -20,7 +20,7 @@ const VOID_LABELS = {
 const Status = ({ pick }) => {
   if (pick.void) return `${VOID_LABELS[pick.void_reason] ?? 'Not played'} · not scored`;
   if (!pick.result) return tipOff(pick);
-  if (!pick.scored) return `Final · ${finalScore(pick)} · not counted (published after Tip-off)`;
+  if (!pick.scored) return `Final · ${finalScore(pick)} · not counted`;
   return (
     <span className="inline-flex items-center gap-1">
       Final · {finalScore(pick)} <ResultMark pick={pick} />
