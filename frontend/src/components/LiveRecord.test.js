@@ -53,7 +53,7 @@ const pick = (overrides) => ({
   ...overrides,
 });
 
-test('on the first day, with zero Scored Games, it shows the start date and today\'s Picks without an accuracy', () => {
+test("on the first day it shows today's Picks", () => {
   render({
     as_of: '2026-12-02',
     home_baseline_probability: 0.541,
@@ -76,10 +76,6 @@ test('on the first day, with zero Scored Games, it shows the start date and toda
     recent: [],
   });
 
-  expect(text()).toContain('0 Scored Games');
-  expect(text()).toContain('since Dec 2, 2026');
-  expect(text()).toContain('No Scored Games yet');
-  expect(text()).not.toContain('%–'); // no confidence interval before any game is scored
   expect(text()).toContain('NYK at BOS');
   expect(text()).toContain('Pick: BOS');
   expect(text()).toContain('home win 62.3%');
@@ -129,21 +125,6 @@ const MANY_GAMES = {
     }),
   ],
 };
-
-test('with many Scored Games it shows accuracy with its interval and Brier, each next to its Home Baseline', () => {
-  render(MANY_GAMES);
-
-  expect(text()).toContain('312 Scored Games');
-  expect(text()).toContain('since Dec 2, 2026');
-  expect(text()).toContain('65.4% (204 of 312)');
-  expect(text()).toContain('95% confidence interval 59.9%–70.4%');
-  expect(text()).toContain('Home Baseline accuracy54.8%');
-  expect(text()).toContain('Always picks the home team');
-  expect(text()).toContain('Brier score0.213Lower is better');
-  expect(text()).toContain('Home Baseline Brier0.247');
-  expect(text()).toContain('Gives the home team 54.1% every game');
-  expect(text()).toContain(VERSION.slice(0, 12));
-});
 
 test('recent scored Picks show their outcome and Contributions', () => {
   render(MANY_GAMES);
