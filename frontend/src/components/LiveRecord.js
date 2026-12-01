@@ -8,6 +8,7 @@ const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/maste
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
+const scoredGames = (n) => `${n} Scored Game${n === 1 ? '' : 's'}`;
 
 const tipOffTime = (utc) =>
   `${new Date(utc).toLocaleTimeString('en-US', {
@@ -30,7 +31,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
     <div className="space-y-3">
       <p className="text-sm text-muted">
         <span className="font-medium text-ink">
-          {record.scored_games} Scored Game{record.scored_games === 1 ? '' : 's'}
+          {scoredGames(record.scored_games)}
         </span>{' '}
         since {formatDate(record.start_date)}, as of {formatDate(record.as_of)}. Model Version{' '}
         <code title={record.model_version} className="rounded bg-raised px-1 py-0.5 text-xs">
@@ -188,6 +189,27 @@ const LiveRecord = ({ summary }) => {
         </>
       )}
     </section>
+  );
+};
+
+/**
+ * The Live Record in one line, for under the page title: the current Model
+ * Version's accuracy against the Home Baseline's, straight from the summary.
+ */
+export const LiveRecordHeadline = ({ summary }) => {
+  // Versions are listed oldest first, so the last one is making today's Picks.
+  const versions = summary?.model_versions ?? [];
+  const record = versions[versions.length - 1];
+  let line = 'starts with the first published Picks.';
+  if (record?.scored_games) {
+    line = `${percent(record.accuracy)} on ${scoredGames(record.scored_games)} vs ${percent(record.home_baseline.accuracy)} for the Home Baseline`;
+  } else if (record) {
+    line = `no Scored Games yet. Picks began ${formatDate(record.start_date)}.`;
+  }
+  return (
+    <p className="text-section">
+      <span className="text-muted">Live Record:</span> {line}
+    </p>
   );
 };
 
