@@ -209,6 +209,20 @@ def test_other_models_stay_selectable():
     assert again['model_version'] == model_version()
 
 
+def test_top_contributions_break_a_magnitude_tie_by_feature_name():
+    """Equal-size Contributions (either sign) sort by name; matchup.test.js checks the same rule in JS."""
+    from types import SimpleNamespace
+    from frozenModel import top_contributions
+    identity = SimpleNamespace(transform=lambda rows: np.asarray(rows, dtype=float))
+    n = len(MODEL_FEATURES)
+    coef = np.array([1.0 if i % 2 else -1.0 for i in range(n)])
+    model = SimpleNamespace(steps=[('imputer', identity), ('scaler', identity),
+                                   ('logreg', SimpleNamespace(coef_=[coef]))])
+    top = top_contributions(model, [1.0] * n)
+    assert [name for name, _ in top] == sorted(MODEL_FEATURES)[:5]
+    assert all(abs(c) == 1.0 for _, c in top)
+
+
 if __name__ == '__main__':
     tests = [v for k, v in sorted(globals().items()) if k.startswith('test_')]
     failed = []

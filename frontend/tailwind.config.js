@@ -1,7 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 
-// Semantic colors live as RGB channels in src/index.css (light + dark),
-// so opacity modifiers like `bg-tint/10` keep working.
+// The "achromatic ledger" colours live as RGB channels in src/index.css
+// (light and dark), so opacity modifiers like `bg-raised/70` keep working.
 const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 module.exports = {
@@ -11,21 +11,28 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        bg: token('bg'),
+        ground: token('ground'),
         surface: token('surface'),
         raised: token('raised'),
-        fill: token('fill'),
-        label: token('label'),
-        'label-2': token('label-2'),
-        'label-3': token('label-3'),
-        separator: token('separator'),
-        tint: token('tint'),
-        'on-tint': token('on-tint'),
-        danger: token('danger'),
-        warning: token('warning'),
+        border: token('border'),
+        rule: token('rule'),
+        control: token('control'),
+        ink: token('ink'),
+        muted: token('muted'),
+      },
+      borderRadius: {
+        card: '8px',
+        control: '6px',
       },
       fontFamily: {
-        'sans': ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['Geist', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+      },
+      fontSize: {
+        small: ['12px', '16px'],
+        body: ['14px', '20px'],
+        section: ['16px', '24px'],
+        title: ['24px', '32px'],
+        figure: ['30px', '36px'],
       },
     },
   },

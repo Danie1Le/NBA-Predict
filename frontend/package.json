@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "@fontsource/geist": "^5.3.0",
     "autoprefixer": "^10.4.14",
     "lucide-react": "^0.263.1",
     "postcss": "^8.4.24",
@@ -21,6 +22,9 @@
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },
+  "jest": {
+    "globalSetup": "<rootDir>/jestTimeZone.js"
+  },
   "eslintConfig": {
     "extends": [
       "react-app",
@@ -38,5 +42,11 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.13"
   }
 }

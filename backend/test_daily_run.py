@@ -525,6 +525,48 @@ def test_last_nights_picks_are_scored_before_todays_are_picked():
     assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
 
 
+FRONTEND_SRC = Path(__file__).resolve().parent.parent / 'frontend' / 'src'
+
+
+def assert_same_keys(fixture, real, where):
+    """
+    Every object in fixture has exactly the keys of its counterpart in real, all
+    the way down; a list's items are matched to real's first. A null on either
+    side matches anything, since most fields are nullable.
+    """
+    if fixture is None or real is None:
+        return
+    if isinstance(real, dict):
+        assert isinstance(fixture, dict), (where, fixture)
+        assert fixture.keys() == real.keys(), (where, sorted(fixture.keys() ^ real.keys()))
+        for key in real:
+            assert_same_keys(fixture[key], real[key], f'{where}.{key}')
+    elif isinstance(real, list) and real:
+        assert isinstance(fixture, list), (where, fixture)
+        for i, item in enumerate(fixture):
+            assert_same_keys(item, real[0], f'{where}[{i}]')
+
+
+def test_the_sites_hand_made_summaries_have_the_daily_runs_shape():
+    """
+    The frontend's tests run on hand-made summaries, liveRecordFixture.json and
+    tonightFixture.json (a list of Picks). If the summary gains, loses or renames
+    a field, this fails until the fixtures follow (#49).
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        real = read_live_record(live)
+    scored_pick = real['recent'][0]
+    assert scored_pick['result'] and scored_pick['contributions'] and real['model_versions']
+
+    fixture = lambda name: json.loads((FRONTEND_SRC / name).read_text(encoding='utf-8'))
+    assert_same_keys(fixture('liveRecordFixture.json'), real, 'liveRecordFixture')
+    assert_same_keys(fixture('tonightFixture.json'), [scored_pick], 'tonightFixture')
+
+
 def test_a_quiet_day_leaves_the_live_record_unchanged():
     """
     The summary is dated by its latest data, not by the run, so a day with

@@ -28,11 +28,29 @@ const feature = (name, home, away) => {
   return home[column] == null || away[column] == null ? null : home[column] - away[column];
 };
 
+/**
+ * Each model input's Contribution, in model.features order: the coefficient
+ * times the input as the published imputer and scaler standardize it, in logit
+ * units (+ toward home, - toward away). With the intercept they add up to the
+ * logit of the home team's chance.
+ */
+export const contributions = (model, home, away) =>
+  model.features.map((name, i) => {
+    const value = feature(name, home, away) ?? model.medians[i];
+    return { feature: name, contribution: (model.coefficients[i] * (value - model.means[i])) / model.scales[i] };
+  });
+
 /** The home team's chance to win, from the published model and each team's form inputs. */
 export const homeWinProbability = (model, home, away) => {
-  const logit = model.features.reduce((sum, name, i) => {
-    const value = feature(name, home, away) ?? model.medians[i];
-    return sum + (model.coefficients[i] * (value - model.means[i])) / model.scales[i];
-  }, model.intercept);
+  const logit = contributions(model, home, away).reduce((sum, c) => sum + c.contribution, model.intercept);
   return 1 / (1 + Math.exp(-logit));
 };
+
+// How many Contributions Why this pick lists, as backend/frozenModel.TOP_CONTRIBUTIONS.
+const TOP_CONTRIBUTIONS = 5;
+
+/** The largest Contributions by size, biggest first, chosen and ordered as backend/frozenModel.top_contributions does. */
+export const topContributions = (items) =>
+  [...items]
+    .sort((a, b) => Math.abs(b.contribution) - Math.abs(a.contribution) || (a.feature < b.feature ? -1 : 1))
+    .slice(0, TOP_CONTRIBUTIONS);

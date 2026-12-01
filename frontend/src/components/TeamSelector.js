@@ -10,7 +10,7 @@ const byName = (a, b) => a.name.localeCompare(b.name);
 
 // A native select keeps the platform picker on phones and full keyboard
 // support; the color chip mirrors the team's side of the court.
-const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, color, onTeamSelect }) => {
+const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, fill, onTeamSelect }) => {
   const grouped = CONFERENCES.map((conference) => ({
     ...conference,
     teams: teams.filter((team) => team.conference === conference.key).sort(byName),
@@ -28,21 +28,21 @@ const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, c
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm font-medium text-label-2 mb-1.5">
+      <label htmlFor={id} className="mb-1.5 block text-body text-muted">
         {label}
       </label>
       <div className="relative">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/10 transition-colors"
-          style={{ backgroundColor: color }}
+          className="team-fill pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/10 transition-colors"
+          style={fill}
         />
         <select
           id={id}
           value={selectedTeam?.id ?? ''}
           onChange={(e) => onTeamSelect(Number(e.target.value))}
-          className="w-full h-11 appearance-none truncate rounded-xl bg-fill pl-10 pr-10 text-[1.0625rem] font-medium text-label
-                     cursor-pointer hover:bg-fill/70 transition-colors"
+          className="w-full h-11 appearance-none truncate rounded-control bg-raised pl-10 pr-10 text-body font-medium text-ink
+                     cursor-pointer hover:bg-raised/70 transition-colors"
         >
           {grouped.map((conference) =>
             conference.teams.length > 0 && (
@@ -55,7 +55,7 @@ const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, c
         </select>
         <ChevronDown
           aria-hidden="true"
-          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 size-5 text-label-2"
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 size-5 text-muted"
         />
       </div>
     </div>

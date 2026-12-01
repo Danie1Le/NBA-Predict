@@ -2,100 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Semantic color tokens, stored as RGB channels for Tailwind (see tailwind.config.js).
-   Dark mode is its own palette: raised surfaces get lighter, and the tint
-   flips to a lighter orange with dark text so it keeps 4.5:1 contrast. */
+/* Halfcourt's "achromatic ledger" tokens, stored as RGB channels for Tailwind
+   (see tailwind.config.js). The chrome holds no colour: ink text and greys,
+   with --accent only for the focus ring. Team colours, set inline on the
+   courts, are the only strong hues on the page.
+
+   Light mode sits on a pale hardwood-maple ground with white cards. Dark mode
+   is true black, with elevation shown by lightness steps, and follows the
+   system setting. */
 :root {
   color-scheme: light dark;
-  --bg: 244 245 247;
+  --ground: 243 241 239;
   --surface: 255 255 255;
-  --raised: 255 255 255;
-  --fill: 236 237 241;
-  --label: 23 24 28;
-  --label-2: 88 92 101;
-  --label-3: 138 141 148;
-  --separator: 226 227 231;
-  --tint: 194 65 12;
-  --on-tint: 255 255 255;
-  --danger: 180 35 24;
-  --warning: 161 98 7;
+  --raised: 238 238 238;
+  --border: 230 230 230;
+  --rule: 240 240 240;
+  --control: 212 212 212;
+  --ink: 10 10 10;
+  --muted: 107 107 107;
+  --accent: 20 20 20;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: 14 15 18;
-    --surface: 26 28 33;
-    --raised: 72 76 86;
-    --fill: 40 43 50;
-    --label: 242 243 245;
-    --label-2: 163 167 176;
-    --label-3: 112 116 125;
-    --separator: 46 49 55;
-    --tint: 251 146 60;
-    --on-tint: 26 14 5;
-    --danger: 248 113 113;
-    --warning: 250 204 21;
+    --ground: 0 0 0;
+    --surface: 17 17 17;
+    --raised: 34 34 34;
+    --border: 46 46 46;
+    --rule: 28 28 28;
+    --control: 68 68 68;
+    --ink: 255 255 255;
+    --muted: 180 180 180;
+    --accent: 255 255 255;
   }
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-bg text-label antialiased;
-    font-size: 1.0625rem;
-    line-height: 1.47;
+    @apply bg-ground text-ink antialiased;
+    font-size: 14px;
+    line-height: 20px;
+    /* Every number on the page lines up: probabilities, records, stats. */
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Anchored sections land with their heading in view. */
+  section[id] {
+    scroll-margin-top: 1rem;
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--tint));
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 2px;
   }
 }
 
-/* On tablets and up the page is a single-screen dashboard, so the court
-   takes whatever height is left and keeps its 99:55 shape. 9.25rem leaves
-   room for the percentages above it and the two-line caption below; spare
-   height is split evenly around the group. */
-.court-fit {
-  container-type: inline-size;
-}
-
-@media (min-width: 768px) {
-  .court-fit {
-    container-type: size;
-    flex: 1 1 0%;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    justify-content: safe center;
-  }
-
-  .court-frame {
-    width: min(100cqw, (100cqh - 9.25rem) * 1.8);
-    margin-inline: auto;
-  }
-}
-
-@keyframes popover-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-}
-
-.popover-in {
-  animation: popover-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  transform-origin: top right;
-}
-
-/* Court: two team-colored layers split at the away team's win probability.
+/* Court: two team-coloured layers split at the away team's win probability.
    --split is set inline (e.g. 18%); 50% sits exactly on the half-court line. */
 .court {
+  display: block;
   position: relative;
   aspect-ratio: 99 / 55;
   overflow: hidden;
-  border-radius: 0.75rem;
+  border-radius: 6px;
+  /* A faint ink edge keeps a silver team (Spurs) visible on the white card.
+     Dark mode swaps near-black teams for a legible colour instead (teams.js). */
+  outline: 1px solid rgb(var(--ink) / 0.12);
+  outline-offset: -1px;
   transition: opacity 200ms ease;
+}
+
+/* Tonight's slim court bar: the same split, a few pixels high. */
+.court-bar {
+  aspect-ratio: auto;
+  height: 6px;
+  border-radius: 3px;
+}
+
+/* A team colour: --fill, or --fill-dark on the dark card, with the line colour
+   (as text colour) that reads on it (see teamFill in teams.js). */
+.team-fill {
+  background-color: var(--fill);
+  color: var(--line);
+}
+
+@media (prefers-color-scheme: dark) {
+  .team-fill {
+    background-color: var(--fill-dark);
+    color: var(--line-dark);
+  }
 }
 
 .court-layer {
@@ -138,6 +137,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {

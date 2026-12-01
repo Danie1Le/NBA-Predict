@@ -1,4 +1,4 @@
-# 🏀 NBA Game Outcome Predictor
+# 🏀 Halfcourt: NBA Game Outcome Predictor
 
 [![CI](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml?query=branch%3Amaster)
 
@@ -6,7 +6,8 @@
 
 **Live Record:** https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
 
-A machine learning project that predicts the outcome of NBA games based on team-level performance statistics during the 2024–2025 season.
+A machine learning project that predicts the outcome of NBA games from team-level form. The model is trained on
+the 2024-25 season, and through 2026-27 it publishes a timestamped Pick for every game before Tip-off.
 
 **Headline number:** 66.6% accuracy in a **2024-25 Backtest** (walk-forward), against 54.1% for the Home
 Baseline. See [Model Performance](#-model-performance) for what that means and how to reproduce it.
@@ -29,8 +30,10 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
   to `master`, not by convention.
 - **Honest reporting**: Accuracy is quoted against the Home Baseline (always pick the home team), with
   calibration and a stated ceiling.
-- **Interactive demo**: a static React site on GitHub Pages. The frozen model predicts any matchup in your
-  browser from 2026-27 form the daily run publishes, so there's no server to wake.
+- **Interactive demo**: Halfcourt, a static React site on GitHub Pages, in four sections: Tonight (today's
+  Picks), Record (the Live Record against the Home Baseline), Matchup (any two teams, predicted in your browser
+  by the frozen model from the 2026-27 form the daily run publishes, so there's no server to wake) and How it's
+  tested (the 2024-25 Backtest and how to check a Pick).
 
 ---
 
@@ -119,6 +122,9 @@ NBA-Predict/
    ```bash
    cd backend
    python test_leakage.py
+   python -m pytest
+   cd ../frontend
+   npm test
    ```
 
 ---
@@ -133,16 +139,15 @@ run, and by hand. The build bundles the files the daily run commits to `live/`:
 - `live_record.json`: the Live Record summary;
 - `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
-- `form.json`: each team's 2026-27 form, as the matchup row's inputs and the
-  team-stats numbers.
+- `form.json`: each team's 2026-27 form, as the matchup row's inputs.
 
 `backend/browserFiles.py` writes the last two from the same code the Python
 predictor uses. The browser builds the matchup row and runs the logistic
 regression itself (`frontend/src/matchup.js`), and a test checks it matches the
 Python frozen model to 1e-9. The site makes no runtime requests to any server,
 ESPN or the GitHub API, and has no analytics, secrets or keys. Before the first
-Daily Picks run there is no `live/`, so the predictor, team stats and Live
-Record show empty states until the next deploy.
+Daily Picks run there is no `live/`, so the predictor and the Live Record
+show empty states until the next deploy.
 
 ---
 
@@ -160,9 +165,11 @@ Reproduce with `cd backend && python evaluate.py`:
 
 | 2024-25 Backtest | accuracy | AUC | log loss |
 |---|---|---|---|
-| Home Baseline (always pick the home team) | 54.1% | – | – |
-| Elo rating alone | 66.1% | 0.717 | 0.615 |
 | **Shipped model** (logistic regression, 12 features) | **66.6%** | **0.721** | **0.613** |
+| Random forest (same 12 features) | 63.3% | 0.698 | 0.629 |
+| XGBoost (same 12 features) | 62.5% | 0.681 | 0.649 |
+| Elo rating alone | 66.1% | 0.717 | 0.615 |
+| Home Baseline (always pick the home team) | 54.1% | – | – |
 
 Accuracy by the confidence label the app shows: 74% on high-confidence calls
 (55% of games), 61% on medium, 53% on low. Predicted probabilities are
@@ -173,15 +180,15 @@ predicted probabilities were exactly right, the best achievable accuracy would
 be 68.2%. Betting markets, which price in injuries and lineups, land near 70%.
 Any version of this project reporting much more than that is leaking.
 
-**Models**: Logistic Regression (shipped), Random Forest, XGBoost. The linear
-model wins here — with ~1,000 training games the tree ensembles overfit.
+Logistic regression makes the Picks because, with about 1,000 training games,
+the tree models overfit.
 
 **Features** — all strictly pre-game, one row per matchup:
 - Two Elo ratings: a fast one that reacts to margin of victory, a slow one that
   tracks season-long strength
-- Rolling form over 5 and 10 games: point margin, net rating, shooting
+- Rolling form over the last 10 games: point margin, net rating, shooting
   efficiency (own and allowed), turnover rate, offensive rebound share
-- Season-to-date record, split by home and away
+- Season-to-date win rate
 - Rest days and back-to-back flags
 
 ---
@@ -193,8 +200,9 @@ The shipped logistic regression is trained once on every 2024-25 game, with the
 `backend/frozen/logreg-2024-25.pkl`. It is the one model file the `*.pkl`
 gitignore lets through (see `docs/adr/0002`). scikit-learn is pinned to an
 exact version in `backend/requirements.txt` so the file loads the same way
-everywhere. The API loads this file at startup instead of training it; the
-random forest and XGBoost are still trained on first use and stay selectable.
+everywhere. The local API loads this file at startup instead of training it.
+The random forest and XGBoost are trained only for `evaluate.py` and the local
+API; the site and the Picks use the logistic regression alone.
 
 Its **Model Version** is the SHA-256 of the file, which anyone can check:
 
@@ -275,7 +283,7 @@ the "List each Pick's commit time" step.
 ## 🤖 How Picks get published
 
 `.github/workflows/daily-picks.yml` runs the daily run every morning at
-**13:00 UTC** (8am ET) and again at **15:30 UTC** as a retry, which only picks
+**13:00 UTC** (8am ET in winter, 9am in summer) and again at **15:30 UTC** as a retry, which only picks
 games the first run missed. It can also be started by hand from the Actions tab
 (**Run workflow**). Each run, in `.github/scripts/publish-picks.sh`:
 

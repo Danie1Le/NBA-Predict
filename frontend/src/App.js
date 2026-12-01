@@ -1,12 +1,16 @@
 import { ArrowLeftRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
-import HowItWorks from './components/HowItWorks';
-import LiveRecord from './components/LiveRecord';
-import PredictionResult from './components/PredictionResult';
+import HowItsTested from './components/HowItsTested';
+import LiveRecord, { LiveRecordHeadline } from './components/LiveRecord';
+import PageSection, { Card } from './components/PageSection';
+import PredictionResult, { CourtLayout } from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
-import TeamStats from './components/TeamStats';
-import { homeWinProbability } from './matchup';
-import { matchupColors, TEAMS } from './teams';
+import Tonight from './components/Tonight';
+import TopBar, { SOURCE_URL } from './components/TopBar';
+import WhyThisPick from './components/WhyThisPick';
+import { formatDate } from './formatDate';
+import { contributions, homeWinProbability, topContributions } from './matchup';
+import { findByAbbreviation, matchupColors, TEAMS, teamFill } from './teams';
 // Bundled at build time from live/ (scripts/bundleLiveFiles.js); each is null
 // until the daily run first publishes it. The site makes no network requests.
 import form from './generated/form.json';
@@ -17,10 +21,14 @@ import model from './generated/model.json';
 const DEFAULT_AWAY = 'IND';
 const DEFAULT_HOME = 'OKC';
 
-const findByAbbreviation = (abbreviation) =>
-  TEAMS.find((team) => team.abbreviation === abbreviation?.toUpperCase());
-
 const findTeam = (id) => TEAMS.find((team) => team.id === id);
+
+// Which form the matchup's Contributions come from.
+const describeForm = (form) => {
+  if (!form) return 'Contributions appear with the first daily run.';
+  if (!form.through) return `No ${form.season} games recorded yet.`;
+  return `${form.season} form, through ${formatDate(form.through)}.`;
+};
 
 // The matchup lives in the URL so a prediction can be shared or bookmarked.
 const readInitialState = () => {
@@ -45,7 +53,9 @@ function App() {
 
   const awayForm = form?.teams[awayId];
   const homeForm = form?.teams[homeId];
-  const probability = model && awayForm && homeForm ? homeWinProbability(model, homeForm.inputs, awayForm.inputs) : null;
+  const published = Boolean(model && awayForm && homeForm);
+  const probability = published ? homeWinProbability(model, homeForm.inputs, awayForm.inputs) : null;
+  const top = published ? topContributions(contributions(model, homeForm.inputs, awayForm.inputs)) : null;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -60,100 +70,99 @@ function App() {
   };
 
   return (
-    // On tablets and up everything fits one screen: the layout is capped to the
-    // viewport height and the court and stats table flex to fill it. Phones
-    // stack the two panels and scroll.
-    <>
-    <div className="flex min-h-dvh flex-col justify-center">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 md:h-dvh md:max-h-[60rem] md:min-h-[38rem]">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:flex-nowrap">
-          <div className="min-w-0 md:flex md:flex-1 md:items-baseline md:gap-3">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight md:shrink-0 md:whitespace-nowrap">
-              NBA Game Predictor
-            </h1>
-            <p className="text-sm text-label-2 md:min-w-0 md:truncate">
-              Each team's chance to win any matchup, from 2026–27 form and a model trained on 2024–25.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href="#live-record"
-              className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-label-2 transition-colors hover:bg-fill hover:text-label"
-            >
-              Live Record
-            </a>
-            <HowItWorks />
-          </div>
-        </header>
+    <div className="min-h-dvh">
+      <TopBar />
 
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-          <section
-            aria-labelledby="matchup-heading"
-            className="flex min-h-0 flex-col gap-4 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-separator sm:p-5"
-          >
-            <h2 id="matchup-heading" className="sr-only">Matchup</h2>
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-12 pt-8 sm:px-6">
+        <LiveRecordHeadline summary={liveRecordSummary} />
 
-            <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-              <TeamSelector
-                id="away-team"
-                label="Away"
-                teams={TEAMS}
-                selectedTeam={awayTeam}
-                otherTeam={homeTeam}
-                otherLabel="Home"
-                color={colors.away}
-                onTeamSelect={setAwayId}
-              />
-              <button
-                type="button"
-                onClick={swapTeams}
-                aria-label="Swap home and away teams"
-                title="Swap home and away"
-                className="mx-auto flex size-11 items-center justify-center rounded-full text-label-2 transition-colors hover:bg-fill hover:text-label"
-              >
-                <ArrowLeftRight
-                  aria-hidden="true"
-                  className="size-5 rotate-90 sm:rotate-0 md:rotate-90 lg:rotate-0"
+        <PageSection id="tonight" title="Tonight">
+          <Tonight summary={liveRecordSummary} />
+        </PageSection>
+
+        <PageSection id="record" title="Record">
+          <LiveRecord summary={liveRecordSummary} />
+        </PageSection>
+
+        <PageSection
+          id="matchup"
+          title="Matchup"
+          subline="Each team's chance to win any 2026-27 matchup, from current form and the model that makes the Picks. A hypothetical matchup assumes equal rest, so these are Predictions, not Picks."
+        >
+          <CourtLayout
+            first={
+              // Away, swap and Home share a row on tablets. Beside the court the
+              // column is too narrow for "Minnesota Timberwolves" twice, so from
+              // desktop width the two stack with swap beside them.
+              <Card className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_auto]">
+                <TeamSelector
+                  id="away-team"
+                  label="Away"
+                  teams={TEAMS}
+                  selectedTeam={awayTeam}
+                  otherTeam={homeTeam}
+                  otherLabel="Home"
+                  fill={teamFill(colors, 'away')}
+                  onTeamSelect={setAwayId}
                 />
-              </button>
-              <TeamSelector
-                id="home-team"
-                label="Home"
-                teams={TEAMS}
-                selectedTeam={homeTeam}
-                otherTeam={awayTeam}
-                otherLabel="Away"
-                color={colors.home}
-                onTeamSelect={setHomeId}
+                <button
+                  type="button"
+                  onClick={swapTeams}
+                  aria-label="Swap home and away teams"
+                  title="Swap home and away"
+                  className="mx-auto flex size-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-raised hover:text-ink lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center"
+                >
+                  <ArrowLeftRight
+                    aria-hidden="true"
+                    className="size-5 rotate-90 sm:rotate-0 lg:rotate-90"
+                  />
+                </button>
+                <TeamSelector
+                  id="home-team"
+                  label="Home"
+                  teams={TEAMS}
+                  selectedTeam={homeTeam}
+                  otherTeam={awayTeam}
+                  otherLabel="Away"
+                  fill={teamFill(colors, 'home')}
+                  onTeamSelect={setHomeId}
+                />
+              </Card>
+            }
+            court={
+              <PredictionResult
+                awayTeam={awayTeam}
+                homeTeam={homeTeam}
+                colors={colors}
+                homeWinProbability={probability}
               />
-            </div>
-
-            <PredictionResult
-              awayTeam={awayTeam}
-              homeTeam={homeTeam}
-              colors={colors}
-              homeWinProbability={probability}
-            />
-          </section>
-
-          <TeamStats
-            awayTeam={awayTeam}
-            homeTeam={homeTeam}
-            colors={colors}
-            away={awayForm?.stats}
-            home={homeForm?.stats}
-            season={form?.season}
-            through={form?.through}
+            }
+            why={
+              <WhyThisPick
+                contributions={top}
+                awayTeam={awayTeam}
+                homeTeam={homeTeam}
+                colors={colors}
+                caption={describeForm(form)}
+              />
+            }
           />
-        </main>
-      </div>
-    </div>
+        </PageSection>
 
-    {/* Below the one-screen dashboard; the README links here as /#live-record. */}
-    <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
-      <LiveRecord summary={liveRecordSummary} />
+        <PageSection id="how-its-tested" title="How it's tested">
+          <HowItsTested />
+        </PageSection>
+      </main>
+
+      <footer className="mx-auto w-full max-w-7xl px-4 pb-8 text-small text-muted sm:px-6">
+        <p>
+          Not affiliated with the NBA.{' '}
+          <a href={SOURCE_URL} className="text-ink underline underline-offset-2">
+            Source on GitHub
+          </a>
+        </p>
+      </footer>
     </div>
-    </>
   );
 }
 

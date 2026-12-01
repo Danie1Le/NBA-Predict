@@ -65,7 +65,7 @@ jobs:
         run: python backend/picksGuard.py times
 
   frontend-build:
-    name: Frontend production build
+    name: Frontend tests and production build
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -79,7 +79,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       # The page, Live Record and browser-model parity tests (CI=true runs them once).
-      - run: npm test
+      - name: Run tests
+        run: npm test
       # GitHub sets CI=true, so react-scripts treats lint warnings as errors.
       # The build bundles the published files in live/ (see scripts/bundleLiveFiles.js).
       # Built for GitHub Pages' /NBA-Predict/ subpath, as pages.yml builds it.
