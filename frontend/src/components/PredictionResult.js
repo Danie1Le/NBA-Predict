@@ -1,7 +1,5 @@
-import { AlertCircle } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { inkFor } from '../teams';
-import { MODEL_NAMES } from './ModelSelector';
 
 // Top-down NBA court in feet (94 x 50), with a 2.5 ft apron around it.
 // Corner threes run straight until they meet the 23.75 ft arc at x = 14.2.
@@ -64,19 +62,15 @@ const useCountUp = (target, duration = 700) => {
 // "an 82%", "an 11%", "a 64%"
 const withArticle = (pct) => `${/^(8|11|18)/.test(String(pct)) ? 'an' : 'a'} ${pct}%`;
 
-const summarize = (result, favorite, favoriteIsHome, favoritePct) => {
-  const model = MODEL_NAMES[result.model_used] ?? result.model_used;
+// How sure the model is, from the gap between the two teams' chances: the
+// confidence labels' thresholds, whose accuracy backend/evaluate.py reports.
+const summarize = (homeWinProbability, favorite, favoriteIsHome, favoritePct) => {
+  const gap = Math.abs(2 * homeWinProbability - 1);
   const venue = favoriteIsHome ? 'at home' : 'on the road';
   const chance = `with ${withArticle(favoritePct)} chance to win`;
-  switch (String(result.confidence).toLowerCase()) {
-    case 'high':
-      return `${model} makes the ${favorite.nickname} clear favorites ${venue}, ${chance}.`;
-    case 'medium':
-    case 'moderate':
-      return `${model} favors the ${favorite.nickname} ${venue}, ${chance}.`;
-    default:
-      return `${model} sees a close game. The ${favorite.nickname} get a slight edge ${venue}, ${chance}.`;
-  }
+  if (gap > 0.3) return `The model makes the ${favorite.nickname} clear favorites ${venue}, ${chance}.`;
+  if (gap > 0.15) return `The model favors the ${favorite.nickname} ${venue}, ${chance}.`;
+  return `The model sees a close game. The ${favorite.nickname} get a slight edge ${venue}, ${chance}.`;
 };
 
 const TeamFigure = ({ team, pct, favored, align }) => (
@@ -91,16 +85,17 @@ const TeamFigure = ({ team, pct, favored, align }) => (
   </div>
 );
 
-const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, stale, error, onRetry }) => {
-  const homePct = result ? Math.round(result.home_win_probability * 100) : null;
+/** The court split between the two teams' chances, with a sentence saying who the model favors. */
+const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) => {
+  const predicted = homeWinProbability != null;
+  const homePct = predicted ? Math.round(homeWinProbability * 100) : null;
   const animatedHome = useCountUp(homePct);
   const shownHome = animatedHome == null ? null : Math.round(animatedHome);
   const shownAway = shownHome == null ? null : 100 - shownHome;
 
-  const homeFavored = result ? result.prediction === 1 : null;
-  const split = result ? `${(result.away_win_probability * 100).toFixed(2)}%` : '50%';
-
-  const usedFallback = result && result.model_used !== requestedModel;
+  // A Pick goes to the home team at 0.5 too (dailyRun.py).
+  const homeFavored = predicted ? homeWinProbability >= 0.5 : null;
+  const split = predicted ? `${((1 - homeWinProbability) * 100).toFixed(2)}%` : '50%';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -111,7 +106,7 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, 
             <TeamFigure team={homeTeam} pct={shownHome} favored={homeFavored === true} align="right" />
           </div>
 
-          <div className="court" style={{ '--split': split, opacity: stale ? 0.55 : 1 }}>
+          <div className="court" style={{ '--split': split }}>
             <div className="court-layer" style={{ backgroundColor: colors.home }}>
               <CourtLines ink={inkFor(colors.home)} />
             </div>
@@ -123,41 +118,15 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, 
         </div>
 
         <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">
-          {error ? (
-            <div role="alert" className="flex items-start gap-2 md:justify-center">
-              <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
-              <p>
-                {error}{' '}
-                <button
-                  type="button"
-                  onClick={onRetry}
-                  className="font-semibold text-tint underline-offset-2 hover:underline"
-                >
-                  Try again
-                </button>
-              </p>
-            </div>
-          ) : result ? (
-            <>
-              <p className="text-label">
-                {homeFavored
-                  ? summarize(result, homeTeam, true, homePct)
-                  : summarize(result, awayTeam, false, 100 - homePct)}
-              </p>
-              {usedFallback && (
-                <p className="mt-1 text-sm text-label-2">
-                  {MODEL_NAMES[requestedModel] ?? requestedModel} isn't available on the server yet,
-                  so {MODEL_NAMES[result.model_used] ?? result.model_used} made this prediction.
-                </p>
-              )}
-            </>
+          {predicted ? (
+            <p className="text-label">
+              {summarize(homeWinProbability, homeFavored ? homeTeam : awayTeam, homeFavored,
+                homeFavored ? homePct : 100 - homePct)}
+            </p>
           ) : (
-            !stale && (
-              <p className="text-label-2">
-                The half-court line marks an even game. After you predict, each team's color covers its share of
-                the court.
-              </p>
-            )
+            <p className="text-label-2">
+              The predictor starts with the first daily run, which publishes each team's 2026–27 form.
+            </p>
           )}
         </div>
       </div>
