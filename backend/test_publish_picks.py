@@ -44,9 +44,17 @@ def bash():
     return shutil.which('bash')
 
 
+# Whatever machine runs these tests, git and the script see the same setup: a
+# default branch other than master (newer git and many machines use main), and
+# GitHub's GITHUB_REF_NAME pointing at another ref, as on a pull request's CI
+# run. The script must still push to the branch it has checked out.
+CI_LIKE_ENV = dict(os.environ, GIT_CONFIG_COUNT='1', GIT_CONFIG_KEY_0='init.defaultBranch',
+                   GIT_CONFIG_VALUE_0='main', GITHUB_REF_NAME='13/merge')
+
+
 def git(folder, *args):
     return subprocess.run(['git', *args], cwd=folder, check=True, capture_output=True,
-                          text=True, encoding='utf-8').stdout.strip()
+                          text=True, encoding='utf-8', env=CI_LIKE_ENV).stdout.strip()
 
 
 def commit_all(folder, message):
@@ -88,7 +96,7 @@ def set_up(tmp, picks_before):
 def publish(clone, picks_after):
     """Runs the publish script as the workflow does, from the repository root."""
     stand_in_daily_run(clone, picks_after)
-    env = dict(os.environ, PUBLISH_RETRY_DELAY='0')
+    env = dict(CI_LIKE_ENV, PUBLISH_RETRY_DELAY='0')
     return subprocess.run([bash(), '.github/scripts/publish-picks.sh'], cwd=clone, env=env,
                           capture_output=True, text=True, encoding='utf-8')
 

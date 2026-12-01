@@ -9,7 +9,13 @@
 # 3. Commits live/ as github-actions[bot] and pushes to the branch it is on.
 set -euo pipefail
 
-BRANCH="${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}"
+# Push back to the branch that is checked out (actions/checkout checks out the
+# branch a scheduled or dispatched run is for). Not GITHUB_REF_NAME, which can
+# name another ref, and never a detached HEAD.
+BRANCH="$(git symbolic-ref --quiet --short HEAD)" || {
+  echo 'HEAD is detached; check out the branch to publish to.' >&2
+  exit 1
+}
 
 export GIT_AUTHOR_NAME='github-actions[bot]'
 export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
@@ -35,7 +41,7 @@ git log -1 --format='Committed %H as %an <%ae> at %cI'
 # and the commit-time rule scores Picks by that time.
 attempts=3
 for attempt in $(seq 1 "$attempts"); do
-  if git push origin "HEAD:${BRANCH}"; then
+  if git push origin "HEAD:refs/heads/${BRANCH}"; then
     exit 0
   fi
   if [ "$attempt" -eq "$attempts" ]; then
@@ -43,7 +49,7 @@ for attempt in $(seq 1 "$attempts"); do
   fi
   echo "Push rejected (attempt ${attempt} of ${attempts}); merging origin/${BRANCH}."
   sleep "${PUBLISH_RETRY_DELAY:-5}"
-  git pull --no-rebase --no-edit origin "$BRANCH"
+  git pull --no-rebase --no-edit origin "refs/heads/${BRANCH}"
   # The merged Picks file must still only append to what is on the branch now.
   python backend/picksGuard.py check --base FETCH_HEAD
 done
