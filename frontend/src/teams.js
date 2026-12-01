@@ -1,6 +1,5 @@
-// Static team metadata. IDs match backend/Data/NBA_TEAMS.csv, so the team
-// pickers work before the API has woken up. Colors and conferences aren't in
-// the API; `colors` lists the primary first, then alternates for clashes.
+// Static team metadata. IDs match backend/Data/NBA_TEAMS.csv and the published
+// form's team keys. `colors` lists the primary first, then alternates for clashes.
 export const TEAMS = [
   { id: 1610612737, abbreviation: 'ATL', name: 'Atlanta Hawks', nickname: 'Hawks', conference: 'East', colors: ['#E03A3E', '#26282A', '#C1D32F'] },
   { id: 1610612738, abbreviation: 'BOS', name: 'Boston Celtics', nickname: 'Celtics', conference: 'East', colors: ['#007A33', '#BA9653', '#000000'] },
@@ -33,20 +32,6 @@ export const TEAMS = [
   { id: 1610612765, abbreviation: 'DET', name: 'Detroit Pistons', nickname: 'Pistons', conference: 'East', colors: ['#1D42BA', '#C8102E', '#BEC0C2'] },
   { id: 1610612766, abbreviation: 'CHA', name: 'Charlotte Hornets', nickname: 'Hornets', conference: 'East', colors: ['#00788C', '#1D1160', '#A1A1A4'] },
 ];
-
-const TEAM_META = Object.fromEntries(TEAMS.map((team) => [team.id, team]));
-
-// The API decides which teams exist and what they're called; we add colors.
-export const withTeamMeta = (apiTeams) =>
-  apiTeams.map((team) => ({
-    nickname: team.name.split(' ').pop(),
-    conference: null,
-    colors: ['#6B7280', '#111827'],
-    ...TEAM_META[team.id],
-    id: team.id,
-    abbreviation: team.abbreviation,
-    name: team.name,
-  }));
 
 // --- Color helpers -----------------------------------------------------------
 

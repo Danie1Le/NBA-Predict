@@ -8,7 +8,8 @@ const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/maste
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
 
-const slateDate = (isoDate) =>
+/** An ISO date as 'Dec 2, 2026'. */
+export const slateDate = (isoDate) =>
   new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
