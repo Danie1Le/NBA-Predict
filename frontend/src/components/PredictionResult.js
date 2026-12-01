@@ -81,10 +81,10 @@ const summarize = (result, favorite, favoriteIsHome, favoritePct) => {
 
 const TeamFigure = ({ team, pct, favored, align }) => (
   <div className={`min-w-0 ${align === 'right' ? 'text-right' : ''}`}>
-    <p className="truncate text-sm font-medium text-label-2">{team.nickname}</p>
+    <p className="truncate text-body text-muted">{team.nickname}</p>
     <p
-      className={`text-[2.75rem] md:text-5xl font-bold leading-none tracking-tight transition-colors
-                  ${pct != null && !favored ? 'text-label-2' : 'text-label'}`}
+      className={`text-figure font-medium transition-colors
+                  ${pct != null && !favored ? 'text-muted' : 'text-ink'}`}
     >
       {pct == null ? team.abbreviation : `${pct}%`}
     </p>
@@ -125,13 +125,13 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, 
         <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">
           {error ? (
             <div role="alert" className="flex items-start gap-2 md:justify-center">
-              <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0 text-danger" />
+              <AlertCircle aria-hidden="true" className="mt-1 size-4 shrink-0 text-negative" />
               <p>
                 {error}{' '}
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="font-semibold text-tint underline-offset-2 hover:underline"
+                  className="font-medium text-ink underline underline-offset-2"
                 >
                   Try again
                 </button>
@@ -139,13 +139,13 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, 
             </div>
           ) : result ? (
             <>
-              <p className="text-label">
+              <p className="text-ink">
                 {homeFavored
                   ? summarize(result, homeTeam, true, homePct)
                   : summarize(result, awayTeam, false, 100 - homePct)}
               </p>
               {usedFallback && (
-                <p className="mt-1 text-sm text-label-2">
+                <p className="mt-1 text-small text-muted">
                   {MODEL_NAMES[requestedModel] ?? requestedModel} isn't available on the server yet,
                   so {MODEL_NAMES[result.model_used] ?? result.model_used} made this prediction.
                 </p>
@@ -153,7 +153,7 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, result, requestedModel, 
             </>
           ) : (
             !stale && (
-              <p className="text-label-2">
+              <p className="text-muted">
                 The half-court line marks an even game. After you predict, each team's color covers its share of
                 the court.
               </p>

@@ -1,6 +1,6 @@
 {
-  "short_name": "NBA Predictor",
-  "name": "NBA Game Predictor",
+  "short_name": "Halfcourt",
+  "name": "Halfcourt",
   "icons": [
     {
       "src": "favicon.svg",
@@ -10,6 +10,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#F4F5F7",
-  "background_color": "#F4F5F7"
+  "theme_color": "#F3F1EF",
+  "background_color": "#F3F1EF"
 }
