@@ -71,12 +71,15 @@ NBA-Predict/
 │ ├── test_leakage.py         # guards against the model seeing the future
 │ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
 │ ├── picksGuard.py           # append-only guard and commit times for Picks
-│ └── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
+│ ├── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
+│ └── test_publish_picks.py   # the bot commits, skips empty runs, merges (never rebases)
 │
 ├── frontend/                 # React app
 │ └── src/components/
 │
 ├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
+├── .github/workflows/daily-picks.yml  # 13:00 + 15:30 UTC: daily run, guard, bot commit of live/
+├── .github/scripts/publish-picks.sh  # the job's run, check, commit and push step
 ├── docs/adr/                 # architecture decision records
 ├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
 ├── README.md
@@ -226,3 +229,54 @@ log, so the
 hold a second, independently timestamped copy of the evidence. To cross-check a
 Pick there, open a run from after the Pick's commit and find its `GAME_ID` in
 the "List each Pick's commit time" step.
+
+---
+
+## 🤖 How Picks get published
+
+`.github/workflows/daily-picks.yml` runs the daily run every morning at
+**13:00 UTC** (8am ET) and again at **15:30 UTC** as a retry, which only picks
+games the first run missed. It can also be started by hand from the Actions tab
+(**Run workflow**). Each run, in `.github/scripts/publish-picks.sh`:
+
+1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
+   API key) into `live/`: last night's results, the 2026-27 team games, today's
+   Picks and the Live Record summary;
+2. runs the append-only guard (`python backend/picksGuard.py check --base HEAD`)
+   and fails without pushing if any existing Pick was changed. Pushes made with
+   the workflow's own token don't trigger CI, so this is the check on the bot's
+   commits;
+3. commits `live/` as `github-actions[bot]`, only if something changed;
+4. pushes. If `master` moved meanwhile, it merges (`git pull --no-rebase`),
+   re-runs the guard against the new tip and pushes again, up to three tries.
+   It never rebases, because a rebase would give the Pick commit a new
+   committer time, and that time decides whether a Pick counts.
+
+Only one run goes at a time, and a run in progress is never cancelled. The job
+has `contents: write` and nothing else, and checks out the full history,
+because the commit-time rule reads `git blame`. Its log ends with every Pick's
+commit time, the same backup evidence CI prints.
+
+### `master` ruleset
+
+`master` is protected by a repository ruleset so the Picks history can't be
+rewritten. The bot pushes straight to `master`, so the ruleset doesn't require
+pull requests. Its settings (Settings → Rules → Rulesets):
+
+| Setting | Value |
+|---|---|
+| Name | `protect-master` |
+| Enforcement status | Active |
+| Target branches | `master` (the default branch) |
+| Bypass list | empty (nobody, not even admins, can bypass it) |
+| Restrict deletions | on |
+| Block force pushes | on |
+| Require a pull request before merging | off, so `github-actions[bot]` can push |
+| Every other rule | off |
+
+To check it from the command line:
+
+```bash
+gh api repos/Danie1Le/NBA-Predict/rulesets
+gh api repos/Danie1Le/NBA-Predict/rules/branches/master   # expect "deletion" and "non_fast_forward"
+```
