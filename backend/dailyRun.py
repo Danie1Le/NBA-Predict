@@ -24,11 +24,12 @@ One run:
    so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
-   from the Picks and results files alone. Run from the command line, it
-   scores only Picks committed by the bot before Tip-off (picksGuard.py),
-   so it needs the repository's full git history.
-7. Writes what the static site's predictor reads (model.json and form.json,
-   see browserFiles.py): the frozen Model Version and each team's form.
+   from the Picks and results files alone, and rebuilds what the static
+   site's predictor reads (model.json and form.json, see browserFiles.py):
+   the frozen Model Version and each team's form. Run from the command line,
+   the summary scores only Picks committed by the bot before Tip-off
+   (picksGuard.py), so it needs the repository's full git history. Then all
+   the changed files are written together.
 
 Every response is fetched and checked before anything is written, so a
 malformed feed fails the run and leaves every file as it was. A box score that
@@ -36,8 +37,9 @@ is well-formed but doesn't add up (shooting that doesn't match the score) is
 one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
-summary is rewritten, and it is the same for the same files whatever the
-day, so a day with nothing new leaves every file as it was.
+summary, model.json and form.json are rewritten whole, and each is the same
+for the same files whatever the day, so a day with nothing new leaves every
+file as it was.
 """
 
 import argparse
