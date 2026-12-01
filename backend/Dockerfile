@@ -1,5 +1,5 @@
 # Optimized single-stage build for memory efficiency
-FROM python:3.9-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy the backend files
 COPY *.py .
 COPY Data/ ./Data/
+COPY frozen/ ./frozen/
 
 # Create model_cache directory (will be populated during prebuild)
 RUN mkdir -p model_cache

@@ -4,6 +4,7 @@ Data loading and management for NBA Game Predictor
 
 import pandas as pd
 from typing import Dict, List, Optional, Tuple
+from frozenModel import PICKING_MODEL_PATH
 from modelCache import ModelCache
 from preprocessing import current_team_state, load_and_clean_data
 from featureEngineering import MODEL_FEATURES, create_features
@@ -12,7 +13,8 @@ from featureEngineering import MODEL_FEATURES, create_features
 class DataLoader:
     """Handles all data loading and model management"""
     
-    def __init__(self):
+    def __init__(self, picking_model_path=PICKING_MODEL_PATH):
+        self.picking_model_path = picking_model_path
         self.games_df: Optional[pd.DataFrame] = None
         self.teams_df: Optional[pd.DataFrame] = None
         self.team_map: Optional[Dict] = None
@@ -77,7 +79,8 @@ class DataLoader:
     async def load_models(self, cache_dir: str = 'model_cache') -> bool:
         """Load or initialize model cache"""
         try:
-            self.model_cache = ModelCache(cache_dir=cache_dir)
+            self.model_cache = ModelCache(cache_dir=cache_dir,
+                                          picking_model_path=self.picking_model_path)
             
             # Try to load cached models
             if self.model_cache.load_models(filename="cached_models.pkl"):
@@ -89,7 +92,8 @@ class DataLoader:
                 print(f"📈 Available models: {self.model_cache.get_available_models()}")
                 return True
             else:
-                print("❌ No cached models found - will train on first request")
+                print("ℹ️ Only the frozen logistic regression is loaded - "
+                      "other models train on first request")
                 # Keep model_cache initialized for training
                 return False
                 
