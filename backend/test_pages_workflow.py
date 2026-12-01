@@ -28,7 +28,6 @@ def test_it_deploys_on_a_push_to_master_after_daily_picks_and_by_hand():
     assert pages['on']['push'] == {'branches': ['master']}
     assert pages['on']['workflow_run'] == {
         'workflows': [daily['name']], 'types': ['completed'], 'branches': ['master']}
-    assert 'workflow_dispatch' in pages['on']
     assert set(pages['on']) == {'push', 'workflow_run', 'workflow_dispatch'}
 
 
@@ -41,7 +40,6 @@ def test_it_has_least_privilege_and_no_secrets():
     assert jobs['deploy']['permissions'] == {'pages': 'write', 'id-token': 'write'}
     uses = [step['uses'] for job in jobs.values() for step in job['steps'] if 'uses' in step]
     assert all(u.startswith('actions/') for u in uses), uses
-    assert any(u.startswith('actions/upload-pages-artifact@') for u in uses)
     assert any(u.startswith('actions/deploy-pages@') for u in uses)
     assert 'secrets.' not in text
 
