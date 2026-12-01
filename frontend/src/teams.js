@@ -88,13 +88,18 @@ export const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+const legible = (color) => contrast(color, DARK_CARD) >= 3;
+
+// Mixes a colour toward white by the fraction t.
+const tint = (hex, t) =>
+  `#${[1, 3, 5]
+    .map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')) /* hex digits, taste-skill-ignore */
+    .join('')}`;
+
 // Mixes a colour toward white until it reaches 3:1 on the dark card.
 const lighten = (hex) => {
   for (let t = 0.1; ; t += 0.1) {
-    const mixed = `#${[1, 3, 5]
-      .map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t).toString(16).padStart(2, '0')) /* hex digits, taste-skill-ignore */
-      .join('')}`;
-    if (contrast(mixed, DARK_CARD) >= 3) return mixed;
+    if (legible(tint(hex, t))) return tint(hex, t);
   }
 };
 
@@ -105,10 +110,10 @@ const lighten = (hex) => {
  * tints keep the clash handling an alternate when every legible colour clashes
  * (Bulls against Rockets).
  */
-export const legibleOnDark = (colors) => {
-  const legible = (color) => contrast(color, DARK_CARD) >= 3;
-  return [...colors.filter(legible), ...colors.filter((color) => !legible(color)).map(lighten)];
-};
+export const legibleOnDark = (colors) => [
+  ...colors.filter(legible),
+  ...colors.filter((color) => !legible(color)).map(lighten),
+];
 
 // Like a road jersey: when colors clash, the away team switches to an alternate.
 const pickColors = (awayColors, homeColors) => {
@@ -124,10 +129,22 @@ const pickColors = (awayColors, homeColors) => {
 // The dark card leaves little room between 3:1 against it and a clash with the
 // other team (mid greys, blues and greens all land close together), so when the
 // away team has no colour that clears the home team's, the home team gives way
-// to its next colour too.
+// to its next colour too. If no offered pair clears, the away fill is tinted
+// further toward white in small steps, and the home fill only if that can't work.
 const pickDarkColors = (awayColors, homeColors) => {
   const picks = homeColors.map((home) => pickColors(awayColors, [home]));
-  return picks.find(({ away, home }) => !clashes(away, home)) ?? picks[0];
+  const clear = picks.find(({ away, home }) => !clashes(away, home));
+  if (clear) return clear;
+
+  const { away, home } = picks[0];
+  const further = (fill, other) =>
+    Array.from({ length: 50 }, (_, i) => tint(fill, (i + 1) / 50)).find(
+      (color) => legible(color) && !clashes(color, other),
+    );
+  const awayTint = further(away, home);
+  if (awayTint) return { away: awayTint, home };
+  const homeTint = further(home, away);
+  return homeTint ? { away, home: homeTint } : picks[0];
 };
 
 /**
