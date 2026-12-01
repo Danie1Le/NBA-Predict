@@ -12,7 +12,6 @@ jest.mock('./generated/model.json', () => require('./matchupParity.json').model,
 jest.mock('./generated/form.json', () => require('./matchupParity.json').forms['2026-11-28'], { virtual: true });
 jest.mock('./generated/liveRecord.json', () => null, { virtual: true });
 
-const FORM = fixture.forms['2026-11-28'];
 // Two matchups the Python frozen model predicted: its strongest home favorite,
 // then its strongest road favorite among four other teams.
 const CASES = fixture.cases
@@ -62,16 +61,69 @@ test('the Matchup section offers one model, from 2026-27 form, with no predict b
   expect(matchup).not.toHaveTextContent(/XGBoost/);
 });
 
-test('team stats render from the published form', () => {
+// Python's top Contributions for a fixture case, as the page should state them.
+const statedContributions = (c) =>
+  c.top_contributions.map(({ contribution }) => {
+    const toward = teamOf(contribution >= 0 ? c.home : c.away).abbreviation;
+    return `${Math.abs(contribution).toFixed(2)} toward ${toward}`;
+  });
+
+const whyThisPick = () => within(matchupSection()).getByRole('region', { name: 'Why this pick' });
+
+const expectWhyThisPick = (c) => {
+  const items = within(whyThisPick()).getAllByRole('listitem');
+  expect(items).toHaveLength(5);
+  statedContributions(c).forEach((stated, i) => {
+    expect(items[i]).toHaveTextContent(stated);
+    // A plain label, not the model's input name.
+    expect(items[i]).not.toHaveTextContent(/[A-Z]_|_r10|_std/);
+  });
+};
+
+test("Why this pick lists Python's top five Contributions, each signed toward its team, and notes equal rest", () => {
+  render(<App />);
+  expectWhyThisPick(first);
+  expect(whyThisPick()).toHaveTextContent('2026–27 form, through Nov 28, 2026.');
+  expect(matchupSection()).toHaveTextContent(
+    'A hypothetical matchup assumes equal rest, so these are Predictions, not Picks.',
+  );
+});
+
+// A pairing the fixture also has the other way round (teams 15 apart in its id
+// order), away from the default IND at OKC so either select can take it.
+const DEFAULTS = ['1610612754', '1610612760'];
+const swappable = CASES.find(
+  (c) => !DEFAULTS.includes(c.home) && !DEFAULTS.includes(c.away)
+    && CASES.some((r) => r.home === c.away && r.away === c.home),
+);
+const swapped = CASES.find((r) => r.home === swappable.away && r.away === swappable.home);
+
+test('changing either team or swapping updates the court and Why this pick at once, with no request', async () => {
+  window.history.replaceState(null, '', '/');
   render(<App />);
   const matchup = matchupSection();
-  const stats = (id) => FORM.teams[id].stats;
-  const record = (s) => `${s.season_wins}–${s.season_games - s.season_wins}`;
 
-  expect(matchup).toHaveTextContent('2026–27 season, through Nov 28, 2026.');
-  expect(matchup).toHaveTextContent(record(stats(first.away)));
-  expect(matchup).toHaveTextContent(record(stats(first.home)));
-  expect(matchup).toHaveTextContent(stats(first.home).season_pts.toFixed(1));
+  await userEvent.selectOptions(within(matchup).getByLabelText('Home'), teamOf(swappable.home).name);
+  await userEvent.selectOptions(within(matchup).getByLabelText('Away'), teamOf(swappable.away).name);
+  expect(within(matchup).getByText(pct(swappable.home_win_prob))).toBeInTheDocument();
+  expectWhyThisPick(swappable);
+
+  await userEvent.click(within(matchup).getByRole('button', { name: 'Swap home and away teams' }));
+  expect(within(matchup).getByLabelText('Home')).toHaveDisplayValue(teamOf(swapped.home).name);
+  expect(within(matchup).getByText(pct(swapped.home_win_prob))).toBeInTheDocument();
+  expectWhyThisPick(swapped);
+  expect(window.location.search).toBe(
+    `?away=${teamOf(swapped.away).abbreviation}&home=${teamOf(swapped.home).abbreviation}`,
+  );
+
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(XMLHttpRequest.prototype.open).not.toHaveBeenCalled();
+});
+
+test('the Matchup shows no box-score table', () => {
+  render(<App />);
+  expect(within(matchupSection()).queryByRole('table')).not.toBeInTheDocument();
+  expect(matchupSection()).not.toHaveTextContent(/Head to head|Field goal|recommended/i);
 });
 
 test('the Record section holds the Live Record, and Tonight waits for its Picks', () => {

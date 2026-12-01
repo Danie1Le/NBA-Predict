@@ -10,7 +10,7 @@ jest.mock('./generated/liveRecord.json', () => null, { virtual: true });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-test('before live/ exists the page renders, saying when the predictor, stats and Live Record start', () => {
+test('before live/ exists the page renders, saying when the predictor, its Contributions and the Live Record start', () => {
   window.matchMedia = () => ({ matches: true });
   const container = document.createElement('div');
   document.body.appendChild(container);
@@ -19,7 +19,7 @@ test('before live/ exists the page renders, saying when the predictor, stats and
   const text = container.textContent.replace(/\s+/g, ' ');
 
   expect(text).toContain('The predictor starts with the first daily run');
-  expect(text).toContain('Stats appear after the first daily run');
+  expect(text).toContain('Contributions appear with the first daily run');
   expect(text).toContain('The Live Record starts with the first published Picks');
   // No prediction yet: the Matchup shows no percentages (How it's tested's Backtest does).
   expect(container.querySelector('#matchup').textContent).not.toMatch(/\d%/);
