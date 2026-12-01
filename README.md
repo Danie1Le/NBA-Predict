@@ -159,9 +159,11 @@ Reproduce with `cd backend && python evaluate.py`:
 
 | 2024-25 Backtest | accuracy | AUC | log loss |
 |---|---|---|---|
-| Home Baseline (always pick the home team) | 54.1% | – | – |
-| Elo rating alone | 66.1% | 0.717 | 0.615 |
 | **Shipped model** (logistic regression, 12 features) | **66.6%** | **0.721** | **0.613** |
+| Random forest (same 12 features) | 63.3% | 0.698 | 0.629 |
+| XGBoost (same 12 features) | 62.5% | 0.681 | 0.649 |
+| Elo rating alone | 66.1% | 0.717 | 0.615 |
+| Home Baseline (always pick the home team) | 54.1% | – | – |
 
 Accuracy by the confidence label the app shows: 74% on high-confidence calls
 (55% of games), 61% on medium, 53% on low. Predicted probabilities are
@@ -172,8 +174,8 @@ predicted probabilities were exactly right, the best achievable accuracy would
 be 68.2%. Betting markets, which price in injuries and lineups, land near 70%.
 Any version of this project reporting much more than that is leaking.
 
-**Models**: Logistic Regression (shipped), Random Forest, XGBoost. The linear
-model wins here — with ~1,000 training games the tree ensembles overfit.
+Logistic regression makes the Picks because, with about 1,000 training games,
+the tree models overfit.
 
 **Features** — all strictly pre-game, one row per matchup:
 - Two Elo ratings: a fast one that reacts to margin of victory, a slow one that
