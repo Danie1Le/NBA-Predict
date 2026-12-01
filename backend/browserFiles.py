@@ -14,8 +14,8 @@ featureEngineering), so they can't drift from it.
     cd backend && python browserFiles.py    # rewrite the browser's parity fixture
 
 The fixture (frontend/src/matchupParity.json) holds published files built from
-test data and the Python frozen model's probability for a fixed set of
-matchups, so the browser's arithmetic is checked against Python's
+test data and the Python frozen model's probability and top Contributions for a
+fixed set of matchups, so the browser's arithmetic is checked against Python's
 (frontend/src/matchup.test.js).
 """
 
@@ -26,7 +26,7 @@ import numpy as np
 
 from espnFeed import ESPN_TEAMS
 from featureEngineering import MATCHUP_INPUTS, MODEL_FEATURES
-from frozenModel import load_picking_model, model_version
+from frozenModel import load_picking_model, model_version, top_contributions
 from liveFiles import BACKEND_DIR
 from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_form,
                       team_panel, team_state, team_stats)
@@ -78,7 +78,7 @@ def form_file(team_games):
 
 
 def parity_fixture():
-    """Published files built from test data, and Python's probability for a fixed set of matchups."""
+    """Published files built from test data, and Python's probability and top Contributions for a fixed set of matchups."""
     model, version = load_picking_model(), model_version()
     all_games = read_csv(PARITY_TEAM_GAMES.read_text(encoding='utf-8'), TEAM_GAMES_COLUMNS,
                          PARITY_TEAM_GAMES)
@@ -91,9 +91,11 @@ def parity_fixture():
         pairs = [(h, NBA_TEAM_IDS[(i + k) % len(NBA_TEAM_IDS)])
                  for i, h in enumerate(NBA_TEAM_IDS) for k in (1, 7, 15)]
         x = np.array([prediction_row(state, h, a) for h, a in pairs])
-        for (home, away), p in zip(pairs, model.predict_proba(x)[:, 1]):
+        for (home, away), row, p in zip(pairs, x, model.predict_proba(x)[:, 1]):
             cases.append({'form': through, 'home': str(home), 'away': str(away),
-                          'home_win_prob': float(p)})
+                          'home_win_prob': float(p),
+                          'top_contributions': [{'feature': f, 'contribution': c}
+                                                for f, c in top_contributions(model, row)]})
     return {'model': model_file(model, version), 'forms': forms, 'cases': cases}
 
 
