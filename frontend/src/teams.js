@@ -33,6 +33,10 @@ export const TEAMS = [
   { id: 1610612766, abbreviation: 'CHA', name: 'Charlotte Hornets', nickname: 'Hornets', conference: 'East', colors: ['#00788C', '#1D1160', '#A1A1A4'] },
 ];
 
+/** The team with this abbreviation, in any case ('okc' or 'OKC'); undefined if there is none. */
+export const findByAbbreviation = (abbreviation) =>
+  TEAMS.find((team) => team.abbreviation === abbreviation?.toUpperCase());
+
 // --- Color helpers -----------------------------------------------------------
 
 const toLinear = (channel) => {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 // Plain names for the model's inputs (backend/featureEngineering.MODEL_FEATURES).
 // Each is the home team's value minus the away team's, or Elo's home-win chance.
@@ -33,47 +33,51 @@ const shows = ({ contribution }) => Math.abs(contribution) >= 0.005;
  * signs them). `caption` says which form they come from; with no
  * contributions it says why there are none.
  */
-const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => (
-  <section
-    aria-labelledby="why-this-pick-heading"
-    className="flex min-h-0 flex-col gap-3 self-start rounded-card border border-border bg-surface p-4 sm:p-5"
-  >
-    <div>
-      <h3 id="why-this-pick-heading" className="text-section font-medium">
-        Why this pick
-      </h3>
-      <p className="text-small text-muted">{caption}</p>
-    </div>
+const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => {
+  // The Matchup and the Record each show one, so the heading's id is generated.
+  const headingId = useId();
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="flex min-h-0 flex-col gap-3 self-start rounded-card border border-border bg-surface p-4 sm:p-5"
+    >
+      <div>
+        <h3 id={headingId} className="text-section font-medium">
+          Why this pick
+        </h3>
+        <p className="text-small text-muted">{caption}</p>
+      </div>
 
-    {contributions && (
-      <>
-        <ol className="flex flex-col gap-1">
-          {contributions.filter(shows).map(({ feature, contribution }) => {
-            const home = contribution >= 0;
-            return (
-              <li
-                key={feature}
-                className="flex min-h-11 items-center justify-between gap-3"
-              >
-                <span className="min-w-0 text-body text-ink">{INPUT_LABELS[feature] ?? feature}</span>
-                <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
-                  {Math.abs(contribution).toFixed(2)} toward{' '}
-                  <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                    <Dot color={home ? colors.home : colors.away} />
-                    {(home ? homeTeam : awayTeam).abbreviation}
+      {contributions && (
+        <>
+          <ol className="flex flex-col gap-1">
+            {contributions.filter(shows).map(({ feature, contribution }) => {
+              const home = contribution >= 0;
+              return (
+                <li
+                  key={feature}
+                  className="flex min-h-11 items-center justify-between gap-3"
+                >
+                  <span className="min-w-0 text-body text-ink">{INPUT_LABELS[feature] ?? feature}</span>
+                  <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
+                    {Math.abs(contribution).toFixed(2)} toward{' '}
+                    <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                      <Dot color={home ? colors.home : colors.away} />
+                      {(home ? homeTeam : awayTeam).abbreviation}
+                    </span>
                   </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="text-small text-muted">
-          Each number is that input's push in log-odds; together with the model's baseline they give the
-          probability on the court.
-        </p>
-      </>
-    )}
-  </section>
-);
+                </li>
+              );
+            })}
+          </ol>
+          <p className="text-small text-muted">
+            The largest pushes, in log-odds. All 12 inputs together with the model's baseline give the home
+            team's chance to win.
+          </p>
+        </>
+      )}
+    </section>
+  );
+};
 
 export default WhyThisPick;
