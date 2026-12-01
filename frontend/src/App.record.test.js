@@ -36,3 +36,34 @@ test('the Record shows each figure from the summary, each next to its Home Basel
   expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
   expect(liveRecord()).toHaveTextContent('as of Dec 5, 2026');
 });
+
+// A line's points as [x, y] pairs in the plot's 0-100 box, y down.
+const pointsOf = (line) => line.getAttribute('points').split(' ').map((p) => p.split(',').map(Number));
+
+test('the running-accuracy chart draws the model in ink and the Home Baseline in grey, on a y-scale', () => {
+  render(<App />);
+
+  const chart = within(liveRecord()).getByRole('img', {
+    name: 'Running accuracy from Dec 2, 2026 to Dec 4, 2026: Model 65%, Home Baseline 52%, over 23 Scored Games.',
+  });
+  // The fixture's values run from 52.2% to 75%, so the scale runs 50% to 80% in 10-point steps.
+  expect(within(chart).getAllByText(/^\d+%$/).map((tick) => tick.textContent)).toEqual(['50%', '60%', '70%', '80%']);
+  expect(chart).toHaveTextContent('Dec 2, 2026');
+  expect(chart).toHaveTextContent('Dec 4, 2026');
+
+  const [model, baseline] = chart.querySelectorAll('polyline');
+  expect(within(chart).getByText('Model')).toBeInTheDocument();
+  expect(model).toHaveAttribute('stroke', 'rgb(var(--ink))');
+  expect(within(chart).getByText('Home Baseline')).toBeInTheDocument();
+  expect(baseline).toHaveAttribute('stroke', 'rgb(var(--muted))');
+
+  // Dec 2, 3 and 4 sit at x 0, 50 and 100. Model: 75% is 25 of the 30 points
+  // up the scale (y 16.67), then 64.3% (y 52.38) and 65.2% (y 49.28).
+  const expectPoints = (line, expected) => pointsOf(line).forEach(([x, y], i) => {
+    expect(x).toBeCloseTo(expected[i][0], 1);
+    expect(y).toBeCloseTo(expected[i][1], 1);
+  });
+  expectPoints(model, [[0, 16.67], [50, 52.38], [100, 49.28]]);
+  // Home Baseline: 62.5% (y 58.33), 57.1% (y 76.19), 52.2% (y 92.75).
+  expectPoints(baseline, [[0, 58.33], [50, 76.19], [100, 92.75]]);
+});

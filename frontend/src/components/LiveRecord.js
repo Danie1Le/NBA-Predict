@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
+import RunningAccuracy from './RunningAccuracy';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
 // shape in backend/liveRecord.py). This component only formats them.
@@ -60,6 +61,8 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
           {scored && `${record.correct} right, `}since {formatDate(record.start_date)}
         </Figure>
       </dl>
+
+      <RunningAccuracy points={record.running_accuracy} />
     </div>
   );
 };
