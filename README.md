@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml?query=branch%3Amaster)
 
-**Live demo:** https://nba-predict.vercel.app
+**Live demo:** https://danie1le.github.io/NBA-Predict/
 
-**Live Record:** https://nba-predict.vercel.app/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
+**Live Record:** https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
 
 A machine learning project that predicts the outcome of NBA games based on team-level performance statistics during the 2024–2025 season.
 
@@ -29,7 +29,8 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
   to `master`, not by convention.
 - **Honest reporting**: Accuracy is quoted against the Home Baseline (always pick the home team), with
   calibration and a stated ceiling.
-- **Interactive demo**: React front end over a FastAPI backend to predict outcomes between two teams.
+- **Interactive demo**: a static React site on GitHub Pages. The frozen model predicts any matchup in your
+  browser from 2026-27 form the daily run publishes, so there's no server to wake.
 
 ---
 
@@ -48,7 +49,7 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
 - **Python 3.11**
 - **Pandas**, **NumPy** for data manipulation
 - **Scikit-learn**, **XGBoost** for modeling
-- **React** + **FastAPI** for the web interface
+- **React** for the web interface, on GitHub Pages (**FastAPI** for local use)
 
 ---
 
@@ -68,7 +69,8 @@ NBA-Predict/
 │ ├── modelCache.py           # serves the frozen model, trains the others for switching
 │ ├── dataLoader.py           # loads data, models and current team state
 │ ├── predictionService.py    # builds a prediction from two teams' current form
-│ ├── routes.py / main.py     # FastAPI app
+│ ├── routes.py / main.py     # FastAPI app (local use only; the site doesn't call it)
+│ ├── browserFiles.py         # the model and form files the static site predicts from
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
 │ ├── test_leakage.py         # guards against the model seeing the future
 │ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
@@ -76,11 +78,12 @@ NBA-Predict/
 │ ├── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
 │ └── test_publish_picks.py   # the bot commits, skips empty runs, merges (never rebases)
 │
-├── frontend/                 # React app
+├── frontend/                 # React app; src/matchup.js runs the frozen model in the browser
 │ └── src/components/
 │
 ├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
 ├── .github/workflows/daily-picks.yml  # 13:00 + 15:30 UTC: daily run, guard, bot commit of live/
+├── .github/workflows/pages.yml  # builds the static site and deploys it to GitHub Pages
 ├── .github/scripts/publish-picks.sh  # the job's run, check, commit and push step
 ├── docs/adr/                 # architecture decision records
 ├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
@@ -98,17 +101,18 @@ NBA-Predict/
    pip install -r backend/requirements.txt
    ```
 
-2. **Run the backend:**
-   ```
-   cd backend
-   python main.py
-   ```
-
-3. **Launch the frontend:**
+2. **Launch the site** (it bundles whatever is in `live/` and needs no backend):
    ```bash
    cd frontend
    npm install
    npm start
+   ```
+
+3. **Optional: run the FastAPI backend locally** (the site doesn't use it; it serves
+   the other models for experiments):
+   ```
+   cd backend
+   python main.py
    ```
 
 4. **Run the tests** (the same ones CI runs):
@@ -116,6 +120,29 @@ NBA-Predict/
    cd backend
    python test_leakage.py
    ```
+
+---
+
+## 🌐 Deployment
+
+The site is a static build on **GitHub Pages** (`docs/adr/0005`), with no server
+behind it. `.github/workflows/pages.yml` builds `frontend/` with the base path
+`/NBA-Predict` and deploys it on every push to `master`, after every Daily Picks
+run, and by hand. The build bundles the files the daily run commits to `live/`:
+
+- `live_record.json`: the Live Record summary;
+- `model.json`: the frozen Model Version's parameters (feature order, the
+  imputer's medians, the scaler's mean and scale, coefficients, intercept);
+- `form.json`: each team's 2026-27 form, as the matchup row's inputs and the
+  team-stats numbers.
+
+`backend/browserFiles.py` writes the last two from the same code the Python
+predictor uses. The browser builds the matchup row and runs the logistic
+regression itself (`frontend/src/matchup.js`), and a test checks it matches the
+Python frozen model to 1e-9. The site makes no runtime requests to any server,
+ESPN or the GitHub API, and has no analytics, secrets or keys. Before the first
+Daily Picks run there is no `live/`, so the predictor, team stats and Live
+Record show empty states until the next deploy.
 
 ---
 
