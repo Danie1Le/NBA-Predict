@@ -24,6 +24,7 @@ from trainModel import build_model
 
 PICKING_MODEL_PATH = BACKEND_DIR / 'frozen' / 'logreg-2024-25.pkl'
 TRAINING_CSV = BACKEND_DIR / 'Data' / 'NBA_GAMES.csv'
+TOP_CONTRIBUTIONS = 5
 
 
 def model_version(path=PICKING_MODEL_PATH):
@@ -35,6 +36,22 @@ def load_picking_model(path=PICKING_MODEL_PATH):
     """The committed logistic regression pipeline, ready for predict_proba."""
     with open(path, 'rb') as f:
         return pickle.load(f)
+
+
+def top_contributions(model, row):
+    """
+    The largest Contributions for one matchup row (MODEL_FEATURES order, NaN
+    where missing), as (feature, contribution) pairs, biggest first. A
+    Contribution is the coefficient times the input standardized by the
+    pipeline's own imputer and scaler, in logit units: + toward home, - toward
+    away. With the intercept, all of them add up to the logit of the home-win
+    probability.
+    """
+    imputer, scaler, logreg = (step for _, step in model.steps)
+    standardized = scaler.transform(imputer.transform([row]))[0]
+    pairs = [(name, float(coef * z))
+             for name, z, coef in zip(MODEL_FEATURES, standardized, logreg.coef_[0])]
+    return sorted(pairs, key=lambda pair: (-abs(pair[1]), pair[0]))[:TOP_CONTRIBUTIONS]
 
 
 def train_picking_model(csv_path=TRAINING_CSV):
