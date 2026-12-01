@@ -1,14 +1,17 @@
 """
-The daily run: score last night's games, bring 2026-27 form up to date from
-ESPN, publish a Pick for every eligible game on today's Slate that has none yet
-and is at least PUBLISH_MARGIN (10 minutes) from Tip-off, then regenerate the
-Live Record summary.
+The daily run: score last night's games, bring this season's form up to date
+from ESPN, publish a Pick for every eligible game on today's Slate that has
+none yet and is at least PUBLISH_MARGIN (10 minutes) from Tip-off, then
+regenerate the Live Record summary.
 
     cd backend && python dailyRun.py            # real ESPN feed, current UTC time
 
 One run:
-1. Reads the committed Picks, results and 2026-27 team games from the live
-   data folder.
+1. Reads the committed Picks, results and this season's team games from the
+   live data folder. The season is today's (a new one from 1 October, see
+   liveFiles.season_of), and each has its own team-games file, so a new season
+   starts from no form and Elo 1500, as 2026-27 did. Its counting games are
+   the ones ESPN puts in that season; any other season's are never picked.
 2. Fetches every Slate from the day after the latest recorded game (at the
    latest, yesterday) through today. Normally that is yesterday and today; after
    a missed day it catches up, and with no team games yet it starts from the
@@ -20,8 +23,8 @@ One run:
    Void Pick, as does a Pick with no result 7 days after Tip-off), then maps
    each finished game's team box scores into the 2024-25 training column
    names and appends them to the team games.
-4. Rebuilds team state with the existing preprocessing on 2026-27 games only,
-   so Elo starts at 1500.
+4. Rebuilds team state with the existing preprocessing on this season's games
+   only, so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
    from the Picks and results files alone, and rebuilds what the static
@@ -61,9 +64,8 @@ from espnFeed import (EASTERN, STATUSES, UNPLAYED_STATUSES, EspnFeed, Inconsiste
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveFiles import (FORM_FILE, LIVE_DIR, LIVE_RECORD_FILE, MODEL_FILE, PICKS_FILE,
-                       RESULTS_FILE, TEAM_GAMES_FILE, json_text)
-from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
-                      team_state)
+                       RESULTS_FILE, json_text, season_of)
+from liveForm import TEAM_GAMES_COLUMNS, read_csv, read_text, team_form, team_state
 from liveRecord import every_pick_counts, live_record
 from picksGuard import commit_time_rule
 from preprocessing import REST_CAP
@@ -106,8 +108,9 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     """
     now = clock().astimezone(timezone.utc)
     today = now.astimezone(EASTERN).date()
+    season = season_of(today)
     live = Path(live_dir)
-    team_games_path, picks_path = live / TEAM_GAMES_FILE, live / PICKS_FILE
+    team_games_path, picks_path = live / season.team_games_file, live / PICKS_FILE
     results_path = live / RESULTS_FILE
 
     team_games_text = read_text(team_games_path)
@@ -118,8 +121,8 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     results = read_csv(results_text, RESULT_COLUMNS, results_path)
 
     # 1. Fetch and check every response before touching any file.
-    slates = _slates_to_fetch(team_games, today, picks, results, now)
-    games = [g for day in slates for g in parse_scoreboard(feed.scoreboard(day), day)]
+    slates = _slates_to_fetch(team_games, season, today, picks, results, now)
+    games = [g for day in slates for g in parse_scoreboard(feed.scoreboard(day), day, season)]
     # Unknown names pass through, but a renamed one would quietly stop Picks or
     # results, so the run log and the bot's commit message say so.
     for game in {g.event_id: g for g in games}.values():
@@ -146,16 +149,16 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
         else:
             box_scores[game.event_id] = (game, box)
 
-    # 2. Record last night's outcomes, then append the finished games to the
-    #    2026-27 team games.
+    # 2. Record last night's outcomes, then append the finished games to this
+    #    season's team games.
     new_results = _result_rows(results, games)
     new_results += _no_result_rows(picks, results, new_results, now)
     new_team_rows = _team_game_rows(team_games, list(box_scores.values()), now)
     team_games = pd.concat([team_games, pd.DataFrame(new_team_rows, columns=TEAM_GAMES_COLUMNS)
                             .astype(str)], ignore_index=True)
 
-    # 3. Rebuild team state from 2026-27 games only.
-    state, latest = team_state(team_games)
+    # 3. Rebuild team state from this season's games only.
+    state, latest = team_state(team_games, season)
 
     # 4. Pick today's eligible games.
     played = _last_played_by_schedule(games, latest, today)
@@ -183,7 +186,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
                 (results_path, results_after),
                 (live / LIVE_RECORD_FILE, summary_text),
                 (live / MODEL_FILE, json_text(model_file(model, version))),
-                (live / FORM_FILE, json_text(form_file(team_games)))])
+                (live / FORM_FILE, json_text(form_file(team_games, season)))])
 
     return {
         'today': today.isoformat(),
@@ -197,7 +200,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
 
 # ---------------------------------------------------------------- reading
 
-def _slates_to_fetch(team_games, today, picks, results, now):
+def _slates_to_fetch(team_games, season, today, picks, results, now):
     """
     The catch-up window, plus the Slate of every Pick whose game has tipped off
     but has no result yet (it was still being played, say), so no Pick is left
@@ -209,7 +212,7 @@ def _slates_to_fetch(team_games, today, picks, results, now):
         start = min(yesterday, date.fromisoformat(team_games['GAME_DATE_REAL'].max())
                     + timedelta(days=1))
     else:
-        start = min(yesterday, SEASON_FIRST_SLATE)
+        start = min(yesterday, season.first_slate)
     days = {start + timedelta(days=i) for i in range((today - start).days + 1)}
     settled = set(results['GAME_ID'])
     for game_id, tip_off_text in zip(picks['GAME_ID'], picks['TIP_OFF_UTC']):

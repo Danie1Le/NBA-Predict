@@ -1,6 +1,6 @@
 """
-Each team's 2026-27 form, built from the live team games, and reading the live
-folder's CSV files.
+Each team's form this season, built from the season's live team games, and
+reading the live folder's CSV files.
 
 The daily run builds a Pick's form with these, and the API builds a
 Prediction's form with the same functions, so a Prediction and a Pick for the
@@ -15,13 +15,6 @@ import pandas as pd
 
 from featureEngineering import MODEL_FEATURES, matchup_features
 from preprocessing import ELO_START, HISTORY_COLS, current_team_state, load_team_games
-
-# The season the live form covers.
-LIVE_SEASON = '2026-27'
-
-# With no team games recorded yet, form is built from this Slate on. It is
-# before the 2026-27 opener; preseason games in between are skipped.
-SEASON_FIRST_SLATE = date(2026, 10, 1)
 
 # Same columns, in the same order, as the 2024-25 training export.
 TEAM_GAMES_COLUMNS = [
@@ -50,15 +43,15 @@ def read_csv(text, columns, path):
     return frame
 
 
-def team_state(team_games):
+def team_state(team_games, season):
     """
-    Each team's form going into its next game, built from 2026-27 games only,
-    and the date of each team's latest game in that form.
+    Each team's form going into its next game, built from one season's team
+    games only, and the date of each team's latest game in that form.
     """
     if not len(team_games):
         return pd.DataFrame(columns=HISTORY_COLS), {}
     frame = _numeric(team_games)
-    state = current_team_state(frame, start_date=SEASON_FIRST_SLATE.isoformat())
+    state = current_team_state(frame, start_date=season.first_slate.isoformat())
     latest = frame.groupby('Team_ID')['GAME_DATE_REAL'].max()
     return state, {int(t): date.fromisoformat(d) for t, d in latest.items()}
 
@@ -72,9 +65,9 @@ def _numeric(team_games):
     return frame
 
 
-def team_panel(team_games):
-    """The 2026-27 team games as preprocessing's per-team rows (WON, PTS...), for team_stats."""
-    return load_team_games(_numeric(team_games), SEASON_FIRST_SLATE.isoformat())
+def team_panel(team_games, season):
+    """One season's team games as preprocessing's per-team rows (WON, PTS...), for team_stats."""
+    return load_team_games(_numeric(team_games), season.first_slate.isoformat())
 
 
 def team_stats(panel, team_id):
@@ -116,7 +109,7 @@ def team_stats(panel, team_id):
 
 
 def team_form(state, nba_id):
-    """A team's state row; a team with no 2026-27 games has no form and a 1500 Elo."""
+    """A team's state row; a team with no games this season has no form and a 1500 Elo."""
     if nba_id in state.index:
         return state.loc[nba_id]
     empty = pd.Series(np.nan, index=HISTORY_COLS, dtype=float)

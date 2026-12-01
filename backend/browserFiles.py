@@ -5,7 +5,7 @@ Picks:
 
 - model.json: the frozen Model Version's parameters (feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
-- form.json: each team's 2026-27 form, as the matchup row's inputs.
+- form.json: each team's form this season, as the matchup row's inputs.
 
 Both come from the same code the Python predictor uses (frozenModel, liveForm,
 featureEngineering), so they can't drift from it.
@@ -26,14 +26,14 @@ import numpy as np
 from espnFeed import ESPN_TEAMS
 from featureEngineering import MATCHUP_INPUTS, MODEL_FEATURES
 from frozenModel import load_picking_model, model_version, top_contributions
-from liveFiles import BACKEND_DIR
-from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_form,
-                      team_state)
+from liveFiles import BACKEND_DIR, Season
+from liveForm import TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_form, team_state
 
 NBA_TEAM_IDS = sorted(nba_id for nba_id, _ in ESPN_TEAMS.values())
 
 PARITY_FIXTURE = BACKEND_DIR.parent / 'frontend' / 'src' / 'matchupParity.json'
 PARITY_TEAM_GAMES = BACKEND_DIR / 'test_data' / 'team_games_2026_27_through_20261128.csv'
+PARITY_SEASON = Season(2027)
 # Full form, and opening-week form where most inputs are missing and imputed.
 PARITY_FORMS = ['2026-11-28', '2026-10-21']
 
@@ -59,11 +59,11 @@ def _number(value):
     return None if math.isnan(value) else value
 
 
-def form_file(team_games):
-    """Every team's form going into its next game, built from the 2026-27 team games."""
-    state, latest = team_state(team_games)
+def form_file(team_games, season):
+    """Every team's form going into its next game, built from one season's team games."""
+    state, latest = team_state(team_games, season)
     return {
-        'season': LIVE_SEASON,
+        'season': season.name,
         'through': max(latest.values()).isoformat() if latest else None,
         'teams': {
             str(nba_id): {
@@ -82,8 +82,8 @@ def parity_fixture():
     forms, cases = {}, []
     for through in PARITY_FORMS:
         games = all_games[all_games['GAME_DATE_REAL'] <= through]
-        forms[through] = form_file(games)
-        state, _ = team_state(games)
+        forms[through] = form_file(games, PARITY_SEASON)
+        state, _ = team_state(games, PARITY_SEASON)
         # Each team at home to three others; test_browser_files.py covers every pairing.
         pairs = [(h, NBA_TEAM_IDS[(i + k) % len(NBA_TEAM_IDS)])
                  for i, h in enumerate(NBA_TEAM_IDS) for k in (1, 7, 15)]

@@ -23,20 +23,23 @@ import pickle
 import sys
 import tempfile
 import warnings
+from collections import Counter
 from contextlib import redirect_stdout
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE,
-                      TEAM_GAMES_FILE, daily_run)
+from dailyRun import LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, daily_run
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
+from liveFiles import FORM_FILE
 
 warnings.filterwarnings('ignore')
 ESPN = Path(__file__).resolve().parent / 'test_data' / 'espn'
+# The live folder's 2026-27 team games.
+TEAM_GAMES_FILE = 'team_games_2026_27.csv'
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
@@ -987,6 +990,132 @@ def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
         else:
             raise AssertionError('a scoreboard event without competitors was accepted')
         assert file_bytes(live) == before
+
+
+# ---------------------------------------------------------------- the season boundary
+#
+# ESPN labels a season by the year it ends (2027 for 2026-27). The recorded
+# Slates of 2026-11-29 and 2026-11-30 are moved to other days and relabelled.
+
+NEXT_TEAM_GAMES_FILE = 'team_games_2027_28.csv'
+
+
+def moved(board, days, season_year, season_type=None):
+    """A recorded Slate moved by a number of days and given another ESPN season year (and type)."""
+    board = copy.deepcopy(board)
+    for event in board['events']:
+        tip_off = datetime.fromisoformat(event['date'].replace('Z', '+00:00')) + timedelta(days)
+        event['date'] = tip_off.strftime('%Y-%m-%dT%H:%MZ')
+        event['season']['year'] = season_year
+        if season_type is not None:
+            event['season']['type'] = season_type
+    return board
+
+
+def season_feed(today, today_board, yesterday_board):
+    """Only these two Slates; every other day, including the recorded 2026 ones, is empty."""
+    feed = FakeFeed()
+    feed.scoreboards = {(today - timedelta(1)).strftime('%Y%m%d'): yesterday_board,
+                        today.strftime('%Y%m%d'): today_board}
+    return feed
+
+
+def shift_to(day):
+    return (day - date(2026, 11, 30)).days
+
+
+def played_on(board):
+    """NBA abbreviation -> games on that Slate, read from the recorded JSON."""
+    nba = {'WSH': 'WAS', 'SA': 'SAS', 'NO': 'NOP', 'NY': 'NYK', 'GS': 'GSW', 'UTAH': 'UTA'}
+    return Counter(nba.get(c['team']['abbreviation'], c['team']['abbreviation'])
+                   for e in board['events'] for c in e['competitions'][0]['competitors'])
+
+
+def test_the_october_rollover_picks_the_new_seasons_games_from_fresh_form():
+    """
+    2027-28's opening night, 2027-10-27, with its first Slate the night before.
+    The 2026-27 team games stay as they were; 2027-28 starts its own file, so a
+    team's form holds only its 2027-28 games and Elo starts again at 1500.
+    """
+    opener = date(2027, 10, 27)
+    yesterday = moved(recorded('scoreboard_20261129.json'), shift_to(opener), 2028)
+    today = moved(today_before_tip_off(), shift_to(opener), 2028)
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        last_season = (live / TEAM_GAMES_FILE).read_bytes()
+        run(live, '2027-10-27T15:00:00', season_feed(opener, today, yesterday))
+        assert (live / TEAM_GAMES_FILE).read_bytes() == last_season
+        new_season = read_rows(live / NEXT_TEAM_GAMES_FILE)
+        picks = read_rows(live / PICKS_FILE)
+        form = json.loads((live / FORM_FILE).read_text(encoding='utf-8'))
+
+    assert sorted({r['Game_ID'] for r in new_season}) == YESTERDAY
+    assert len(new_season) == 20 and {r['GAME_DATE_REAL'] for r in new_season} == {'2027-10-26'}
+    assert [p['GAME_ID'] for p in picks] == TODAY
+    assert {p['TIP_OFF_UTC'][:10] for p in picks} == {'2027-10-28'}   # evening ET, 10-27
+    assert form['season'] == '2027-28' and form['through'] == '2027-10-26'
+
+    played = played_on(yesterday)
+    fresh_both = 0
+    for p in picks:
+        for side in ('HOME', 'AWAY'):
+            games = played[p[f'{side}_TEAM']]
+            assert int(p[f'{side}_GAMES_PLAYED']) == games, (p[f'{side}_TEAM'], p)
+            assert p[f'{side}_LATEST_GAME'] == ('2027-10-26' if games else '')
+        if not played[p['HOME_TEAM']] and not played[p['AWAY_TEAM']]:
+            fresh_both += 1
+            assert float(p['D_ELO_PRE']) == 0.0, p
+    assert fresh_both, 'no Pick between two teams yet to play in 2027-28'
+
+
+def test_june_playoff_games_count_in_the_season_they_finish():
+    """
+    Finals week, 2027-06-10, is still 2026-27: its playoff games are picked
+    from form that runs on from October, and last night's join the 2026-27 file.
+    """
+    finals = date(2027, 6, 10)
+    yesterday = moved(recorded('scoreboard_20261129.json'), shift_to(finals), 2027, 3)
+    today = moved(today_before_tip_off(), shift_to(finals), 2027, 3)
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2027-06-10T15:00:00', season_feed(finals, today, yesterday))
+        team_games = read_rows(live / TEAM_GAMES_FILE)
+        picks = read_rows(live / PICKS_FILE)
+        assert not (live / NEXT_TEAM_GAMES_FILE).exists()
+
+    added = team_games[len(fixture_rows()):]
+    assert sorted({r['Game_ID'] for r in added}) == YESTERDAY
+    assert {r['GAME_DATE_REAL'] for r in added} == {'2027-06-09'}
+    assert [(p['GAME_ID'], p['SEASON_TYPE']) for p in picks] == [(g, 'playoffs') for g in TODAY]
+    before = Counter(r['Team_ID'] for r in fixture_rows())
+    played = played_on(yesterday)
+    for p in picks:
+        for side in ('HOME', 'AWAY'):
+            assert int(p[f'{side}_GAMES_PLAYED']) == \
+                before[p[f'{side}_TEAM_ID']] + played[p[f'{side}_TEAM']], p
+
+
+def test_a_game_espn_puts_in_another_season_is_never_picked():
+    """
+    On 2027-28's opening night, a game ESPN still labels 2026-27 (season year
+    2027) is not picked, and one finished last night neither enters 2027-28's
+    form nor gets a result.
+    """
+    opener = date(2027, 10, 27)
+    yesterday = moved(recorded('scoreboard_20261129.json'), shift_to(opener), 2028)
+    today = moved(today_before_tip_off(), shift_to(opener), 2028)
+    for board, game_id in ((yesterday, '401910054'), (today, '401910061')):
+        next(e for e in board['events'] if e['id'] == game_id)['season']['year'] = 2027
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2027-10-27T15:00:00', season_feed(opener, today, yesterday))
+        new_season = {r['Game_ID'] for r in read_rows(live / NEXT_TEAM_GAMES_FILE)}
+        results = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+
+    assert picks == TODAY[1:], picks
+    assert new_season == set(YESTERDAY) - {'401910054'}, new_season
+    assert '401910054' not in results
 
 
 if __name__ == '__main__':

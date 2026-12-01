@@ -13,14 +13,17 @@ import shutil
 import sys
 import tempfile
 import warnings
+from datetime import date
 from pathlib import Path
 
 import numpy as np
 
-from dailyRun import PICKS_FILE, TEAM_GAMES_FILE
+from dailyRun import PICKS_FILE
 from featureEngineering import MODEL_FEATURES
 from frozenModel import PICKING_MODEL_PATH
-from test_daily_run import STARTING_TEAM_GAMES, morning_feed, run, starting_live_folder
+from test_daily_run import (STARTING_TEAM_GAMES, TEAM_GAMES_FILE, morning_feed, moved, recorded,
+                            run, season_feed, shift_to, starting_live_folder,
+                            today_before_tip_off)
 from test_frozen_model import api_for
 
 warnings.filterwarnings('ignore')
@@ -188,6 +191,25 @@ def test_a_team_with_no_2026_27_games_yet_is_still_served():
     assert stats['form_season'] == '2026-27'
     assert body['form_season'] == '2026-27'
     assert 0 < body['home_win_probability'] < 1
+
+
+def test_after_the_october_rollover_the_api_serves_the_new_seasons_form():
+    """
+    With 2026-27's team games and 2027-28's first night both in live/, the API
+    serves 2027-28's: CLE has played once (MIA @ CLE, moved to 2027-10-26).
+    """
+    opener = date(2027, 10, 27)
+    feed = season_feed(opener, moved(today_before_tip_off(), shift_to(opener), 2028),
+                       moved(recorded('scoreboard_20261129.json'), shift_to(opener), 2028))
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2027-10-27T15:00:00', feed)
+        with api_for(live_dir=live) as client:
+            stats = client.get('/team-stats/1610612739')
+
+    assert stats['season_games'] == 1 and stats['season_pts'] == 119.0, stats
+    assert stats['form_season'] == '2027-28'
+    assert stats['form_through'] == '2027-10-26'
 
 
 if __name__ == '__main__':
