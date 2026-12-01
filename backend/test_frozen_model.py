@@ -62,7 +62,7 @@ def test_committed_model_file_is_tracked_not_ignored():
     assert not ignored, f'{rel} is gitignored, so the frozen model would not be committed'
 
 
-class _api:
+class api_for:
     """
     Drive the real ASGI app: run its startup, then send it HTTP requests.
 
@@ -148,7 +148,7 @@ def test_api_serves_logreg_from_the_committed_file_without_training_at_startup()
     X = np.array([[row[f] for f in MODEL_FEATURES]], dtype=float)
     expected = load_picking_model().predict_proba(X)[0, 1]
 
-    with _api() as client:
+    with api_for() as client:
         models = client.get('/models')
         assert models['available_models'] == ['logreg'], \
             f'startup should load only the frozen model, found {models["available_models"]}'
@@ -185,7 +185,7 @@ def test_api_reads_whichever_file_it_is_given():
         row = matchup_features(state.loc[home], state.loc[away])
         x = np.array([[row[f] for f in MODEL_FEATURES]], dtype=float)
 
-        with _api(path) as client:
+        with api_for(path) as client:
             body = client.post('/predict', json={'home_team_id': home, 'away_team_id': away,
                                                  'model_type': 'logreg'})
     assert body['model_version'] == other_version
@@ -198,7 +198,7 @@ def test_other_models_stay_selectable():
     from preprocessing import current_team_state
     state = current_team_state(CSV)
     home, away = int(state.index[0]), int(state.index[1])
-    with _api() as client:
+    with api_for() as client:
         body = client.post('/predict', json={'home_team_id': home, 'away_team_id': away,
                                              'model_type': 'rf'})
         assert body['model_used'] == 'rf', body

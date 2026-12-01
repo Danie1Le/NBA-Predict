@@ -21,7 +21,7 @@ from dailyRun import PICKS_FILE, TEAM_GAMES_FILE
 from featureEngineering import MODEL_FEATURES
 from frozenModel import PICKING_MODEL_PATH
 from test_daily_run import STARTING_TEAM_GAMES, morning_feed, run, starting_live_folder
-from test_frozen_model import _api
+from test_frozen_model import api_for
 
 warnings.filterwarnings('ignore')
 
@@ -81,7 +81,7 @@ def test_team_stats_show_the_committed_2026_27_team_games():
     rows = read_rows(STARTING_TEAM_GAMES)
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
-        with _api(live_dir=live) as client:
+        with api_for(live_dir=live) as client:
             served = {t: client.get(f'/team-stats/{t}') for t in TEAMS}
 
     for team_id, body in served.items():
@@ -106,7 +106,7 @@ def test_a_prediction_matches_the_daily_runs_pick_apart_from_rest():
         run(live, '2026-11-30T15:00:00', morning_feed())
         picks = read_rows(live / PICKS_FILE)
         latest = max(r['GAME_DATE_REAL'] for r in read_rows(live / TEAM_GAMES_FILE))
-        with _api(live_dir=live) as client:
+        with api_for(live_dir=live) as client:
             served = [client.post('/predict', json={
                 'home_team_id': int(p['HOME_TEAM_ID']), 'away_team_id': int(p['AWAY_TEAM_ID']),
                 'model_type': 'logreg'}) for p in picks]
@@ -145,7 +145,7 @@ def test_with_no_2026_27_team_games_the_api_serves_2024_25_form_and_says_so():
         (unreadable / TEAM_GAMES_FILE).write_text('not,the,columns\n1,2,3\n', encoding='utf-8')
 
         for live in (empty, header_only, unreadable):
-            with _api(live_dir=live) as client:
+            with api_for(live_dir=live) as client:
                 teams = client.get('/teams')
                 stats = {t: client.get(f'/team-stats/{t}') for t in TEAMS}
                 body = client.post('/predict', json={'home_team_id': TEAMS[0],
@@ -177,7 +177,7 @@ def test_a_team_with_no_2026_27_games_yet_is_still_served():
             writer = csv.DictWriter(f, fieldnames=header.strip().split(','), lineterminator='\n')
             writer.writeheader()
             writer.writerows(kept)
-        with _api(live_dir=live) as client:
+        with api_for(live_dir=live) as client:
             stats = client.get(f'/team-stats/{bos}')
             body = client.post('/predict', json={'home_team_id': int(bos),
                                                  'away_team_id': TEAMS[1],

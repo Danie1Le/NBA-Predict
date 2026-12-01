@@ -58,22 +58,11 @@ from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveFiles import (LIVE_DIR, LIVE_RECORD_FILE, PICKS_FILE, RESULTS_FILE,
                        TEAM_GAMES_FILE)
+from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
+                      team_state)
 from liveRecord import every_pick_counts, live_record
 from picksGuard import commit_time_rule
-from preprocessing import ELO_START, HISTORY_COLS, current_team_state
 
-
-# With no team games recorded yet, form is built from this Slate on. It is
-# before the 2026-27 opener; preseason games in between are skipped.
-SEASON_FIRST_SLATE = date(2026, 10, 1)
-
-# Same columns, in the same order, as the 2024-25 training export.
-TEAM_GAMES_COLUMNS = [
-    'Team_ID', 'Game_ID', 'GAME_DATE', 'MATCHUP', 'WL', 'W', 'L', 'W_PCT', 'MIN',
-    'FGM', 'FGA', 'FG_PCT', 'FG3M', 'FG3A', 'FG3_PCT', 'FTM', 'FTA', 'FT_PCT',
-    'OREB', 'DREB', 'REB', 'AST', 'STL', 'BLK', 'TOV', 'PF', 'PTS',
-    'GAME_DATE_REAL', 'DATE_ADDED',
-]
 
 # One row per Pick, never rewritten. The 12 model inputs are stored exactly as
 # fed to the frozen model (docs/adr/0004); outcomes and Void Picks live in a
@@ -119,12 +108,12 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     team_games_path, picks_path = live / TEAM_GAMES_FILE, live / PICKS_FILE
     results_path = live / RESULTS_FILE
 
-    team_games_text = _read_text(team_games_path)
-    picks_text = _read_text(picks_path)
-    results_text = _read_text(results_path)
-    team_games = _read_csv(team_games_text, TEAM_GAMES_COLUMNS, team_games_path)
-    picks = _read_csv(picks_text, PICK_COLUMNS, picks_path)
-    results = _read_csv(results_text, RESULT_COLUMNS, results_path)
+    team_games_text = read_text(team_games_path)
+    picks_text = read_text(picks_path)
+    results_text = read_text(results_path)
+    team_games = read_csv(team_games_text, TEAM_GAMES_COLUMNS, team_games_path)
+    picks = read_csv(picks_text, PICK_COLUMNS, picks_path)
+    results = read_csv(results_text, RESULT_COLUMNS, results_path)
 
     # 1. Fetch and check every response before touching any file.
     slates = _slates_to_fetch(team_games, today, picks, results, now)
@@ -156,7 +145,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
                             .astype(str)], ignore_index=True)
 
     # 3. Rebuild team state from 2026-27 games only.
-    state, latest = _team_state(team_games)
+    state, latest = team_state(team_games)
 
     # 4. Pick today's eligible games.
     played = _last_played_by_schedule(games, latest, today)
@@ -175,8 +164,8 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     picks_after = _appended(picks_text, PICK_COLUMNS, new_picks)
     results_after = _appended(results_text, RESULT_COLUMNS, new_results)
     summary = live_record(
-        _read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
-        _read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
+        read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
+        read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
         _committed_models(model_path), counted)
     summary_text = json.dumps(summary, indent=2, allow_nan=False) + '\n'
 
@@ -197,19 +186,6 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
 
 
 # ---------------------------------------------------------------- reading
-
-def _read_text(path):
-    return path.read_text(encoding='utf-8') if path.exists() else ''
-
-
-def _read_csv(text, columns, path):
-    if not text.strip():
-        return pd.DataFrame(columns=columns, dtype=str)
-    frame = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False)
-    if list(frame.columns) != columns:
-        raise ValueError(f'{path} has columns {list(frame.columns)}, expected {columns}')
-    return frame
-
 
 def _slates_to_fetch(team_games, today, picks, results, now):
     """
@@ -331,33 +307,6 @@ def _export_date(day):
     return f'{MONTHS[day.month - 1]} {day.day:02d}, {day.year}'
 
 
-def _team_state(team_games):
-    """
-    Each team's form going into its next game, built from 2026-27 games only,
-    and the date of each team's latest game in that form.
-    """
-    if not len(team_games):
-        return pd.DataFrame(columns=HISTORY_COLS), {}
-    frame = team_games.copy()
-    for column in TEAM_GAMES_COLUMNS:
-        if column not in ('Game_ID', 'GAME_DATE', 'MATCHUP', 'WL', 'GAME_DATE_REAL', 'DATE_ADDED'):
-            frame[column] = pd.to_numeric(frame[column])
-    frame['Team_ID'] = frame['Team_ID'].astype(int)
-    state = current_team_state(frame, start_date=SEASON_FIRST_SLATE.isoformat())
-    latest = frame.groupby('Team_ID')['GAME_DATE_REAL'].max()
-    return state, {int(t): date.fromisoformat(d) for t, d in latest.items()}
-
-
-def _form(state, nba_id):
-    """A team's state row; a team with no 2026-27 games has no form and a 1500 Elo."""
-    if nba_id in state.index:
-        return state.loc[nba_id]
-    empty = pd.Series(np.nan, index=HISTORY_COLS, dtype=float)
-    empty[['ELO_PRE', 'ELO_SLOW_PRE']] = ELO_START
-    empty['GAMES_PLAYED'] = 0
-    return empty
-
-
 def _last_played_by_schedule(games, latest, today):
     """
     The latest day each team played before today, from the recorded team games
@@ -386,7 +335,8 @@ def _utc_text(moment):
 
 
 def _pick_row(game, state, latest, played, model, version, now):
-    home_form, away_form = _form(state, game.home.nba_id), _form(state, game.away.nba_id)
+    home_form = team_form(state, game.home.nba_id)
+    away_form = team_form(state, game.away.nba_id)
     features = pick_features(home_form, away_form,
                              _rest(played, game.home.nba_id, game.slate),
                              _rest(played, game.away.nba_id, game.slate))
@@ -452,7 +402,7 @@ def _write_all(files):
     staged = []
     try:
         for path, text in files:
-            if _read_text(path) == text:
+            if read_text(path) == text:
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.')
