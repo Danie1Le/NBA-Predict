@@ -25,7 +25,7 @@ const Status = ({ pick }) => {
   if (!pick.result) return tipOff(pick.tip_off_utc);
   return (
     <span className="inline-flex items-center gap-1">
-      Final · {finalScore(pick)} <ResultMark correct={pick.result.correct} />
+      Final · {finalScore(pick)} <ResultMark pick={pick} />
     </span>
   );
 };
