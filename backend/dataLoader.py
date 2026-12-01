@@ -6,10 +6,11 @@ import pandas as pd
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 # The daily run owns the 2026-27 team games; the API reads them, and builds form
-# from them, exactly as the daily run does, so a Prediction and a Pick for the
-# same teams on the same day differ only in rest and back-to-back.
-from dailyRun import (LIVE_DIR, SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, TEAM_GAMES_FILE,
-                      _form, _read_csv, _read_text, _team_state)
+# from them with the same liveForm functions as the daily run, so a Prediction
+# and a Pick for the same teams on the same day differ only in rest and back-to-back.
+from liveFiles import LIVE_DIR, TEAM_GAMES_FILE
+from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
+                      team_state)
 from frozenModel import PICKING_MODEL_PATH
 from modelCache import ModelCache
 from preprocessing import current_team_state, load_and_clean_data, load_team_games
@@ -128,13 +129,13 @@ class DataLoader:
         """
         path = self.live_dir / TEAM_GAMES_FILE
         try:
-            live = _read_csv(_read_text(path), TEAM_GAMES_COLUMNS, path)
+            live = read_csv(read_text(path), TEAM_GAMES_COLUMNS, path)
         except Exception as e:
             print(f"⚠️ Could not read {path} ({e}); using {FALLBACK_SEASON} form")
             live = None
 
         if live is not None and len(live):
-            self.team_state, _ = _team_state(live)
+            self.team_state, _ = team_state(live)
             self.team_games = load_team_games(str(path), SEASON_FIRST_SLATE.isoformat())
             self.form_season = LIVE_SEASON
         else:
@@ -149,7 +150,7 @@ class DataLoader:
         A team's state going into its next game, as the daily run reads it for
         a Pick. A team with no games in the form has a 1500 Elo and no form yet.
         """
-        return _form(self.team_state, team_id)
+        return team_form(self.team_state, team_id)
 
     def get_team_stats(self, team_id: int) -> Optional[dict]:
         """

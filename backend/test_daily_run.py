@@ -17,11 +17,13 @@ the test and says so.
 import copy
 import csv
 import hashlib
+import io
 import json
 import pickle
 import sys
 import tempfile
 import warnings
+from contextlib import redirect_stdout
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -250,6 +252,26 @@ def test_a_game_at_or_past_tip_off_gets_no_pick():
     assert [p['GAME_ID'] for p in picks] == ['401910067']
 
 
+def test_a_game_tipping_off_within_the_publish_margin_gets_no_pick():
+    """
+    A Pick is published only for a game at least 10 minutes from Tip-off, so a
+    push retried a few times still lands before it. At 6:51 PM ET the two
+    7:00 PM games are 9 minutes away; the 7:30 PM games are 39.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T23:51:00', morning_feed())
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+    assert picks == TODAY[2:], picks
+
+    # Exactly 10 minutes before Tip-off is still in time.
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T23:50:00', morning_feed())
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+    assert picks == TODAY, picks
+
+
 def test_a_second_run_only_adds_picks_for_games_without_one():
     early = today_before_tip_off()
     early['events'] = early['events'][:5]   # ESPN listed two games late
@@ -407,6 +429,43 @@ def test_a_missing_box_score_still_gets_a_pick_that_records_its_form():
     assert float(lal['D_B2B']) == (hou_rest == 1) - 1
 
 
+def test_a_box_score_that_does_not_add_up_is_treated_as_missing():
+    """
+    LAL @ MEM on 2026-11-29 (401910051) is served with one more field goal for
+    each team than ESPN recorded, so shooting no longer adds up to the score.
+    That game's box score is left out with a warning; the run goes on, and
+    the next run's catch-up moves past that Slate rather than retrying it.
+    """
+    summary = recorded('summary_401910051.json')
+    for team in summary['boxscore']['teams']:
+        for stat in team['statistics']:
+            if stat['name'] == 'fieldGoalsMade-fieldGoalsAttempted':
+                made, attempted = stat['displayValue'].split('-')
+                stat['displayValue'] = f'{int(made) + 1}-{attempted}'
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            report = run(live, '2026-11-30T15:00:00', morning_feed(**{'401910051': summary}))
+        picks = read_rows(live / PICKS_FILE)
+        results = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        recorded_games = {r['Game_ID'] for r in read_rows(live / TEAM_GAMES_FILE)}
+        later = run(live, '2026-12-01T15:00:00', FakeFeed())
+
+    assert report['missing_box_scores'] == ['401910051']
+    assert 'WARNING' in printed.getvalue() and '401910051' in printed.getvalue(), \
+        printed.getvalue()
+    assert '401910051' not in recorded_games
+    assert len(recorded_games & set(YESTERDAY)) == 9
+    assert '401910051' in results, 'the final score is still recorded'
+    assert [p['GAME_ID'] for p in picks] == TODAY
+    lal = next(p for p in picks if p['AWAY_TEAM'] == 'LAL')   # LAL @ HOU tonight
+    lal_rows = [r for r in fixture_rows() if r['Team_ID'] == '1610612747']
+    assert int(lal['AWAY_GAMES_PLAYED']) == len(lal_rows)
+    assert '2026-11-29' not in later['slates_fetched'], later['slates_fetched']
+
+
 # ---------------------------------------------------------------- scoring and the Live Record
 
 def slate_before_tip_off(day):
@@ -464,6 +523,36 @@ def test_last_nights_picks_are_scored_before_todays_are_picked():
     assert mia['result']['home_points'] == 119 and mia['result']['away_points'] == 124
     assert mia['result']['winner'] == 'MIA'
     assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
+
+
+def test_a_quiet_day_leaves_the_live_record_unchanged():
+    """
+    The summary is dated by its latest data, not by the run, so a day with
+    nothing to score or pick changes no file and the job makes no commit.
+    2026-11-29's games are picked, scored the next morning (a day with no
+    games), and the morning after that is quiet too.
+    """
+    no_games = {'events': []}
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={'20261130': no_games}))
+        scored = file_bytes(live)
+        record = read_live_record(live)
+        run(live, '2026-12-01T15:00:00',
+            FakeFeed(scoreboards={'20261130': no_games, '20261201': no_games}))
+        quiet = file_bytes(live)
+
+    assert record['as_of'] == '2026-11-29'
+    assert record['model_versions'][0]['as_of'] == '2026-11-29'
+    assert [p['game_id'] for p in record['today']] == [p['GAME_ID'] for p in
+                                                        read_rows_from(scored[PICKS_FILE])]
+    assert quiet == scored, 'a quiet day changed a file'
+
+
+def read_rows_from(data):
+    return list(csv.DictReader(io.StringIO(data.decode('utf-8'))))
 
 
 def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked():
@@ -550,6 +639,82 @@ def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
     [version] = record['model_versions']
     assert version['scored_games'] == 10
     assert '401910060' in [p['game_id'] for p in record['recent']]
+
+
+def night_with(game_id, status_name, description):
+    """2026-11-29's recorded finals with one game given another ESPN status, scores 0."""
+    status = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
+        'id': '5', 'name': status_name, 'state': 'post', 'completed': True,
+        'description': description, 'detail': description, 'shortDetail': description}}
+    night = recorded('scoreboard_20261129.json')
+    event = next(e for e in night['events'] if e['id'] == game_id)
+    event['status'] = copy.deepcopy(status)
+    event['competitions'][0]['status'] = copy.deepcopy(status)
+    for competitor in event['competitions'][0]['competitors']:
+        competitor['score'] = '0'
+        competitor.pop('winner', None)
+    return night
+
+
+def test_a_canceled_or_forfeited_game_becomes_a_void_pick():
+    """
+    ESPN showed neither status on the recorded days (explore notes list them
+    as unverified), so SA-BOS (401910052) is given each name in turn. Either
+    way the game is over without being played: a Void Pick, never refetched.
+    """
+    for status_name, description, recorded_as in (
+            ('STATUS_CANCELED', 'Canceled', 'canceled'),
+            ('STATUS_FORFEIT', 'Forfeit', 'forfeit')):
+        night = night_with('401910052', status_name, description)
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            run(live, '2026-11-29T15:00:00',
+                FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+            run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
+                '20261129': night, '20261130': today_before_tip_off()}))
+            results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+            record = read_live_record(live)
+            later = run(live, '2026-12-01T15:00:00', FakeFeed())
+
+        void = results['401910052']
+        assert (void['STATUS'], void['HOME_POINTS'], void['HOME_WON']) == (recorded_as, '', ''), \
+            void
+        [version] = record['model_versions']
+        assert version['scored_games'] == 9, status_name
+        assert '2026-11-29' not in later['slates_fetched'], (status_name, later)
+
+
+def test_a_pick_with_no_result_a_week_after_tip_off_becomes_void():
+    """
+    MIN @ SAC (401910060, Tip-off 2026-11-30T02:00Z) never shows a result:
+    ESPN keeps it suspended. Its Slate is refetched for 7 days after Tip-off,
+    then the Pick is recorded with no result, void, and no longer refetched.
+    """
+    suspended = night_with('401910060', 'STATUS_SUSPENDED', 'Suspended')
+    no_games = {'events': []}
+    feed = FakeFeed(scoreboards={'20261129': suspended, '20261130': no_games,
+                                 '20261201': no_games})
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', feed)
+        day_six = run(live, '2026-12-06T15:00:00', feed)
+        unsettled = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        day_seven = run(live, '2026-12-07T15:00:00', feed)
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+        day_eight = run(live, '2026-12-08T15:00:00', feed)
+
+    assert '2026-11-29' in day_six['slates_fetched']
+    assert '401910060' not in unsettled
+    assert day_seven['results_added'] == ['401910060'], day_seven
+    sac = results['401910060']
+    assert (sac['STATUS'], sac['HOME_POINTS'], sac['HOME_WON']) == ('no_result', '', ''), sac
+    listed = next(p for p in record['today'] if p['game_id'] == '401910060')
+    assert (listed['void'], listed['void_reason'], listed['result']) == (True, 'no_result', None)
+    assert record['model_versions'][0]['scored_games'] == 9
+    assert '2026-11-29' not in day_eight['slates_fetched']
 
 
 # A small hand-made record. Picks with made-up probabilities for 2026-11-29's

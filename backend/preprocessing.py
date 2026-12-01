@@ -21,6 +21,10 @@ ROLLING_STATS = ['PTS', 'OPP_PTS', 'MARGIN', 'NET_RTG', 'OFF_RTG', 'DEF_RTG', 'E
 
 ROLLING_WINDOWS = (5, 10)
 
+# Rest days are capped: 8 days off and 20 days off are the same thing as far as
+# fatigue goes.
+REST_CAP = 7
+
 # Two Elo ratings, deliberately different. The fast one reacts to margin of
 # victory and moves quickly, so it tracks current form; the slow one only counts
 # wins and losses, so it holds a longer view of team strength. Together they beat
@@ -112,10 +116,9 @@ def add_pre_game_history(panel, shift=True):
     panel['MARGIN_SD10'] = by_team['MARGIN'].transform(lambda s: lag(s).rolling(10, min_periods=3).std())
     panel['GAMES_PLAYED'] = by_team.cumcount() + (0 if shift else 1)
 
-    # Days since the team last played. Capped: 8 days off and 20 days off are
-    # the same thing as far as fatigue goes.
+    # Days since the team last played, capped at REST_CAP.
     panel['REST'] = by_team['GAME_DATE_REAL'].transform(
-        lambda s: (s - s.shift(1)).dt.days).clip(upper=7)
+        lambda s: (s - s.shift(1)).dt.days).clip(upper=REST_CAP)
     panel['B2B'] = np.where(panel['REST'].isna(), np.nan, (panel['REST'] == 1).astype(float))
 
     # Form split by venue -- some teams are much better at home than on the road.

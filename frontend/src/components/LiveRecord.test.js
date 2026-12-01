@@ -47,6 +47,7 @@ const pick = (overrides) => ({
   home_win_prob: 0.623,
   picked_winner: 'BOS',
   void: false,
+  void_reason: null,
   result: null,
   contributions: null,
   ...overrides,
@@ -155,9 +156,21 @@ test('recent scored Picks show their outcome and Contributions', () => {
 });
 
 test('a postponed game shows as a Void Pick', () => {
-  render({ ...MANY_GAMES, today: [pick({ void: true })] });
+  render({ ...MANY_GAMES, today: [pick({ void: true, void_reason: 'postponed' })] });
 
   expect(text()).toContain('Void (postponed)');
+});
+
+test('a Pick with no result a week after Tip-off shows as a Void Pick', () => {
+  render({ ...MANY_GAMES, today: [pick({ void: true, void_reason: 'no_result' })] });
+
+  expect(text()).toContain('Void (no result)');
+});
+
+test("the latest Slate's Picks are titled with its date", () => {
+  render(MANY_GAMES);
+
+  expect(text()).toContain('Picks for Jan 14, 2027');
 });
 
 test('the Picks file history link opens its commit history on GitHub', () => {

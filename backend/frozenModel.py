@@ -18,10 +18,10 @@ import pickle
 from pathlib import Path
 
 from featureEngineering import MODEL_FEATURES, create_features
+from liveFiles import BACKEND_DIR
 from preprocessing import load_and_clean_data
 from trainModel import build_model
 
-BACKEND_DIR = Path(__file__).resolve().parent
 PICKING_MODEL_PATH = BACKEND_DIR / 'frozen' / 'logreg-2024-25.pkl'
 TRAINING_CSV = BACKEND_DIR / 'Data' / 'NBA_GAMES.csv'
 

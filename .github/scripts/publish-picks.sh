@@ -17,6 +17,14 @@ BRANCH="$(git symbolic-ref --quiet --short HEAD)" || {
   exit 1
 }
 
+# Picks are published to master only, so a run dispatched on another branch
+# can't commit Picks anywhere. PUBLISH_PICKS_ANY_BRANCH_FOR_TESTS is for this
+# script's own tests (backend/test_publish_picks.py) and is never set in CI.
+if [ "$BRANCH" != 'master' ] && [ -z "${PUBLISH_PICKS_ANY_BRANCH_FOR_TESTS:-}" ]; then
+  echo "On branch ${BRANCH}; Picks are only published from master." >&2
+  exit 1
+fi
+
 export GIT_AUTHOR_NAME='github-actions[bot]'
 export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
 export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME"
