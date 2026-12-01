@@ -92,6 +92,7 @@
 /* Court: two team-coloured layers split at the away team's win probability.
    --split is set inline (e.g. 18%); 50% sits exactly on the half-court line. */
 .court {
+  display: block;
   position: relative;
   aspect-ratio: 99 / 55;
   overflow: hidden;

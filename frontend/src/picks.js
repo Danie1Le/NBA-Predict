@@ -1,5 +1,15 @@
-// How a Pick from the Live Record summary (shape in backend/liveRecord.py) is
-// written on the page, shared by Tonight and the Record.
+import { useState } from 'react';
+import { findByAbbreviation, matchupColors } from './teams';
+
+// Helpers for showing a Pick from the Live Record summary (shape in
+// backend/liveRecord.py), shared by Tonight and the Record.
+
+/** A Pick's away and home teams, with the colours its court and bar use. */
+export const pickTeams = (pick) => {
+  const awayTeam = findByAbbreviation(pick.away_team);
+  const homeTeam = findByAbbreviation(pick.home_team);
+  return { awayTeam, homeTeam, colors: matchupColors(awayTeam, homeTeam) };
+};
 
 /** A probability as a percentage with one decimal: 0.623 -> '62.3%'. */
 export const percent = (value) => `${(value * 100).toFixed(1)}%`;
@@ -13,6 +23,17 @@ export const finalScore = ({ result }) =>
   result == null
     ? null
     : `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
+
+/**
+ * The Pick a list has chosen, the first non-void one until another is chosen
+ * (the first of all if every Pick is void), and the function that chooses one
+ * by its game: Tonight and the Record each keep one.
+ */
+export const useChosenPick = (picks) => {
+  const [chosenId, setChosenId] = useState(null);
+  const fallback = picks.find((pick) => !pick.void) ?? picks[0];
+  return [picks.find((pick) => pick.game_id === chosenId) ?? fallback, (pick) => setChosenId(pick.game_id)];
+};
 
 /**
  * Tip-off in the viewer's time zone (or the one given, for tests), named, with

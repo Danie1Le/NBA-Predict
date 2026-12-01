@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
 
 // The whole page on the morning of Dec 5, 2026, after the daily run published
@@ -42,4 +43,53 @@ test('a Void Pick shows as postponed and not scored, with no right or wrong mark
   expect(miami).toHaveTextContent('Postponed · not scored');
   expect(miami).not.toHaveTextContent(/Final|right|wrong|PM/);
   expect(boston).not.toHaveTextContent(/Final|not scored/);
+});
+
+const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+const whyThisPick = () => within(tonight()).getByRole('region', { name: 'Why this pick' });
+
+test("choosing a row shows that game's court and its Why this pick, from the Pick's stored Contributions", async () => {
+  render(<App />);
+
+  // The first game that isn't Void is shown until another is chosen.
+  expect(within(tonight()).getByRole('button', { name: /^NYK at BOS/ })).toHaveAttribute('aria-pressed', 'true');
+
+  await user().click(within(tonight()).getByRole('button', { name: /^DEN at LAL/ }));
+  expect(within(tonight()).getByRole('button', { name: /^DEN at LAL/ })).toHaveAttribute('aria-pressed', 'true');
+  expect(within(tonight()).getByRole('button', { name: /^NYK at BOS/ })).toHaveAttribute('aria-pressed', 'false');
+  // LAL at 38.4% at home: the court reads 62% for DEN and 38% for LAL.
+  expect(within(tonight()).getByText('62%')).toBeInTheDocument();
+  expect(within(tonight()).getByText('38%')).toBeInTheDocument();
+  expect(tonight()).toHaveTextContent('The model favors the Nuggets on the road, with a 62% chance to win.');
+  // The fixture's five Contributions; the back-to-back one rounds to 0.00 and is left out.
+  const items = within(whyThisPick()).getAllByRole('listitem');
+  expect(items.map((item) => item.textContent)).toEqual([
+    'Elo gap0.41 toward DEN',
+    'Net rating, last 100.19 toward DEN',
+    'Rest days0.09 toward LAL',
+    'Win %, season0.06 toward DEN',
+  ]);
+  expect(whyThisPick()).toHaveTextContent('DEN at LAL, Dec 5, 2026: from the inputs the Pick stored before Tip-off.');
+});
+
+test('rows are reached with Tab and opened with Enter', async () => {
+  render(<App />);
+  const keys = user();
+  const boston = within(tonight()).getByRole('button', { name: /^NYK at BOS/ });
+
+  while (document.activeElement !== boston) await keys.tab();
+  await keys.keyboard('{Enter}');
+  expect(boston).toHaveAttribute('aria-pressed', 'true');
+  expect(within(whyThisPick()).getAllByRole('listitem')[0]).toHaveTextContent('Elo gap0.30 toward BOS');
+});
+
+test('Tonight renders with no network request', () => {
+  global.fetch = jest.fn();
+  const open = jest.spyOn(XMLHttpRequest.prototype, 'open');
+  render(<App />);
+  expect(rows()).toHaveLength(3);
+  expect(global.fetch).not.toHaveBeenCalled();
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
+  delete global.fetch;
 });
