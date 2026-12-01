@@ -55,7 +55,6 @@ class ModelCache:
         # from the committed file and never trained here (docs/adr/0002).
         self._load_picking_model()
         self.model_version = model_version(self.picking_model_path)
-        self.is_trained = True
         # Whether the other, selectable models have been trained or loaded.
         self.others_trained = False
 
@@ -166,9 +165,6 @@ class ModelCache:
         Returns:
             model, scaler (if applicable)
         """
-        if not self.is_trained:
-            raise ValueError("Models not trained yet. Call train_all_models() first.")
-        
         if model_type not in self.models:
             raise ValueError(f"Model type '{model_type}' not available")
         
@@ -180,9 +176,6 @@ class ModelCache:
         """
         Save all trained models to disk
         """
-        if not self.is_trained:
-            raise ValueError("No models to save. Train models first.")
-        
         cache_file = self.cache_dir / filename
         
         # Save models (excluding scaler which is handled separately)
@@ -237,9 +230,6 @@ class ModelCache:
         """
         Get list of available model types
         """
-        if not self.is_trained:
-            return []
-        
         available = []
         for model_type in ['xgb', 'rf', 'logreg', 'pytorch', 'tensorflow', 'ensemble']:
             if model_type in self.models:
