@@ -42,6 +42,9 @@ jobs:
         working-directory: frontend
         env:
           PUBLIC_URL: /NBA-Predict
+      # The full film is served next to the site, at /NBA-Predict/media/, as
+      # video/mp4 with range requests, so it plays from a link.
+      - run: mkdir -p frontend/build/media && cp docs/media/halfcourt.mp4 docs/media/halfcourt.jpg frontend/build/media/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/build
