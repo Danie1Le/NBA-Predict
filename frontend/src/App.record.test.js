@@ -44,7 +44,9 @@ const pointsOf = (line) => line.getAttribute('points').split(' ').map((p) => p.s
 test('the running-accuracy chart draws the model in ink and the Home Baseline in grey, on a y-scale', () => {
   render(<App />);
 
-  const chart = within(liveRecord()).getByRole('figure', { name: 'Running accuracy' });
+  const chart = within(liveRecord()).getByRole('img', {
+    name: 'Running accuracy from Dec 2, 2026 to Dec 4, 2026: Model 65%, Home Baseline 52%, over 23 Scored Games.',
+  });
   // The fixture's values run from 52.2% to 75%, so the scale runs 50% to 80% in 10-point steps.
   expect(within(chart).getAllByText(/^\d+%$/).map((tick) => tick.textContent)).toEqual(['50%', '60%', '70%', '80%']);
   expect(chart).toHaveTextContent('Dec 2, 2026');
