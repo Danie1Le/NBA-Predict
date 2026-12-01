@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, percent, pickedChance } from '../picks';
+import { finalScore, percent, pickedChance, tipOff } from '../picks';
 import { findByAbbreviation, matchupColors } from '../teams';
 import { Placeholder } from './PageSection';
 import { Court } from './PredictionResult';
@@ -14,16 +14,12 @@ const VOID_LABELS = {
   no_result: 'No result',
 };
 
-// Tip-off in the viewer's own time zone, named: '7:30 PM EST'.
-const tipOff = (utc) =>
-  new Date(utc).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
-
 // Tip-off until the game is over, then its final score or why it never counted.
 // No live scores: a result arrives with the next morning's scoring run. Only a
 // Pick the Live Record counts (scored) gets a right or wrong mark.
 const Status = ({ pick }) => {
   if (pick.void) return `${VOID_LABELS[pick.void_reason] ?? 'Not played'} · not scored`;
-  if (!pick.result) return tipOff(pick.tip_off_utc);
+  if (!pick.result) return tipOff(pick);
   if (!pick.scored) return `Final · ${finalScore(pick)} · not counted (published after Tip-off)`;
   return (
     <span className="inline-flex items-center gap-1">
