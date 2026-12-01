@@ -24,9 +24,12 @@ One run:
    so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
-   from the Picks and results files alone. Run from the command line, it
-   scores only Picks committed by the bot before Tip-off (picksGuard.py),
-   so it needs the repository's full git history.
+   from the Picks and results files alone, and rebuilds what the static
+   site's predictor reads (model.json and form.json, see browserFiles.py):
+   the frozen Model Version and each team's form. Run from the command line,
+   the summary scores only Picks committed by the bot before Tip-off
+   (picksGuard.py), so it needs the repository's full git history. Then all
+   the changed files are written together.
 
 Every response is fetched and checked before anything is written, so a
 malformed feed fails the run and leaves every file as it was. A box score that
@@ -34,14 +37,14 @@ is well-formed but doesn't add up (shooting that doesn't match the score) is
 one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
-summary is rewritten, and it is the same for the same files whatever the
-day, so a day with nothing new leaves every file as it was.
+summary, model.json and form.json are rewritten whole, and each is the same
+for the same files whatever the day, so a day with nothing new leaves every
+file as it was.
 """
 
 import argparse
 import csv
 import io
-import json
 import math
 import os
 import tempfile
@@ -52,12 +55,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from browserFiles import form_file, model_file
 from espnFeed import (EASTERN, STATUSES, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore,
                       parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
-from liveFiles import (LIVE_DIR, LIVE_RECORD_FILE, PICKS_FILE, RESULTS_FILE,
-                       TEAM_GAMES_FILE)
+from liveFiles import (FORM_FILE, LIVE_DIR, LIVE_RECORD_FILE, MODEL_FILE, PICKS_FILE,
+                       RESULTS_FILE, TEAM_GAMES_FILE, json_text)
 from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
                       team_state)
 from liveRecord import every_pick_counts, live_record
@@ -160,11 +164,9 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
                        and g.status == 'scheduled' and g.tip_off - now >= PUBLISH_MARGIN
                        and g.event_id not in picked}.values(),
                       key=lambda g: (g.tip_off, g.event_id))
-    new_picks = []
-    if eligible:
-        model, version = load_picking_model(), model_version()
-        for game in eligible:
-            new_picks.append(_pick_row(game, state, latest, played, model, version, now))
+    model, version = load_picking_model(), model_version()
+    new_picks = [_pick_row(game, state, latest, played, model, version, now)
+                 for game in eligible]
 
     # 5. Regenerate the Live Record from the files as they will be written.
     picks_after = _appended(picks_text, PICK_COLUMNS, new_picks)
@@ -173,13 +175,15 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
         read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
         read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
         _committed_models(), counted)
-    summary_text = json.dumps(summary, indent=2, allow_nan=False) + '\n'
+    summary_text = json_text(summary)
 
     # 6. Write. Existing bytes are kept and new rows appended after them.
     _write_all([(team_games_path, _appended(team_games_text, TEAM_GAMES_COLUMNS, new_team_rows)),
                 (picks_path, picks_after),
                 (results_path, results_after),
-                (live / LIVE_RECORD_FILE, summary_text)])
+                (live / LIVE_RECORD_FILE, summary_text),
+                (live / MODEL_FILE, json_text(model_file(model, version))),
+                (live / FORM_FILE, json_text(form_file(team_games)))])
 
     return {
         'today': today.isoformat(),
