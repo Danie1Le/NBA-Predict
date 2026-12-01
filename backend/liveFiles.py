@@ -5,6 +5,7 @@ the UTC times written in them, and in ESPN's feed, are read.
 Standard library only, so picksGuard.py runs in CI without installing anything.
 """
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +17,9 @@ TEAM_GAMES_FILE = 'team_games_2026_27.csv'
 PICKS_FILE = 'picks.csv'
 RESULTS_FILE = 'results.csv'
 LIVE_RECORD_FILE = 'live_record.json'
+# What the static site's predictor reads (browserFiles.py).
+MODEL_FILE = 'model.json'
+FORM_FILE = 'form.json'
 
 
 def parse_utc(text):
@@ -31,3 +35,8 @@ def parse_utc(text):
     if parsed.tzinfo is None:
         raise ValueError(f'{text!r} has no time zone')
     return parsed.astimezone(timezone.utc)
+
+
+def json_text(data):
+    """How the live folder's JSON files are written: indented, and never with NaN."""
+    return json.dumps(data, indent=2, allow_nan=False) + '\n'

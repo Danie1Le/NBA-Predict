@@ -9,13 +9,13 @@ from typing import Dict, List, Optional, Tuple
 # from them with the same liveForm functions as the daily run, so a Prediction
 # and a Pick for the same teams on the same day differ only in rest and back-to-back.
 from liveFiles import LIVE_DIR, TEAM_GAMES_FILE
-from liveForm import SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_state
+from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, read_csv, read_text, team_panel,
+                      team_state, team_stats)
 from frozenModel import PICKING_MODEL_PATH
 from modelCache import ModelCache
 from preprocessing import current_team_state, load_and_clean_data, load_team_games
 from featureEngineering import MODEL_FEATURES, create_features
 
-LIVE_SEASON = '2026-27'
 # The training season, used for form while live/ has no 2026-27 team games yet.
 FALLBACK_SEASON = '2024-25'
 
@@ -135,7 +135,7 @@ class DataLoader:
 
         if live is not None and len(live):
             self.team_state, _ = team_state(live)
-            self.team_games = load_team_games(str(path), SEASON_FIRST_SLATE.isoformat())
+            self.team_games = team_panel(live)
             self.form_season = LIVE_SEASON
         else:
             training_csv = f'{data_dir}/NBA_GAMES.csv'
@@ -153,38 +153,11 @@ class DataLoader:
         if self.team_games is None or self.team_map is None or team_id not in self.team_map:
             return None
 
-        games = (self.team_games[self.team_games['Team_ID'] == team_id]
-                 .sort_values(['GAME_DATE_REAL', 'Game_ID'], ascending=False))
-        last_5, last_10 = games.head(5), games.head(10)
-
-        def mean(frame, column):
-            return float(frame[column].mean()) if len(frame) else 0.0
-
-        def wins(frame):
-            return int(frame['WON'].sum())
-
         return {
             'team_id': team_id,
             'team_name': self.team_map[team_id],
             'abbreviation': self.team_map[team_id],
-            'season_wins': wins(games),
-            'season_games': len(games),
-            'season_win_pct': mean(games, 'WON'),
-            'season_pts': mean(games, 'PTS'),
-            'season_fg_pct': mean(games, 'FG_PCT'),
-            'season_fg3_pct': mean(games, 'FG3_PCT'),
-            'season_ft_pct': mean(games, 'FT_PCT'),
-            'last_5_wins': wins(last_5),
-            'last_5_games': len(last_5),
-            'last_5_pts': mean(last_5, 'PTS'),
-            'last_5_fg_pct': mean(last_5, 'FG_PCT'),
-            'last_5_fg3_pct': mean(last_5, 'FG3_PCT'),
-            'last_5_ft_pct': mean(last_5, 'FT_PCT'),
-            'last_5_reb': mean(last_5, 'REB'),
-            'last_5_ast': mean(last_5, 'AST'),
-            'last_5_tov': mean(last_5, 'TOV'),
-            'last_10_wins': wins(last_10),
-            'last_10_games': len(last_10),
+            **team_stats(self.team_games, team_id),
             'form_season': self.form_season,
             'form_through': self.form_through,
         }

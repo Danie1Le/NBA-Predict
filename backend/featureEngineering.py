@@ -35,6 +35,12 @@ MODEL_FEATURES = [
 # Rest and back-to-back can't be known for a hypothetical matchup with no date.
 UNKNOWN_BEFORE_SCHEDULING = ['D_REST', 'D_B2B']
 
+# The team-state columns matchup_features reads to build MODEL_FEATURES: what
+# the static site needs of each team's form to make a Prediction.
+MATCHUP_INPUTS = list(dict.fromkeys(
+    ['ELO_PRE', 'ELO_SLOW_PRE']
+    + [f[2:] for f in MODEL_FEATURES if f.startswith('D_') and f not in UNKNOWN_BEFORE_SCHEDULING]))
+
 
 def elo_expectation(home_rating, away_rating, home_advantage=ELO_HOME_ADVANTAGE):
     """Elo's win probability for the home team."""
