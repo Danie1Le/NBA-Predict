@@ -13,8 +13,12 @@
     "postcss": "^8.4.24"
   },
   "scripts": {
+    "bundle-live-record": "node scripts/bundleLiveRecord.js",
+    "prestart": "npm run bundle-live-record",
     "start": "react-scripts start",
+    "prebuild": "npm run bundle-live-record",
     "build": "react-scripts build",
+    "pretest": "npm run bundle-live-record",
     "test": "react-scripts test",
     "eject": "react-scripts eject"
   },

@@ -4,6 +4,8 @@
 
 **Live demo:** https://nba-predict.vercel.app
 
+**Live Record:** https://nba-predict.vercel.app/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
+
 A machine learning project that predicts the outcome of NBA games based on team-level performance statistics during the 2024–2025 season.
 
 **Headline number:** 66.6% accuracy in a **2024-25 Backtest** (walk-forward), against 54.1% for the Home
