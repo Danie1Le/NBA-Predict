@@ -124,7 +124,8 @@ const LiveRecord = ({ summary }) => {
       aria-labelledby="live-record-heading"
       className="flex flex-col gap-3"
     >
-      <h3 id="live-record-heading" className="text-section font-medium">Live Record</h3>
+      {/* Read out, not shown: on screen it would repeat the Record heading just above. */}
+      <h3 id="live-record-heading" className="sr-only">Live Record</h3>
 
       {records.length === 0 ? (
         <Placeholder>
