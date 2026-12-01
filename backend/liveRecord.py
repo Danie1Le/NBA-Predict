@@ -36,6 +36,10 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
       "void": false,                         # true for a Void Pick
       "void_reason": null | "postponed" | "canceled" | "forfeit" | "no_result",
       "result": null | {"home_points", "away_points", "winner", "correct"},
+      "scored": false,                       # true only for a Scored Game the Live Record
+                                             #   counts: final, and counted by the
+                                             #   commit-time rule; a final Pick it
+                                             #   leaves out still has its result
       "contributions": null | [              # top 5 by size; null if no committed
         {"feature", "feature_value",         #   model file has this Model Version
          "contribution",                     # logit units, + toward home, - toward away
@@ -133,8 +137,8 @@ def _entry(pick, result, models, counted):
         'void_reason': result['STATUS'] if void else None,
         'result': None,
         'contributions': _contributions(pick, models.get(pick['MODEL_VERSION'])),
-        # Internal, dropped from the file.
         'scored': final and counted(pick),
+        # Internal, dropped from the file.
         'published_slate': _slate_of(pick['PUBLISHED_UTC']).isoformat(),
     }
     if final:
@@ -151,7 +155,7 @@ def _entry(pick, result, models, counted):
 
 
 def _public(entry):
-    return {k: v for k, v in entry.items() if k not in ('scored', 'published_slate', 'home_won')}
+    return {k: v for k, v in entry.items() if k not in ('published_slate', 'home_won')}
 
 
 def _contributions(pick, model):
