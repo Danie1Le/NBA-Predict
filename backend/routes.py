@@ -56,16 +56,18 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
     @router.get("/team-stats/{team_id}", response_model=TeamStats)
     async def get_team_stats(team_id: int):
         """Get team statistics"""
-        if data_loader.games_df is None:
+        if data_loader.team_games is None:
             raise HTTPException(status_code=500, detail="Games data not loaded")
-        
+
         try:
             stats = data_loader.get_team_stats(team_id)
             if stats is None:
                 raise HTTPException(status_code=404, detail="Team not found")
-            
+
             return TeamStats(**stats)
-            
+
+        except HTTPException:
+            raise
         except Exception as e:
             print(f"Error getting team stats: {e}")
             import traceback
