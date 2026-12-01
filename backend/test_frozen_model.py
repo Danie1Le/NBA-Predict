@@ -11,6 +11,8 @@ import hashlib
 import sys
 import warnings
 
+from pathlib import Path
+
 import numpy as np
 
 from featureEngineering import MODEL_FEATURES, create_features
@@ -68,9 +70,14 @@ class _api:
     dependencies (FastAPI's TestClient needs a matching httpx).
     """
 
-    def __init__(self, picking_model_path=None):
+    def __init__(self, picking_model_path=None, live_dir=None):
         from main import create_app
-        self.app = create_app() if picking_model_path is None else create_app(picking_model_path)
+        from frozenModel import PICKING_MODEL_PATH
+        # By default the live folder has no 2026-27 team games, so form is the
+        # 2024-25 state these tests compare against, whatever live/ holds.
+        if live_dir is None:
+            live_dir = Path(__file__).resolve().parent / 'test_data' / 'no_live_games'
+        self.app = create_app(picking_model_path or PICKING_MODEL_PATH, live_dir=live_dir)
 
     def __enter__(self):
         import asyncio
