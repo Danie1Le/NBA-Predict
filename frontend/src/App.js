@@ -2,9 +2,10 @@ import { ArrowLeftRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import HowItsTested from './components/HowItsTested';
 import LiveRecord, { LiveRecordHeadline } from './components/LiveRecord';
-import PageSection, { Placeholder } from './components/PageSection';
+import PageSection from './components/PageSection';
 import PredictionResult from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
+import Tonight from './components/Tonight';
 import TopBar, { SOURCE_URL } from './components/TopBar';
 import WhyThisPick from './components/WhyThisPick';
 import { formatDate } from './formatDate';
@@ -77,7 +78,7 @@ function App() {
         <LiveRecordHeadline summary={liveRecordSummary} />
 
         <PageSection id="tonight" title="Tonight">
-          <Placeholder>Tonight's Picks, each published before Tip-off, will be listed here.</Placeholder>
+          <Tonight summary={liveRecordSummary} />
         </PageSection>
 
         <PageSection id="record" title="Record">
