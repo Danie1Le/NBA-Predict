@@ -40,3 +40,25 @@ test('the top five Contributions match those computed in Python, biggest first',
     top.forEach((c, i) => expect(Math.abs(c.contribution - expected[i].contribution)).toBeLessThan(1e-9));
   });
 });
+
+// Python's top_contributions breaks ties the same way (test_frozen_model.py checks its tie rule).
+describe('topContributions', () => {
+  const item = (feature, contribution) => ({ feature, contribution });
+
+  test('an exact tie in size resolves by feature name, whatever the sign or input order', () => {
+    const items = [item('d', 1), item('b', -1), item('a', 1), item('c', -1), item('f', 1), item('e', -1), item('z', 2)];
+    expect(topContributions(items).map((c) => c.feature)).toEqual(['z', 'a', 'b', 'c', 'd']);
+  });
+
+  test('fewer than five Contributions returns what exists', () => {
+    expect(topContributions([item('a', 0.5), item('b', -2)]).map((c) => c.feature)).toEqual(['b', 'a']);
+    expect(topContributions([])).toEqual([]);
+  });
+
+  test('the input is left as it was', () => {
+    const items = [item('b', 1), item('a', 3)];
+    const copy = JSON.parse(JSON.stringify(items));
+    topContributions(items);
+    expect(items).toEqual(copy);
+  });
+});
