@@ -45,4 +45,7 @@ test('with zero Scored Games the Record shows a dash for accuracy and Brier, and
   expect(figure('Brier score')).toBe('Brier score–Lower is better. Appears once the first picked game is final');
   expect(figure('Scored Games')).toBe('Scored Games0since Dec 2, 2026');
   expect(record).toHaveTextContent('Model Version 3f9a1c0e7b2d');
+  expect(record).toHaveTextContent('No scored Picks yet.');
+  expect(within(record).queryByRole('table')).not.toBeInTheDocument();
+  expect(within(record).queryByRole('figure')).not.toBeInTheDocument();
 });

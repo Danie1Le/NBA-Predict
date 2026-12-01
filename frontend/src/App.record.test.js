@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
 
 // The whole page on a hand-made Live Record summary: 15 of 23 Scored Games
@@ -66,4 +67,69 @@ test('the running-accuracy chart draws the model in ink and the Home Baseline in
   expectPoints(model, [[0, 16.67], [50, 52.38], [100, 49.28]]);
   // Home Baseline: 62.5% (y 58.33), 57.1% (y 76.19), 52.2% (y 92.75).
   expectPoints(baseline, [[0, 58.33], [50, 76.19], [100, 92.75]]);
+});
+
+const cellsOf = (row) => within(row).getAllByRole('cell').map((cell) => cell.textContent);
+
+test('recent scored Picks are listed newest first, each marked right or wrong', () => {
+  render(<App />);
+
+  const table = within(liveRecord()).getByRole('table', { name: 'Recent scored Picks' });
+  const [, ...rows] = within(table).getAllByRole('row');
+  within(table).getAllByRole('columnheader').forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
+  // The Pick's probability is the picked team's: DEN at LAL had LAL at 38.4% to win at home.
+  expect(rows.map(cellsOf)).toEqual([
+    ['Dec 4, 2026', 'DEN at LAL', 'DEN 61.6%', 'LAL 118–112', 'wrong'],
+    ['Dec 4, 2026', 'NYK at BOS', 'BOS 62.3%', 'BOS 121–109', 'right'],
+    ['Dec 4, 2026', 'CHI at MIA', 'MIA 57.1%', 'MIA 104–99', 'right'],
+  ]);
+  // Each mark is drawn as a check or a cross beside its words.
+  rows.forEach((row) => expect(within(row).getAllByRole('cell').at(-1).querySelector('svg')).not.toBeNull());
+});
+
+const whyThisPick = () => within(liveRecord()).getByRole('region', { name: 'Why this pick' });
+const reasons = () => within(whyThisPick()).queryAllByRole('listitem').map((item) => item.textContent);
+
+test("choosing a recent Pick shows its stored Contributions in Why this pick, with plain labels", async () => {
+  render(<App />);
+
+  // The newest Pick is shown first. Its back-to-back input (0.002) rounds to 0.00 and is left out.
+  expect(whyThisPick()).toHaveTextContent('DEN at LAL, Dec 4, 2026');
+  expect(reasons()).toEqual([
+    'Elo gap0.41 toward DEN',
+    'Net rating, last 100.19 toward DEN',
+    'Rest days0.09 toward LAL',
+    'Win %, season0.06 toward DEN',
+  ]);
+
+  await userEvent.click(within(liveRecord()).getByRole('button', { name: 'NYK at BOS' }));
+  expect(within(liveRecord()).getByRole('button', { name: 'NYK at BOS' })).toHaveAttribute('aria-pressed', 'true');
+  expect(whyThisPick()).toHaveTextContent('NYK at BOS, Dec 4, 2026');
+  expect(reasons()).toEqual([
+    'Elo gap0.30 toward BOS',
+    'Point margin, last 100.14 toward BOS',
+    'Shooting, last 100.05 toward NYK',
+  ]);
+
+  // A Pick whose Model Version has no committed model file has no Contributions.
+  await userEvent.click(within(liveRecord()).getByRole('button', { name: 'CHI at MIA' }));
+  expect(whyThisPick()).toHaveTextContent('No Contributions');
+  expect(reasons()).toEqual([]);
+});
+
+test('the Matchup and the Record each have their own Why this pick', () => {
+  render(<App />);
+
+  const panels = screen.getAllByRole('region', { name: 'Why this pick' });
+  expect(panels).toHaveLength(2);
+  expect(new Set(panels.map((panel) => panel.getAttribute('aria-labelledby'))).size).toBe(2);
+});
+
+test("the Record links to the Picks file's commit history", () => {
+  render(<App />);
+
+  expect(within(liveRecord()).getByRole('link', { name: /commit history/ })).toHaveAttribute(
+    'href',
+    'https://github.com/Danie1Le/NBA-Predict/commits/master/live/picks.csv',
+  );
 });
