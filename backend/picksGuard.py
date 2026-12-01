@@ -12,6 +12,7 @@ push log for only 90 days, so the commit timestamp decides; the GitHub Actions
 run log is backup evidence.
 """
 
+import argparse
 import csv
 import subprocess
 from datetime import datetime, timezone
@@ -88,8 +89,7 @@ def pick_commits(picks_path):
     a git repository or in a shallow clone, where every line would be blamed
     on the shallow boundary commit.
     """
-    path = Path(picks_path)
-    folder, name = path.parent, path.name
+    folder, name = _locate(picks_path)
     try:
         shallow = _git(folder, 'rev-parse', '--is-shallow-repository').strip()
     except subprocess.CalledProcessError as exc:
@@ -151,6 +151,18 @@ def _utc(text):
     return datetime.fromisoformat(text.replace('Z', '+00:00')).astimezone(timezone.utc)
 
 
+def _locate(picks_path):
+    """
+    The nearest existing folder above the Picks file, to run git in, and the
+    file's path from there, so a deleted folder is still found in a commit.
+    """
+    path = Path(picks_path).resolve()
+    folder = path.parent
+    while not folder.is_dir():
+        folder = folder.parent
+    return folder, path.relative_to(folder).as_posix()
+
+
 def _git(folder, *args):
     return subprocess.run(['git', *args], cwd=folder, check=True, capture_output=True,
                           text=True, encoding='utf-8').stdout
@@ -165,3 +177,84 @@ def _label(number, line):
     if number == 1:
         return 'Line 1 (the header)'
     return f'Line {number} (the Pick for GAME_ID {_game_id(line)})'
+
+
+# ---------------------------------------------------------------- command line
+
+DEFAULT_PICKS = Path(__file__).resolve().parent.parent / 'live' / 'picks.csv'
+
+
+def committed_text(picks_path, rev):
+    """
+    The Picks file's text at commit rev, or '' if it isn't in that commit.
+    Raises GitHistoryError if rev isn't a commit in this repository.
+    """
+    folder, name = _locate(picks_path)
+    try:
+        _git(folder, 'rev-parse', '--verify', '--quiet', f'{rev}^{{commit}}')
+    except subprocess.CalledProcessError:
+        raise GitHistoryError(f'{rev!r} is not a commit in this repository '
+                              '(is the history fetched? actions/checkout needs fetch-depth: 0)')
+    try:
+        return _git(folder, 'show', f'{rev}:./{name}')
+    except subprocess.CalledProcessError:
+        return ''
+
+
+def main(argv=None):
+    """
+    python picksGuard.py check --base <commit>   the Picks file vs its version at <commit>
+    python picksGuard.py times                   each committed Pick's commit time
+
+    Exit code 0 when the check passes, 1 when it fails, 2 when git can't answer.
+    """
+    ap = argparse.ArgumentParser(description='Append-only guard and commit times for Picks.')
+    commands = ap.add_subparsers(dest='command', required=True)
+    check = commands.add_parser('check', help='fail if the Picks file changed, reordered or '
+                                'removed a row since --base, or added a second Pick for a game')
+    check.add_argument('--base', required=True,
+                       help='commit to compare against, e.g. the PR base or HEAD~1')
+    times = commands.add_parser('times', help="list each committed Pick's commit and whether "
+                                'it was committed before Tip-off')
+    for command in (check, times):
+        command.add_argument('--picks', default=str(DEFAULT_PICKS),
+                             help='the Picks file (default: live/picks.csv)')
+    args = ap.parse_args(argv)
+    picks = Path(args.picks).resolve()
+
+    try:
+        if args.command == 'check':
+            return _check(picks, args.base)
+        return _times(picks)
+    except GitHistoryError as exc:
+        print(f'ERROR: {exc}')
+        return 2
+
+
+def _check(picks, base):
+    old = committed_text(picks, base)
+    new = picks.read_text(encoding='utf-8') if picks.exists() else ''
+    problems = append_only_problems(old, new)
+    for problem in problems:
+        print(f'APPEND-ONLY VIOLATION: {problem}')
+    if problems:
+        return 1
+    print(f'Append-only check passed: {picks.name} only appends to its version at {base} '
+          f'({len(old.splitlines())} -> {len(new.splitlines())} lines).')
+    return 0
+
+
+def _times(picks):
+    reported = pick_commits(picks)
+    print(f"{'GAME_ID':<11} {'TIP_OFF_UTC':<21} {'COMMITTED_UTC':<21} {'COMMIT':<9} COUNTS")
+    for pick in reported:
+        print(f"{pick.row['GAME_ID']:<11} {pick.row['TIP_OFF_UTC']:<21} "
+              f"{pick.committed_utc.strftime('%Y-%m-%dT%H:%M:%SZ'):<21} "
+              f"{pick.commit[:8]:<9} {'yes' if pick.counts else 'no'}")
+    counted = sum(p.counts for p in reported)
+    print(f'{counted} of {len(reported)} committed Picks were committed before Tip-off.')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

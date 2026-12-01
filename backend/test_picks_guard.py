@@ -7,15 +7,18 @@ driven in a temporary git repository whose commit dates the test sets, through
 the daily run's seam for which Picks the Live Record may score.
 """
 
+import io
 import os
 import subprocess
 import sys
 import tempfile
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from dailyRun import PICKS_FILE, RESULTS_FILE, daily_run
-from picksGuard import GitHistoryError, append_only_problems, commit_time_rule
+from picksGuard import (GitHistoryError, append_only_problems, commit_time_rule, main,
+                        pick_commits)
 from test_daily_run import (YESTERDAY, FakeFeed, morning_feed, read_live_record, read_rows,
                             slate_before_tip_off, starting_live_folder, utc)
 
@@ -163,16 +166,32 @@ def test_a_pick_never_committed_is_not_counted():
     assert record['recent'] == []
 
 
+def two_pick_repo(folder):
+    """CLE-MIA committed at 15:00 UTC, then MEM-LAL appended at 21:30, after its Tip-off."""
+    folder.mkdir(exist_ok=True)
+    new_repo(folder)
+    (folder / 'picks.csv').write_text(picks_file(CLE), encoding='utf-8')
+    commit_all(folder, 'First Pick', '2026-11-29T15:00:00Z')
+    (folder / 'picks.csv').write_text(picks_file(CLE, MEM), encoding='utf-8')
+    commit_all(folder, 'Second Pick', '2026-11-29T21:30:00Z')
+    return folder / 'picks.csv'
+
+
+def test_each_picks_commit_time_is_reported_from_git_history():
+    with tempfile.TemporaryDirectory() as tmp:
+        picks = two_pick_repo(Path(tmp))
+        first, second = git(tmp, 'log', '--reverse', '--format=%H').split()
+        reported = pick_commits(picks)
+    assert [(p.row['GAME_ID'], p.commit, iso(p.committed_utc), p.counts) for p in reported] == [
+        ('401910054', first, '2026-11-29T15:00:00Z', True),
+        ('401910051', second, '2026-11-29T21:30:00Z', False),
+    ]
+
+
 def test_commit_times_refuse_a_shallow_clone():
     """A shallow clone blames every line on its newest commit, so it must not be trusted."""
     with tempfile.TemporaryDirectory() as tmp:
-        origin = Path(tmp) / 'origin'
-        origin.mkdir()
-        new_repo(origin)
-        (origin / 'picks.csv').write_text(picks_file(CLE), encoding='utf-8')
-        commit_all(origin, 'First Pick', '2026-11-29T15:00:00Z')
-        (origin / 'picks.csv').write_text(picks_file(CLE, MEM), encoding='utf-8')
-        commit_all(origin, 'Second Pick', '2026-11-29T15:30:00Z')
+        origin = two_pick_repo(Path(tmp) / 'origin').parent
         git(tmp, 'clone', '-q', '--depth', '1', origin.as_uri(), 'shallow')
         try:
             commit_time_rule(Path(tmp) / 'shallow' / 'picks.csv')
@@ -180,6 +199,72 @@ def test_commit_times_refuse_a_shallow_clone():
             assert 'shallow' in str(exc), exc
         else:
             raise AssertionError('a shallow clone was trusted for commit times')
+
+
+# ---------------------------------------------------------------- the command CI runs
+
+def guard(*args):
+    """Run the guard's command line in-process; returns (exit code, printed text)."""
+    out = io.StringIO()
+    with redirect_stdout(out):
+        code = main(list(args))
+    return code, out.getvalue()
+
+
+def test_the_check_passes_a_commit_that_only_appends_picks():
+    with tempfile.TemporaryDirectory() as tmp:
+        picks = two_pick_repo(Path(tmp))
+        code, text = guard('check', '--base', 'HEAD~1', '--picks', str(picks))
+    assert code == 0, text
+
+
+def test_the_check_fails_a_commit_that_edits_an_existing_pick():
+    with tempfile.TemporaryDirectory() as tmp:
+        picks = two_pick_repo(Path(tmp))
+        picks.write_text(picks_file('401910054,2026-11-29T20:30:00Z,CLE,MIA,0.3,MIA', MEM),
+                         encoding='utf-8')
+        commit_all(tmp, 'Flip CLE-MIA after the game', '2026-11-30T15:00:00Z')
+        code, text = guard('check', '--base', 'HEAD~1', '--picks', str(picks))
+    assert code == 1, text
+    assert 'edited' in text and '401910054' in text, text
+
+
+def test_the_check_passes_the_first_picks_file():
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = new_repo(tmp)
+        (repo / 'README.md').write_text('No Picks yet.\n', encoding='utf-8')
+        commit_all(repo, 'Before Picks began', '2026-11-28T15:00:00Z')
+        (repo / 'picks.csv').write_text(picks_file(CLE), encoding='utf-8')
+        code, text = guard('check', '--base', 'HEAD', '--picks', str(repo / 'picks.csv'))
+    assert code == 0, text
+
+
+def test_the_check_fails_when_the_picks_file_is_deleted():
+    with tempfile.TemporaryDirectory() as tmp:
+        picks = two_pick_repo(Path(tmp))
+        picks.unlink()
+        code, text = guard('check', '--base', 'HEAD', '--picks', str(picks))
+    assert code == 1 and 'removed' in text, text
+
+
+def test_the_check_fails_when_the_picks_folder_is_deleted():
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = new_repo(tmp)
+        picks = repo / 'live' / 'picks.csv'
+        picks.parent.mkdir()
+        picks.write_text(picks_file(CLE, MEM), encoding='utf-8')
+        commit_all(repo, 'Picks', '2026-11-29T15:00:00Z')
+        picks.unlink()
+        picks.parent.rmdir()
+        code, text = guard('check', '--base', 'HEAD', '--picks', str(picks))
+    assert code == 1 and 'removed' in text, text
+
+
+def test_the_check_fails_loudly_on_an_unknown_base():
+    with tempfile.TemporaryDirectory() as tmp:
+        picks = two_pick_repo(Path(tmp))
+        code, text = guard('check', '--base', 'no-such-ref', '--picks', str(picks))
+    assert code == 2, text
 
 
 if __name__ == '__main__':
