@@ -26,6 +26,14 @@ _Avoid_: Cancelled pick, deleted pick
 The frozen, unchanging model that made a Pick. Each Model Version has its own Live Record.
 _Avoid_: Retrained model
 
+**Slate**:
+The games scheduled on one day.
+_Avoid_: Schedule, card
+
+**Contribution**:
+How far one model input moves a Pick or Prediction toward one team.
+_Avoid_: Feature importance, weight
+
 ### Measuring
 
 **Backtest**:
