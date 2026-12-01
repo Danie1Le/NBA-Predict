@@ -33,6 +33,33 @@ jobs:
       - name: Run tests
         run: python -m pytest -v
 
+  picks-append-only:
+    name: Picks are append-only
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: the guard reads the Picks file's earlier version, and
+      # git blame needs every commit to report when each Pick was committed.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # The guard uses only the standard library, so nothing is installed.
+      # A PR is compared with its base; a push with the commit before it.
+      - name: Check the Picks file only appends
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No usable base commit ($BASE); comparing with the previous commit."
+            BASE=HEAD~1
+          fi
+          python backend/picksGuard.py check --base "$BASE"
+      # Backup evidence in the run log: each Pick's commit and commit time.
+      - name: List each Pick's commit time
+        run: python backend/picksGuard.py times
+
   frontend-build:
     name: Frontend production build
     runs-on: ubuntu-latest
