@@ -1,4 +1,4 @@
-import { finalScore, percent, pickedChance } from './picks';
+import { finalScore, percent, pickedChance, pickTeams } from './picks';
 
 const pick = { home_team: 'LAL', away_team: 'DEN', home_win_prob: 0.384 };
 
@@ -10,4 +10,11 @@ test("a Pick's chance is the picked team's, home or away", () => {
 test('a final score puts the winner and the higher score first, home or away', () => {
   expect(finalScore({ result: { home_points: 118, away_points: 112, winner: 'LAL' } })).toBe('LAL 118–112');
   expect(finalScore({ result: { home_points: 99, away_points: 104, winner: 'CHI' } })).toBe('CHI 104–99');
+});
+
+test("a Pick's teams come with their court colours, the home team in its primary", () => {
+  const { awayTeam, homeTeam, colors } = pickTeams({ away_team: 'DEN', home_team: 'LAL' });
+  expect(awayTeam.name).toBe('Denver Nuggets');
+  expect(homeTeam.name).toBe('Los Angeles Lakers');
+  expect(colors.home).toBe('#552583');
 });

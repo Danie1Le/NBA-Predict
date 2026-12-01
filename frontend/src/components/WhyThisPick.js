@@ -1,4 +1,6 @@
 import React, { useId } from 'react';
+import { formatDate } from '../formatDate';
+import { pickTeams } from '../picks';
 
 // Plain names for the model's inputs (backend/featureEngineering.MODEL_FEATURES).
 // Each is the home team's value minus the away team's, or Elo's home-win chance.
@@ -77,6 +79,27 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
         </>
       )}
     </section>
+  );
+};
+
+/**
+ * Why this pick for a published Pick (Tonight's and the Record's), captioned
+ * with its game and Slate date. Its Contributions come from the inputs the Pick
+ * stored (ADR-0004); they are null when no committed model file has the Pick's
+ * Model Version (backend/liveRecord.py).
+ */
+export const PickWhyThisPick = ({ pick }) => {
+  const game = `${pick.away_team} at ${pick.home_team}, ${formatDate(pick.slate)}`;
+  return (
+    <WhyThisPick
+      contributions={pick.contributions}
+      {...pickTeams(pick)}
+      caption={
+        pick.contributions
+          ? `${game}: from the inputs the Pick stored before Tip-off.`
+          : `${game}. No Contributions: no committed model file has this Pick's Model Version.`
+      }
+    />
   );
 };
 

@@ -1,11 +1,10 @@
-import React, { useId, useState } from 'react';
+import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, percent, pickedChance } from '../picks';
-import { findByAbbreviation, matchupColors } from '../teams';
+import { finalScore, percent, pickedChance, useChosenPick } from '../picks';
 import { Placeholder } from './PageSection';
 import ResultMark from './ResultMark';
 import RunningAccuracy from './RunningAccuracy';
-import WhyThisPick from './WhyThisPick';
+import { PickWhyThisPick } from './WhyThisPick';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
 // shape in backend/liveRecord.py). This component only formats them.
@@ -67,13 +66,9 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
 // The latest Scored Games' Picks, newest first, each marked right or wrong.
 // Choosing one shows its stored Contributions in Why this pick beside the table.
 const RecentPicks = ({ picks }) => {
-  const [chosenId, setChosenId] = useState(null);
+  const [chosen, choose] = useChosenPick(picks);
   if (!picks.length) return <Placeholder>No scored Picks yet.</Placeholder>;
 
-  const chosen = picks.find((pick) => pick.game_id === chosenId) ?? picks[0];
-  const awayTeam = findByAbbreviation(chosen.away_team);
-  const homeTeam = findByAbbreviation(chosen.home_team);
-  const chosenGame = `${chosen.away_team} at ${chosen.home_team}, ${formatDate(chosen.slate)}`;
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
@@ -99,7 +94,7 @@ const RecentPicks = ({ picks }) => {
                     <button
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => setChosenId(pick.game_id)}
+                      onClick={() => choose(pick)}
                       className="min-h-11 whitespace-nowrap font-medium underline-offset-2 hover:underline"
                     >
                       {pick.away_team} at {pick.home_team}
@@ -115,19 +110,7 @@ const RecentPicks = ({ picks }) => {
         </table>
       </div>
 
-      <WhyThisPick
-        contributions={chosen.contributions}
-        awayTeam={awayTeam}
-        homeTeam={homeTeam}
-        colors={matchupColors(awayTeam, homeTeam)}
-        // Contributions come from the inputs each Pick stored (ADR-0004); they are null
-        // when no committed model file has the Pick's Model Version (backend/liveRecord.py).
-        caption={
-          chosen.contributions
-            ? `${chosenGame}: from the inputs the Pick stored before Tip-off.`
-            : `${chosenGame}. No Contributions: no committed model file has this Pick's Model Version.`
-        }
-      />
+      <PickWhyThisPick pick={chosen} />
     </div>
   );
 };
