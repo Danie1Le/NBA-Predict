@@ -3,8 +3,9 @@ name: Daily Picks
 # Each morning: score last night's games, update 2026-27 form, publish today's
 # Picks and regenerate the Live Record, then commit live/ as github-actions[bot].
 # 13:00 UTC is 8am ET (EST); 15:30 UTC is the retry, which only picks games the
-# first run missed. Scheduled runs use the default branch (master); a manual run
-# can be dispatched on any branch and commits to that branch.
+# first run missed. Scheduled runs use the default branch (master). A manual
+# run dispatched on any other branch is skipped: Picks are committed to master
+# only (publish-picks.sh refuses another branch too).
 on:
   schedule:
     - cron: '0 13 * * *'
@@ -25,6 +26,7 @@ concurrency:
 jobs:
   publish:
     name: Daily run and publish Picks
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

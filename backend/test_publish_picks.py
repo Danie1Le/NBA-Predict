@@ -93,10 +93,10 @@ def set_up(tmp, picks_before):
     return origin, clone
 
 
-def publish(clone, picks_after):
+def publish(clone, picks_after, **extra_env):
     """Runs the publish script as the workflow does, from the repository root."""
     stand_in_daily_run(clone, picks_after)
-    env = dict(CI_LIKE_ENV, PUBLISH_RETRY_DELAY='0')
+    env = dict(CI_LIKE_ENV, PUBLISH_RETRY_DELAY='0', **extra_env)
     return subprocess.run([bash(), '.github/scripts/publish-picks.sh'], cwd=clone, env=env,
                           capture_output=True, text=True, encoding='utf-8')
 
@@ -145,6 +145,32 @@ def test_a_run_that_edits_a_pick_fails_without_pushing():
         assert 'APPEND-ONLY VIOLATION' in ran.stdout, ran.stdout
         assert git(origin, 'rev-parse', 'master') == before
         assert git(clone, 'rev-parse', 'HEAD') == before
+
+
+def test_a_run_on_another_branch_commits_nothing():
+    """Picks are published to master only; a manual run on a branch must not count."""
+    with tempfile.TemporaryDirectory() as tmp:
+        origin, clone = set_up(tmp, picks_file(CLE, MEM))
+        git(clone, 'checkout', '-q', '-b', 'feature')
+        before = git(clone, 'rev-parse', 'HEAD')
+
+        ran = publish(clone, picks_file(CLE, MEM, SAS))
+
+        assert ran.returncode != 0, ran.stdout + ran.stderr
+        assert 'master' in ran.stderr, ran.stderr
+        assert git(clone, 'rev-parse', 'HEAD') == before
+        assert 'feature' not in git(origin, 'branch', '--list')
+
+
+def test_the_test_only_switch_lets_another_branch_publish():
+    with tempfile.TemporaryDirectory() as tmp:
+        origin, clone = set_up(tmp, picks_file(CLE, MEM))
+        git(clone, 'checkout', '-q', '-b', 'feature')
+
+        ran = publish(clone, picks_file(CLE, MEM, SAS), PUBLISH_PICKS_ANY_BRANCH_FOR_TESTS='1')
+
+        assert ran.returncode == 0, ran.stdout + ran.stderr
+        assert git(origin, 'show', 'feature:live/picks.csv') + '\n' == picks_file(CLE, MEM, SAS)
 
 
 def owner_pushes_meanwhile(tmp, origin):
