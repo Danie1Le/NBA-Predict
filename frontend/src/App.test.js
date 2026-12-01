@@ -54,7 +54,7 @@ const chooseTeam = (id, teamId) => {
   });
 };
 
-test('picking teams shows the frozen model\'s prediction with no network request', () => {
+test('choosing teams shows the frozen model\'s prediction with no network request', () => {
   expect(text()).toContain(pct(first.home_win_prob));
   expect(text()).toContain(pct(1 - first.home_win_prob));
 
