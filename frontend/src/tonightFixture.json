@@ -13,6 +13,7 @@
     "void": true,
     "void_reason": "postponed",
     "result": null,
+    "scored": false,
     "contributions": [
       { "feature": "D_REST", "feature_value": 1.0, "contribution": 0.094, "toward": "home", "team": "MIA" },
       { "feature": "D_ELO_PRE", "feature_value": 12.5, "contribution": 0.081, "toward": "home", "team": "MIA" },
@@ -33,6 +34,7 @@
     "void": false,
     "void_reason": null,
     "result": null,
+    "scored": false,
     "contributions": [
       { "feature": "D_ELO_PRE", "feature_value": 38.0, "contribution": 0.296, "toward": "home", "team": "BOS" },
       { "feature": "D_MARGIN_r10", "feature_value": 4.2, "contribution": 0.143, "toward": "home", "team": "BOS" },
@@ -55,6 +57,7 @@
     "void": false,
     "void_reason": null,
     "result": null,
+    "scored": false,
     "contributions": [
       { "feature": "D_ELO_PRE", "feature_value": -61.4, "contribution": -0.412, "toward": "away", "team": "DEN" },
       { "feature": "D_NET_RTG_r10", "feature_value": -3.8, "contribution": -0.187, "toward": "away", "team": "DEN" },

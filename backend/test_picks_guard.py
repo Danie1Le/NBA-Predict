@@ -158,6 +158,28 @@ def test_a_pick_committed_after_tip_off_is_left_out_of_the_live_record():
     assert results[late['GAME_ID']]['STATUS'] == 'final'
 
 
+def test_a_listed_final_pick_says_whether_the_live_record_counts_it():
+    """
+    A day off on 2026-11-30 leaves 2026-11-29 as the summary's Slate, so the
+    late Pick is listed with its final score but flagged as not scored, and
+    the site gives it no right or wrong mark.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live, late = picks_committed_on_time_but_one(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'),
+                  FakeFeed(scoreboards={'20261130': {'events': []}}), live,
+                  counted=commit_time_rule(live / PICKS_FILE))
+        record = read_live_record(live)
+
+    assert record['as_of'] == '2026-11-29'
+    listed = {p['game_id']: p for p in record['today']}
+    assert sorted(listed) == sorted(YESTERDAY)
+    assert listed[late['GAME_ID']]['result'] is not None
+    assert {g: p['scored'] for g, p in listed.items()} == \
+        {g: g != late['GAME_ID'] for g in YESTERDAY}
+    assert all(p['scored'] for p in record['recent'])
+
+
 def test_a_pick_never_committed_is_not_counted():
     with tempfile.TemporaryDirectory() as tmp:
         repo = new_repo(tmp)
