@@ -53,13 +53,13 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from browserFiles import form_file, json_text, model_file
+from browserFiles import form_file, model_file
 from espnFeed import (EASTERN, STATUSES, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore,
                       parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveFiles import (FORM_FILE, LIVE_DIR, LIVE_RECORD_FILE, MODEL_FILE, PICKS_FILE,
-                       RESULTS_FILE, TEAM_GAMES_FILE)
+                       RESULTS_FILE, TEAM_GAMES_FILE, json_text)
 from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
                       team_state)
 from liveRecord import every_pick_counts, live_record

@@ -88,8 +88,9 @@ def load_team_games(csv_path, start_date='2024-10-15'):
     df['OREB_PCT'] = df['OREB'] / (df['OREB'] + df['OPP_DREB']).replace(0, np.nan)
     df['FT_RATE'] = df['FTA'] / fga
 
-    print(f'Loaded {df["Game_ID"].nunique()} games '
-          f'({df["GAME_DATE_REAL"].min():%b %d, %Y} to {df["GAME_DATE_REAL"].max():%b %d, %Y})')
+    if len(df):
+        print(f'Loaded {df["Game_ID"].nunique()} games '
+              f'({df["GAME_DATE_REAL"].min():%b %d, %Y} to {df["GAME_DATE_REAL"].max():%b %d, %Y})')
     return df
 
 

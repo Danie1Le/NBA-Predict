@@ -15,8 +15,8 @@ featureEngineering), so they can't drift from it.
 
 The fixture (frontend/src/matchupParity.json) holds published files built from
 test data and the Python frozen model's probability for a fixed set of
-matchups, so the
-browser's arithmetic is checked against Python's (frontend/src/matchup.test.js).
+matchups, so the browser's arithmetic is checked against Python's
+(frontend/src/matchup.test.js).
 """
 
 import json
@@ -25,11 +25,11 @@ import math
 import numpy as np
 
 from espnFeed import ESPN_TEAMS
-from featureEngineering import MATCHUP_INPUTS, MODEL_FEATURES, matchup_features
+from featureEngineering import MATCHUP_INPUTS, MODEL_FEATURES
 from frozenModel import load_picking_model, model_version
 from liveFiles import BACKEND_DIR
-from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, read_csv, team_form, team_panel,
-                      team_state, team_stats)
+from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_form,
+                      team_panel, team_state, team_stats)
 
 NBA_TEAM_IDS = sorted(nba_id for nba_id, _ in ESPN_TEAMS.values())
 
@@ -90,17 +90,11 @@ def parity_fixture():
         # Each team at home to three others; test_browser_files.py covers every pairing.
         pairs = [(h, NBA_TEAM_IDS[(i + k) % len(NBA_TEAM_IDS)])
                  for i, h in enumerate(NBA_TEAM_IDS) for k in (1, 7, 15)]
-        rows = [matchup_features(team_form(state, h), team_form(state, a)) for h, a in pairs]
-        x = np.array([[row.get(f, np.nan) for f in MODEL_FEATURES] for row in rows], dtype=float)
+        x = np.array([prediction_row(state, h, a) for h, a in pairs])
         for (home, away), p in zip(pairs, model.predict_proba(x)[:, 1]):
             cases.append({'form': through, 'home': str(home), 'away': str(away),
                           'home_win_prob': float(p)})
     return {'model': model_file(model, version), 'forms': forms, 'cases': cases}
-
-
-def json_text(data):
-    """How the published files are written: indented, and never with NaN."""
-    return json.dumps(data, indent=2, allow_nan=False) + '\n'
 
 
 if __name__ == '__main__':

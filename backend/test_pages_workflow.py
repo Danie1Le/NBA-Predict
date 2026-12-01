@@ -13,6 +13,7 @@ WORKFLOWS = Path(__file__).resolve().parent.parent / '.github' / 'workflows'
 
 
 def load(name):
+    """A workflow file's text and its parsed YAML."""
     text = (WORKFLOWS / name).read_text(encoding='utf-8')
     workflow = yaml.safe_load(text)
     # YAML 1.1 reads the key `on` as true.

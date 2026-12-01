@@ -3,11 +3,9 @@ Prediction service for NBA Game Predictor - Fixed version
 """
 
 import pandas as pd
-import numpy as np
 from typing import Dict, Optional
 
-from featureEngineering import matchup_features
-from liveForm import team_form
+from liveForm import prediction_row
 
 
 class PredictionService:
@@ -38,10 +36,7 @@ class PredictionService:
                 print(f"Warning: unknown team(s) {unknown}")
                 return None
 
-            row = matchup_features(team_form(state, home_team_id), team_form(state, away_team_id))
-            # A team with no games yet has no form: NaN, as in its Pick, which
-            # the model's pipeline imputes.
-            return {name: float(row.get(name, np.nan)) for name in features}
+            return dict(zip(features, prediction_row(state, home_team_id, away_team_id)))
 
         except Exception as e:
             print(f"Error creating prediction input: {e}")

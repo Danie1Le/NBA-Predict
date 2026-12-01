@@ -13,6 +13,7 @@ from datetime import date
 import numpy as np
 import pandas as pd
 
+from featureEngineering import MODEL_FEATURES, matchup_features
 from preprocessing import ELO_START, HISTORY_COLS, current_team_state, load_team_games
 
 # The season the live form covers.
@@ -73,8 +74,6 @@ def _numeric(team_games):
 
 def team_panel(team_games):
     """The 2026-27 team games as preprocessing's per-team rows (WON, PTS...), for team_stats."""
-    if not len(team_games):
-        return None
     return load_team_games(_numeric(team_games), SEASON_FIRST_SLATE.isoformat())
 
 
@@ -82,12 +81,10 @@ def team_stats(panel, team_id):
     """
     The team-stats panel's numbers for one team, from preprocessing's per-team
     rows: the season so far, then the last 5 and last 10 games. A team with no
-    games (or no panel at all) gets zeros.
+    games gets zeros.
     """
-    games = panel[panel['Team_ID'] == team_id] if panel is not None else pd.DataFrame(
-        columns=['GAME_DATE_REAL', 'Game_ID', 'WON', 'PTS', 'FG_PCT', 'FG3_PCT', 'FT_PCT',
-                 'REB', 'AST', 'TOV'])
-    games = games.sort_values(['GAME_DATE_REAL', 'Game_ID'], ascending=False)
+    games = (panel[panel['Team_ID'] == team_id]
+             .sort_values(['GAME_DATE_REAL', 'Game_ID'], ascending=False))
     last_5, last_10 = games.head(5), games.head(10)
 
     def mean(frame, column):
@@ -126,3 +123,13 @@ def team_form(state, nba_id):
     empty[['ELO_PRE', 'ELO_SLOW_PRE']] = ELO_START
     empty['GAMES_PLAYED'] = 0
     return empty
+
+
+def prediction_row(state, home_id, away_id):
+    """
+    A Prediction's model inputs in MODEL_FEATURES order, from both teams' form
+    with rest left equal. NaN where a team has no form yet, which the model's
+    pipeline imputes, as it does for a Pick.
+    """
+    row = matchup_features(team_form(state, home_id), team_form(state, away_id))
+    return [float(row.get(name, np.nan)) for name in MODEL_FEATURES]

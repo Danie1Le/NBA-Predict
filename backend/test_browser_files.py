@@ -4,7 +4,7 @@ team's 2026-27 form (docs/adr/0005). Run: python test_browser_files.py (also
 works under pytest)
 
 Expected probabilities come from the Python frozen model itself, fed the same
-matchup row the API builds; the published files are only trusted if plain
+matchup row the API builds (liveForm.prediction_row); the published files are only trusted if plain
 arithmetic on them gives the same number.
 """
 
@@ -18,10 +18,10 @@ import numpy as np
 import pandas as pd
 
 from browserFiles import PARITY_FIXTURE, form_file, model_file, parity_fixture
-from dailyRun import FORM_FILE, MODEL_FILE, TEAM_GAMES_FILE
 from featureEngineering import MODEL_FEATURES, matchup_features
 from frozenModel import load_picking_model, model_version
-from liveForm import TEAM_GAMES_COLUMNS, read_csv, team_form, team_state
+from liveFiles import FORM_FILE, MODEL_FILE, TEAM_GAMES_FILE
+from liveForm import TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_state
 from test_daily_run import STARTING_TEAM_GAMES, morning_feed, run, starting_live_folder
 from test_live_form import TEAMS, assert_stats_match, expected_team_stats, read_rows
 
@@ -33,6 +33,7 @@ for _stream in (sys.stdout, sys.stderr):
 
 
 def starting_team_games(through=None):
+    """The test 2026-27 team games, as the daily run reads them, up to a date if given."""
     games = read_csv(STARTING_TEAM_GAMES.read_text(encoding='utf-8'), TEAM_GAMES_COLUMNS,
                      STARTING_TEAM_GAMES)
     return games if through is None else games[games['GAME_DATE_REAL'] <= through]
@@ -72,9 +73,7 @@ def test_published_model_and_form_reproduce_the_python_prediction():
             for away in ids:
                 if home == away:
                     continue
-                row = matchup_features(team_form(state, home), team_form(state, away))
-                x = np.array([[row.get(f, np.nan) for f in MODEL_FEATURES]], dtype=float)
-                expected = model.predict_proba(x)[0, 1]
+                expected = model.predict_proba(np.array([prediction_row(state, home, away)]))[0, 1]
                 got = probability_from_files(published, form['teams'][str(home)]['inputs'],
                                              form['teams'][str(away)]['inputs'])
                 worst = max(worst, abs(got - expected))
@@ -115,10 +114,32 @@ def test_the_daily_run_publishes_the_model_and_form_next_to_the_picks():
     assert form['through'] == latest == '2026-11-29'
 
 
+def assert_same(committed, fresh, where='fixture'):
+    """
+    Equal structure and values, with floats allowed the last-bit wobble a
+    different machine's maths library can give.
+    """
+    if isinstance(fresh, dict):
+        assert isinstance(committed, dict) and committed.keys() == fresh.keys(), where
+        for key in fresh:
+            assert_same(committed[key], fresh[key], f'{where}.{key}')
+    elif isinstance(fresh, list):
+        assert isinstance(committed, list) and len(committed) == len(fresh), where
+        for i, (c, f) in enumerate(zip(committed, fresh)):
+            assert_same(c, f, f'{where}[{i}]')
+    elif isinstance(fresh, float):
+        assert isinstance(committed, (int, float)) and math.isclose(
+            committed, fresh, rel_tol=1e-12, abs_tol=1e-12), (where, committed, fresh)
+    else:
+        assert committed == fresh, (where, committed, fresh)
+
+
 def test_the_browsers_parity_fixture_is_up_to_date():
-    """frontend/src/matchupParity.json is what `python browserFiles.py` writes."""
-    committed = json.loads(PARITY_FIXTURE.read_text(encoding='utf-8'))
-    assert committed == parity_fixture(), 'run: cd backend && python browserFiles.py'
+    """
+    frontend/src/matchupParity.json is what `python browserFiles.py` writes.
+    If this fails, rerun that and commit the fixture.
+    """
+    assert_same(json.loads(PARITY_FIXTURE.read_text(encoding='utf-8')), parity_fixture())
 
 
 if __name__ == '__main__':
