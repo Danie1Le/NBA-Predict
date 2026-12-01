@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, percent, pickedChance, useChosenPick } from '../picks';
-import { Placeholder } from './PageSection';
+import { finalScore, gameName, percent, pickedChance, scoredGames, useChosenPick } from '../picks';
+import { Card, Placeholder } from './PageSection';
 import ResultMark from './ResultMark';
 import RunningAccuracy from './RunningAccuracy';
 import { PICKS_HISTORY_URL } from './TopBar';
@@ -29,7 +29,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
   const metaId = useId();
   // Named by its meta line so several Model Versions' cards can be told apart.
   return (
-    <div role="group" aria-labelledby={metaId} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+    <Card role="group" aria-labelledby={metaId} className="flex flex-col gap-4">
       <p id={metaId} className="text-small text-muted">
         Model Version <code title={record.model_version}>{record.model_version.slice(0, 12)}</code>, as of{' '}
         {formatDate(record.as_of)}
@@ -49,7 +49,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
         <Figure label="Brier score" valueClass="text-title" value={scored ? brier(record.brier) : null}>
           Lower is better.{' '}
           {scored
-            ? `Home Baseline ${brier(baseline.brier)}, a fixed ${percent(homeBaselineProbability)} for home every game, the 2024–25 home-win rate set before Picks began`
+            ? `Home Baseline ${brier(baseline.brier)}, a fixed ${percent(homeBaselineProbability)} for home every game, the 2024-25 home-win rate set before Picks began`
             : NOT_YET}
         </Figure>
         <Figure label="Scored Games" valueClass="text-title" value={record.scored_games}>
@@ -58,7 +58,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
       </dl>
 
       <RunningAccuracy points={record.running_accuracy} />
-    </div>
+    </Card>
   );
 };
 
@@ -70,7 +70,7 @@ const RecentPicks = ({ picks }) => {
 
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
+      <Card className="self-start">
         <table className="w-full text-left text-body">
           <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>
           <thead className="text-small text-muted">
@@ -96,7 +96,7 @@ const RecentPicks = ({ picks }) => {
                       onClick={() => choose(pick)}
                       className="min-h-11 whitespace-nowrap font-medium underline-offset-2 hover:underline"
                     >
-                      {pick.away_team} at {pick.home_team}
+                      {gameName(pick)}
                     </button>
                   </td>
                   <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
@@ -107,7 +107,7 @@ const RecentPicks = ({ picks }) => {
             })}
           </tbody>
         </table>
-      </div>
+      </Card>
 
       <PickWhyThisPick pick={chosen} />
     </div>
@@ -144,8 +144,6 @@ const LiveRecord = ({ summary }) => {
             Every Pick is committed before Tip-off and never edited.{' '}
             <a
               href={PICKS_HISTORY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
               className="font-medium text-ink underline underline-offset-2"
             >
               Check the Picks file's commit history on GitHub
@@ -167,8 +165,7 @@ export const LiveRecordHeadline = ({ summary }) => {
   const record = versions[versions.length - 1];
   let line = 'starts with the first published Picks.';
   if (record?.scored_games) {
-    const games = `${record.scored_games} Scored Game${record.scored_games === 1 ? '' : 's'}`;
-    line = `${percent(record.accuracy)} on ${games} vs ${percent(record.home_baseline.accuracy)} for the Home Baseline`;
+    line = `${percent(record.accuracy)} on ${scoredGames(record.scored_games)} vs ${percent(record.home_baseline.accuracy)} for the Home Baseline`;
   } else if (record) {
     line = `no Scored Games yet. Picks began ${formatDate(record.start_date)}.`;
   }

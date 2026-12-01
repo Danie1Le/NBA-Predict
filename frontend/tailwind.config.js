@@ -19,9 +19,6 @@ module.exports = {
         control: token('control'),
         ink: token('ink'),
         muted: token('muted'),
-        accent: token('accent'),
-        'on-accent': token('on-accent'),
-        negative: token('negative'),
       },
       borderRadius: {
         card: '8px',

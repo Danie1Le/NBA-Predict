@@ -1,7 +1,8 @@
 import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
-import { pickTeams } from '../picks';
+import { gameName, pickTeams } from '../picks';
 import { teamFill } from '../teams';
+import { Card } from './PageSection';
 
 // Plain names for the model's inputs (backend/featureEngineering.MODEL_FEATURES).
 // Each is the home team's value minus the away team's, or Elo's home-win chance.
@@ -40,10 +41,7 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
   // The Matchup, Tonight and the Record each show one, so the heading's id is generated.
   const headingId = useId();
   return (
-    <section
-      aria-labelledby={headingId}
-      className="flex min-h-0 flex-col gap-3 self-start rounded-card border border-border bg-surface p-4 sm:p-5"
-    >
+    <Card as="section" aria-labelledby={headingId} className="flex min-h-0 flex-col gap-3 self-start">
       <div>
         <h3 id={headingId} className="text-section font-medium">
           Why this pick
@@ -79,7 +77,7 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
           </p>
         </>
       )}
-    </section>
+    </Card>
   );
 };
 
@@ -90,7 +88,7 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
  * Model Version (backend/liveRecord.py).
  */
 export const PickWhyThisPick = ({ pick }) => {
-  const game = `${pick.away_team} at ${pick.home_team}, ${formatDate(pick.slate)}`;
+  const game = `${gameName(pick)}, ${formatDate(pick.slate)}`;
   return (
     <WhyThisPick
       contributions={pick.contributions}

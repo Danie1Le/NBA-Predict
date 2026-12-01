@@ -1,4 +1,5 @@
 import React from 'react';
+import { Card } from './PageSection';
 import { PICKS_HISTORY_URL, SOURCE_URL } from './TopBar';
 // The 2024-25 Backtest, copied by hand from evaluate.py's output and bundled with
 // the page (no runtime data or network calls). readme.test.js holds the README's
@@ -6,7 +7,7 @@ import { PICKS_HISTORY_URL, SOURCE_URL } from './TopBar';
 import BACKTEST from '../backtest.json';
 
 // A value the row doesn't have is a grey dash, never a zero.
-const Figure = ({ value }) => (value === null ? <span className="text-muted">–</span> : value);
+const Figure = ({ value }) => (value == null ? <span className="text-muted">–</span> : value);
 
 const TextLink = ({ href, children }) => (
   <a href={href} className="text-ink underline underline-offset-2">
@@ -17,12 +18,12 @@ const TextLink = ({ href, children }) => (
 // One titled card of the section, labelled by its heading. Its text is in
 // full ink at body size, on desktop and phone alike.
 const Part = ({ id, title, className = '', children }) => (
-  <section aria-labelledby={id} className={`rounded-card border border-border bg-surface p-4 sm:p-5 ${className}`}>
+  <Card as="section" aria-labelledby={id} className={className}>
     <h3 id={id} className="text-section font-medium">
       {title}
     </h3>
     <div className="mt-1 space-y-3 text-body text-ink">{children}</div>
-  </section>
+  </Card>
 );
 
 const numberCell = 'py-2.5 pl-3 text-right align-top';

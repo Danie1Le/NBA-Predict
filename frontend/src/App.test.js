@@ -54,8 +54,8 @@ test("choosing teams shows the frozen model's prediction with no network request
 test('the Matchup section offers one model, from 2026-27 form, with no predict button', () => {
   render(<App />);
   const matchup = matchupSection();
-  expect(matchup).toHaveTextContent('2026–27');
-  expect(matchup).not.toHaveTextContent('2024–25 matchup');
+  expect(matchup).toHaveTextContent('2026-27');
+  expect(matchup).not.toHaveTextContent('2024-25 matchup');
   expect(within(matchup).queryByRole('button', { name: /predict/i })).not.toBeInTheDocument();
   expect(within(matchup).queryByRole('radiogroup')).not.toBeInTheDocument();
   expect(matchup).not.toHaveTextContent(/XGBoost/);
@@ -83,7 +83,7 @@ const expectWhyThisPick = (c) => {
 test("Why this pick lists Python's top five Contributions, each signed toward its team, and notes equal rest", () => {
   render(<App />);
   expectWhyThisPick(first);
-  expect(whyThisPick()).toHaveTextContent('2026–27 form, through Nov 28, 2026.');
+  expect(whyThisPick()).toHaveTextContent('2026-27 form, through Nov 28, 2026.');
   expect(matchupSection()).toHaveTextContent(
     'A hypothetical matchup assumes equal rest, so these are Predictions, not Picks.',
   );
