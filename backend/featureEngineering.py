@@ -78,3 +78,20 @@ def matchup_features(home_state, away_state):
                                           float(away_state['ELO_SLOW_PRE']),
                                           ELO_SLOW_HOME_ADVANTAGE)
     return row
+
+
+def _back_to_back(rest):
+    return np.nan if np.isnan(rest) else float(rest == 1)
+
+
+def pick_features(home_state, away_state, home_rest, away_rest):
+    """
+    The feature row for a scheduled game: matchup_features, but with rest and
+    back-to-back taken from the schedule. home_rest and away_rest are days since
+    each team last played, capped at 7 as in training, or NaN for a team's first
+    game (training leaves those unknown too).
+    """
+    row = matchup_features(home_state, away_state)
+    row['D_REST'] = float(home_rest) - float(away_rest)
+    row['D_B2B'] = _back_to_back(float(home_rest)) - _back_to_back(float(away_rest))
+    return row
