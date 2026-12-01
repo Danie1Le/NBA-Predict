@@ -73,8 +73,8 @@
   aspect-ratio: 99 / 55;
   overflow: hidden;
   border-radius: 6px;
-  /* A faint ink edge keeps a near-black team (Nets, Bulls) visible on the
-     dark card and a silver one (Spurs) on the white one. */
+  /* A faint ink edge keeps a silver team (Spurs) visible on the white card.
+     Dark mode swaps near-black teams for a legible colour instead (teams.js). */
   outline: 1px solid rgb(var(--ink) / 0.12);
   outline-offset: -1px;
   transition: opacity 200ms ease;
@@ -85,6 +85,17 @@
   aspect-ratio: auto;
   height: 6px;
   border-radius: 3px;
+}
+
+/* A team colour: --fill, or --fill-dark on the dark card (see teamFill in teams.js). */
+.team-fill {
+  background-color: var(--fill);
+}
+
+@media (prefers-color-scheme: dark) {
+  .team-fill {
+    background-color: var(--fill-dark);
+  }
 }
 
 .court-layer {
