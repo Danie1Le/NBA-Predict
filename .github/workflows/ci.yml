@@ -31,7 +31,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - name: Install dependencies
-        run: pip install -r requirements.txt pytest
+        run: pip install -r requirements.txt pytest pyyaml
       # pytest collects every backend/test_*.py, so new test files join CI
       # without editing this workflow.
       - name: Run tests
@@ -78,8 +78,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      # The Live Record section's rendering tests (CI=true runs them once).
+      # The page, Live Record and browser-model parity tests (CI=true runs them once).
       - run: npm test
       # GitHub sets CI=true, so react-scripts treats lint warnings as errors.
-      # The build bundles live/live_record.json (see scripts/bundleLiveRecord.js).
+      # The build bundles the published files in live/ (see scripts/bundleLiveFiles.js).
       - run: npm run build
