@@ -48,7 +48,15 @@ STATUSES = {
     'STATUS_IN_PROGRESS': 'in_progress',
     'STATUS_FINAL': 'final',
     'STATUS_POSTPONED': 'postponed',
+    # Not yet seen on the feed (explore notes), but ESPN's names for a game
+    # that is over without being played. Both spellings of canceled are used.
+    'STATUS_CANCELED': 'canceled',
+    'STATUS_CANCELLED': 'canceled',
+    'STATUS_FORFEIT': 'forfeit',
 }
+
+# Statuses of a game that is over without being played: its Pick is a Void Pick.
+UNPLAYED_STATUSES = {'postponed', 'canceled', 'forfeit'}
 
 # Season types whose games count. Preseason (1) and All-Star do not.
 COUNTING_SEASON_TYPES = {'regular-season', 'nba-cup', 'play-in', 'playoffs'}
@@ -79,7 +87,7 @@ class Game:
     event_id: str
     tip_off: datetime          # scheduled start, UTC
     slate: date                # the US-Eastern day the game belongs to
-    status: str                # scheduled, in_progress, final, postponed or ESPN's raw name
+    status: str                # a STATUSES value, or ESPN's raw name for any other
     season_type: str           # regular-season, nba-cup, play-in, playoffs, preseason, all-star
     home: Team                 # None for games that don't count (their teams may not be NBA teams)
     away: Team

@@ -13,11 +13,13 @@ One run:
    latest, yesterday) through today. Normally that is yesterday and today; after
    a missed day it catches up, and with no team games yet it starts from the
    beginning of the season. It also refetches the Slate of any Pick past its
-   Tip-off that has no result yet, until that game is final or postponed.
-3. Records each counting game's final score or postponement in the results
-   file (a postponed game's Pick becomes a Void Pick), then maps each finished
-   game's team box scores into the 2024-25 training column names and appends
-   them to the team games.
+   Tip-off that has no result yet, until that game is final or void (at most
+   RESULT_CUTOFF, 7 days, after Tip-off).
+3. Records each counting game's final score, or why it was never played, in
+   the results file (a postponed, canceled or forfeited game's Pick becomes a
+   Void Pick, as does a Pick with no result 7 days after Tip-off), then maps
+   each finished game's team box scores into the 2024-25 training column
+   names and appends them to the team games.
 4. Rebuilds team state with the existing preprocessing on 2026-27 games only,
    so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
@@ -32,7 +34,8 @@ is well-formed but doesn't add up (shooting that doesn't match the score) is
 one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
-summary is rewritten, and it is the same for the same files and day.
+summary is rewritten, and it is the same for the same files whatever the
+day, so a day with nothing new leaves every file as it was.
 """
 
 import argparse
@@ -49,8 +52,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from espnFeed import (EASTERN, EspnFeed, InconsistentBoxScore, parse_box_score,
-                      parse_scoreboard, parse_tip_off)
+from espnFeed import (EASTERN, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore,
+                      parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveRecord import every_pick_counts, live_record
@@ -87,9 +90,16 @@ PICK_COLUMNS = [
     'HOME_GAMES_PLAYED', 'HOME_LATEST_GAME', 'AWAY_GAMES_PLAYED', 'AWAY_LATEST_GAME',
 ] + MODEL_FEATURES
 
-# One row per game outcome: a final score or a postponement. HOME_WON is 1 or 0;
-# points and HOME_WON are blank for a postponed game.
+# One row per game outcome. STATUS is final, or what made the Pick a Void Pick:
+# postponed, canceled, forfeit, or no_result. HOME_WON is 1 or 0; points and
+# HOME_WON are blank for a Void Pick.
 RESULT_COLUMNS = ['GAME_ID', 'STATUS', 'HOME_POINTS', 'AWAY_POINTS', 'HOME_WON']
+
+# A Pick with no result this long after its Tip-off (the game was suspended,
+# say, or ESPN shows a status we don't know) is recorded as NO_RESULT, a Void
+# Pick, and its Slate is no longer refetched.
+RESULT_CUTOFF = timedelta(days=7)
+NO_RESULT = 'no_result'
 
 REST_CAP = 7  # as in preprocessing.add_pre_game_history
 
@@ -144,6 +154,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     # 2. Record last night's outcomes, then append the finished games to the
     #    2026-27 team games.
     new_results = _result_rows(results, games)
+    new_results += _no_result_rows(picks, results, new_results, now)
     new_team_rows = _team_game_rows(team_games, list(box_scores.values()), now)
     team_games = pd.concat([team_games, pd.DataFrame(new_team_rows, columns=TEAM_GAMES_COLUMNS)
                             .astype(str)], ignore_index=True)
@@ -170,7 +181,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     summary = live_record(
         _read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
         _read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
-        today, _committed_models(model_path), counted)
+        _committed_models(model_path), counted)
     summary_text = json.dumps(summary, indent=2, allow_nan=False) + '\n'
 
     # 6. Write. Existing bytes are kept and new rows appended after them.
@@ -209,7 +220,7 @@ def _slates_to_fetch(team_games, today, picks, results, now):
     The catch-up window, plus the Slate of every Pick whose game has tipped off
     but has no result yet (it was still being played, say), so no Pick is left
     unscored. Such a Slate is fetched again each run until the game is final
-    or postponed.
+    or void, at the latest RESULT_CUTOFF after Tip-off.
     """
     yesterday = today - timedelta(days=1)
     if len(team_games):
@@ -229,7 +240,7 @@ def _slates_to_fetch(team_games, today, picks, results, now):
 # ---------------------------------------------------------------- results
 
 def _result_rows(results, games):
-    """A row for each counting game newly seen final or postponed."""
+    """A row for each counting game newly seen final, or over without being played."""
     known = set(results['GAME_ID'])
     rows = {}
     for game in sorted(games, key=lambda g: (g.slate, g.tip_off, g.event_id)):
@@ -240,11 +251,27 @@ def _result_rows(results, games):
                 'GAME_ID': game.event_id, 'STATUS': 'final',
                 'HOME_POINTS': game.home_score, 'AWAY_POINTS': game.away_score,
                 'HOME_WON': int(game.home_score > game.away_score)}
-        elif game.status == 'postponed':
-            rows[game.event_id] = {
-                'GAME_ID': game.event_id, 'STATUS': 'postponed',
-                'HOME_POINTS': '', 'AWAY_POINTS': '', 'HOME_WON': ''}
+        elif game.status in UNPLAYED_STATUSES:
+            rows[game.event_id] = _void_result(game.event_id, game.status)
     return list(rows.values())
+
+
+def _no_result_rows(picks, results, new_results, now):
+    """A NO_RESULT row for each Pick still without a result RESULT_CUTOFF after Tip-off."""
+    settled = set(results['GAME_ID']) | {r['GAME_ID'] for r in new_results}
+    rows = []
+    for game_id, tip_off_text in zip(picks['GAME_ID'], picks['TIP_OFF_UTC']):
+        if game_id in settled:
+            continue
+        if now - parse_tip_off(tip_off_text, f'{PICKS_FILE} {game_id}') >= RESULT_CUTOFF:
+            rows.append(_void_result(game_id, NO_RESULT))
+            settled.add(game_id)
+    return rows
+
+
+def _void_result(game_id, status):
+    return {'GAME_ID': game_id, 'STATUS': status,
+            'HOME_POINTS': '', 'AWAY_POINTS': '', 'HOME_WON': ''}
 
 
 def _committed_models(model_path):

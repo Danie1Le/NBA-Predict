@@ -6,7 +6,8 @@ regenerates it every morning as live/live_record.json.
 Shape (dates are US-Eastern Slate dates, times are UTC):
 
     {
-      "as_of": "2026-11-30",                 # the run's Slate date
+      "as_of": "2026-11-30",                 # latest Slate with a published Pick or a
+                                             # Scored Game; null before the first Pick
       "home_baseline_probability": 0.541,    # fixed before Picks began (ADR-0002)
       "model_versions": [                    # one Live Record per Model Version,
         {                                    # oldest start first
@@ -32,7 +33,8 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
       "game_id", "slate", "tip_off_utc", "published_utc", "season_type",
       "model_version", "home_team", "away_team",
       "home_win_prob", "picked_winner",
-      "void": false,                         # true once the game is postponed
+      "void": false,                         # true for a Void Pick
+      "void_reason": null | "postponed" | "canceled" | "forfeit" | "no_result",
       "result": null | {"home_points", "away_points", "winner", "correct"},
       "contributions": null | [              # top 5 by size; null if no committed
         {"feature", "feature_value",         #   model file has this Model Version
@@ -67,33 +69,42 @@ def every_pick_counts(pick):
     return True
 
 
-def live_record(picks, results, today, models, counted=every_pick_counts):
+def live_record(picks, results, models, counted=every_pick_counts):
     """
     The summary as a JSON-ready dict. picks and results are lists of row dicts
     as read from the files; models maps Model Version -> fitted pipeline;
     counted(pick_row) says whether a Pick may be scored.
+
+    It depends on nothing but its inputs, not even the date it is made: it is
+    dated by its latest data, so a day that adds nothing leaves it unchanged.
     """
     outcome = {r['GAME_ID']: r for r in results}
     entries = [_entry(p, outcome.get(p['GAME_ID']), models, counted) for p in picks]
+    as_of = _as_of(entries)
 
     versions = []
     for version in dict.fromkeys(p['MODEL_VERSION'] for p in picks):
         mine = [e for e in entries if e['model_version'] == version]
-        versions.append(_version_record(version, mine, today))
+        versions.append(_version_record(version, mine, as_of))
     versions.sort(key=lambda v: (v['start_date'], v['model_version']))
 
-    today_text = today.isoformat()
-    todays = sorted((e for e in entries if e['slate'] == today_text),
+    todays = sorted((e for e in entries if e['slate'] == as_of),
                     key=lambda e: (e['tip_off_utc'], e['game_id']))
     scored = sorted((e for e in entries if e['scored']),
                     key=lambda e: (e['tip_off_utc'], e['game_id']), reverse=True)
     return {
-        'as_of': today_text,
+        'as_of': as_of,
         'home_baseline_probability': HOME_BASELINE_PROBABILITY,
         'model_versions': versions,
         'today': [_public(e) for e in todays],
         'recent': [_public(e) for e in scored[:RECENT_PICKS]],
     }
+
+
+def _as_of(entries):
+    """The latest Slate a Pick was published on or a Scored Game was played on; None before any."""
+    dates = [e['published_slate'] for e in entries] + [e['slate'] for e in entries if e['scored']]
+    return max(dates, default=None)
 
 
 # ---------------------------------------------------------------- one Pick
@@ -104,7 +115,8 @@ def _slate_of(utc_text):
 
 def _entry(pick, result, models, counted):
     home_win_prob = float(pick['HOME_WIN_PROB'])
-    void = result is not None and result['STATUS'] == 'postponed'
+    # Any result but a final score (postponed, canceled, no result...) is void.
+    void = result is not None and result['STATUS'] != 'final'
     final = result is not None and result['STATUS'] == 'final'
     entry = {
         'game_id': pick['GAME_ID'],
@@ -118,6 +130,7 @@ def _entry(pick, result, models, counted):
         'home_win_prob': home_win_prob,
         'picked_winner': pick['PICKED_WINNER'],
         'void': void,
+        'void_reason': result['STATUS'] if void else None,
         'result': None,
         'contributions': _contributions(pick, models.get(pick['MODEL_VERSION'])),
         # Internal, dropped from the file.
@@ -168,7 +181,7 @@ def _number(text):
 
 # ---------------------------------------------------------------- one Model Version
 
-def _version_record(version, entries, today):
+def _version_record(version, entries, as_of):
     scored = sorted((e for e in entries if e['scored']),
                     key=lambda e: (e['tip_off_utc'], e['game_id']))
     n = len(scored)
@@ -188,7 +201,7 @@ def _version_record(version, entries, today):
     return {
         'model_version': version,
         'start_date': min(e['published_slate'] for e in entries),
-        'as_of': today.isoformat(),
+        'as_of': as_of,
         'scored_games': n,
         'correct': correct,
         'accuracy': correct / n if n else None,

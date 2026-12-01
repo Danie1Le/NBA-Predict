@@ -89,10 +89,22 @@ const Contributions = ({ items }) => (
   </ul>
 );
 
+// Why a Void Pick is never scored, from the results file's STATUS.
+const VOID_REASONS = {
+  postponed: 'postponed',
+  canceled: 'canceled',
+  forfeit: 'forfeit',
+  no_result: 'no result',
+};
+
 const PickRow = ({ pick }) => {
   const { result } = pick;
   let outcome = null;
-  if (pick.void) outcome = <span className="text-label-2">Void (postponed)</span>;
+  if (pick.void) {
+    outcome = (
+      <span className="text-label-2">Void ({VOID_REASONS[pick.void_reason] ?? 'not played'})</span>
+    );
+  }
   else if (result) {
     outcome = (
       <span className={result.correct ? 'font-medium text-tint' : 'text-danger'}>
@@ -163,7 +175,11 @@ const LiveRecord = ({ summary }) => {
             />
           ))}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <PickList title="Today's Picks" picks={summary.today} empty="No Picks for today's Slate." />
+            <PickList
+              title={`Picks for ${slateDate(summary.as_of)}`}
+              picks={summary.today}
+              empty="No Picks for this Slate."
+            />
             <PickList title="Recent scored Picks" picks={summary.recent} empty="No scored Picks yet." />
           </div>
           <p className="border-t border-separator pt-3 text-sm text-label-2">
