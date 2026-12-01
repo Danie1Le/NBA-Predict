@@ -53,13 +53,10 @@ class ModelCache:
         self.models = {}
         # The logistic regression is the frozen picking model: it is loaded
         # from the committed file and never trained here (docs/adr/0002).
-        self._load_picking_model()
+        self.models['logreg'] = load_picking_model(self.picking_model_path)
         self.model_version = model_version(self.picking_model_path)
         # Whether the other, selectable models have been trained or loaded.
         self.others_trained = False
-
-    def _load_picking_model(self):
-        self.models['logreg'] = load_picking_model(self.picking_model_path)
     
     def train_all_models(self, X, y, quick_mode=True):
         """

@@ -7,6 +7,7 @@ import numpy as np
 from typing import Dict, Optional
 
 from featureEngineering import matchup_features
+from liveForm import team_form
 
 
 class PredictionService:
@@ -19,16 +20,17 @@ class PredictionService:
         """
         Build one feature row for a matchup that hasn't been played.
 
-        Both teams' current form and ratings come from data_loader.team_form,
+        Both teams' current form and ratings come from liveForm.team_form,
         each team's state after their most recent game: the same 2026-27 form
         the daily run's Picks use, or 2024-25's while there is none. Rest is
         left equal, so a Prediction differs from that day's Pick only in rest
         and back-to-back.
         """
         try:
+            state = self.data_loader.team_state
             features = self.data_loader.features
             team_map = self.data_loader.team_map
-            if self.data_loader.team_state is None or features is None or team_map is None:
+            if state is None or features is None or team_map is None:
                 return None
 
             unknown = [t for t in (home_team_id, away_team_id) if t not in team_map]
@@ -36,8 +38,7 @@ class PredictionService:
                 print(f"Warning: unknown team(s) {unknown}")
                 return None
 
-            row = matchup_features(self.data_loader.team_form(home_team_id),
-                                   self.data_loader.team_form(away_team_id))
+            row = matchup_features(team_form(state, home_team_id), team_form(state, away_team_id))
             # A team with no games yet has no form: NaN, as in its Pick, which
             # the model's pipeline imputes.
             return {name: float(row.get(name, np.nan)) for name in features}

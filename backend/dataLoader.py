@@ -9,8 +9,7 @@ from typing import Dict, List, Optional, Tuple
 # from them with the same liveForm functions as the daily run, so a Prediction
 # and a Pick for the same teams on the same day differ only in rest and back-to-back.
 from liveFiles import LIVE_DIR, TEAM_GAMES_FILE
-from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_form,
-                      team_state)
+from liveForm import SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_text, team_state
 from frozenModel import PICKING_MODEL_PATH
 from modelCache import ModelCache
 from preprocessing import current_team_state, load_and_clean_data, load_team_games
@@ -144,13 +143,6 @@ class DataLoader:
             self.team_games = load_team_games(training_csv)
             self.form_season = FALLBACK_SEASON
         self.form_through = self.team_games['GAME_DATE_REAL'].max().date().isoformat()
-
-    def team_form(self, team_id: int) -> pd.Series:
-        """
-        A team's state going into its next game, as the daily run reads it for
-        a Pick. A team with no games in the form has a 1500 Elo and no form yet.
-        """
-        return team_form(self.team_state, team_id)
 
     def get_team_stats(self, team_id: int) -> Optional[dict]:
         """

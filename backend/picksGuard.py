@@ -80,15 +80,11 @@ class PickCommit(NamedTuple):
     committer: tuple = BOT   # (name, email) of the commit's committer
 
     @property
-    def tip_off_utc(self):
-        return parse_utc(self.row['TIP_OFF_UTC'])
-
-    @property
     def why_not_counted(self):
         """Why this Pick may not be scored, or '' if it counts."""
         if self.author != BOT or self.committer != BOT:
             return f'not committed by {BOT[0]}'
-        if self.committed_utc >= self.tip_off_utc:
+        if self.committed_utc >= parse_utc(self.row['TIP_OFF_UTC']):
             return 'committed at or after Tip-off'
         published = self.row.get('PUBLISHED_UTC') or ''
         if not published:
@@ -210,9 +206,6 @@ def _label(number, line):
 
 # ---------------------------------------------------------------- command line
 
-DEFAULT_PICKS = LIVE_DIR / PICKS_FILE
-
-
 def committed_text(picks_path, rev):
     """
     The Picks file's text at commit rev, or '' if it isn't in that commit.
@@ -246,7 +239,7 @@ def main(argv=None):
     times = commands.add_parser('times', help="list each committed Pick's commit and whether "
                                 'it counts (a bot commit before Tip-off)')
     for command in (check, times):
-        command.add_argument('--picks', default=str(DEFAULT_PICKS),
+        command.add_argument('--picks', default=str(LIVE_DIR / PICKS_FILE),
                              help='the Picks file (default: live/picks.csv)')
     args = ap.parse_args(argv)
     picks = Path(args.picks).resolve()
