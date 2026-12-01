@@ -1,3 +1,4 @@
+import { render, screen, within } from '@testing-library/react';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -9,6 +10,8 @@ jest.mock('./generated/form.json', () => null, { virtual: true });
 jest.mock('./generated/liveRecord.json', () => null, { virtual: true });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => jest.useRealTimers());
 
 test('before live/ exists the page renders, saying when the predictor, its Contributions and the Live Record start', () => {
   window.matchMedia = () => ({ matches: true });
@@ -29,4 +32,13 @@ test('before live/ exists the page renders, saying when the predictor, its Contr
 
   act(() => root.unmount());
   container.remove();
+});
+
+test("before the first Picks, Tonight says when today's Picks publish, with no Slate to show", () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-01T12:00:00Z'));
+  render(<App />);
+  const tonight = screen.getByRole('region', { name: 'Tonight' });
+
+  expect(tonight).toHaveTextContent("Today's Picks publish from 8am ET.");
+  expect(within(tonight).queryByRole('list')).not.toBeInTheDocument();
 });

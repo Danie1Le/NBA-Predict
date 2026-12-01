@@ -18,11 +18,11 @@ const VOID_LABELS = {
 const tipOff = (utc) =>
   new Date(utc).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
-// Tip-off until the game is over, then its final score or why it never counted.
-// No live scores: a result arrives with the next morning's scoring run.
-const Status = ({ pick }) => {
+// Tip-off until the game starts, then its final score or why it never counted.
+// No live scores: a result arrives with the next morning's daily run.
+const Status = ({ pick, now }) => {
   if (pick.void) return `${VOID_LABELS[pick.void_reason] ?? 'Not played'} · not scored`;
-  if (!pick.result) return tipOff(pick.tip_off_utc);
+  if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick.tip_off_utc) : 'Result after the morning run';
   return (
     <span className="inline-flex items-center gap-1">
       Final · {finalScore(pick)} <ResultMark correct={pick.result.correct} />
@@ -33,7 +33,7 @@ const Status = ({ pick }) => {
 // One game, a button that shows its court: two lines (teams and Pick, then
 // status and court bar), and one line on a desktop, where the list beside the
 // court is wide enough.
-const PickRow = ({ pick, selected, onSelect }) => (
+const PickRow = ({ pick, now, selected, onSelect }) => (
   <li>
     <button
       type="button"
@@ -44,7 +44,7 @@ const PickRow = ({ pick, selected, onSelect }) => (
     >
       <span className="truncate font-medium">{pick.away_team} at {pick.home_team}</span>
       <span className="text-right">{pick.picked_winner} {percent(pickedChance(pick))}</span>
-      <span className="truncate text-muted"><Status pick={pick} /></span>
+      <span className="truncate text-muted"><Status pick={pick} now={now} /></span>
       <span aria-hidden="true" className="w-16 lg:w-full">
         <Court colors={pickTeams(pick).colors} homeWinProbability={pick.home_win_prob} slim />
       </span>
@@ -52,40 +52,76 @@ const PickRow = ({ pick, selected, onSelect }) => (
   </li>
 );
 
+const ET = 'America/New_York';
+const DAY = 24 * 60 * 60 * 1000;
+// The playoffs' longest break, before the Finals, is about 10 days; a playoff
+// Slate older than this was the season's last.
+const OFFSEASON_AFTER_DAYS = 14;
+
+// What Tonight says when the latest Slate isn't today's, judged by the
+// viewer's clock against the summary (which is dated by its own data, not by
+// the day it was made). Null when today's Picks are out.
+const noSlateLine = (summary, now) => {
+  const today = now.toLocaleDateString('en-CA', { timeZone: ET }); // 2026-12-05
+  if (summary?.as_of === today) return null;
+  const playoffs = summary?.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
+  if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
+    return "The season is over, so the Live Record above is final. Picks start again with next season's first game.";
+  }
+  // The Daily Picks run starts at 13:00 UTC, 8am ET in winter and 9am in
+  // summer, and retries at 15:30 (.github/workflows/daily-picks.yml). Runs start
+  // late and the site redeploys after each, so only from 16:00 UTC does a
+  // missing Slate mean no games.
+  const hour = new Date(`${today}T13:00:00Z`)
+    .toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  // shortcut: the next Slate's date isn't in the Picks or results, so a day
+  // with no games names the next publish instead; add the date if the summary gains it.
+  return now < new Date(`${today}T16:00:00Z`)
+    ? `Today's Picks publish from ${hour} ET.`
+    : `No games today. The next Picks publish from ${hour} ET on the next game day.`;
+};
+
 /**
  * The Tonight section: the latest Slate's Picks from the bundled Live Record
- * summary, one row per game. The chosen game (the first until another is
- * chosen) shows its full court and Why this pick.
+ * summary, one row per game, with a line saying why when that Slate isn't
+ * today's. The chosen game (the first until another is chosen) shows its full
+ * court and Why this pick.
  */
 const Tonight = ({ summary }) => {
+  const now = new Date();
+  const line = noSlateLine(summary, now);
   const picks = summary?.today ?? [];
   const [chosen, choose] = useChosenPick(picks);
-  if (!picks.length) return <Placeholder>Tonight's Picks, each published before Tip-off, will be listed here.</Placeholder>;
+  if (!picks.length) return <Placeholder>{line}</Placeholder>;
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-      <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
-        <h3 id="tonight-slate" className="pb-2 text-section font-medium">Picks for {formatDate(summary.as_of)}</h3>
-        <ul aria-labelledby="tonight-slate" className="-mx-2 text-body">
-          {picks.map((pick) => (
-            <PickRow
-              key={pick.game_id}
-              pick={pick}
-              selected={pick === chosen}
-              onSelect={() => choose(pick)}
-            />
-          ))}
-        </ul>
-      </div>
-
-      <div className="flex flex-col gap-3">
-        {/* The court sizes itself to its card's height from tablet width up (index.css). */}
-        <div className="flex flex-col rounded-card border border-border bg-surface p-4 sm:p-5 md:h-[26rem]">
-          <PredictionResult {...pickTeams(chosen)} homeWinProbability={chosen.home_win_prob} />
+    <>
+      {line && <p className="text-body">{line}</p>}
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
+          <h3 id="tonight-slate" className="pb-2 text-section font-medium">Picks for {formatDate(summary.as_of)}</h3>
+          <ul aria-labelledby="tonight-slate" className="-mx-2 text-body">
+            {picks.map((pick) => (
+              <PickRow
+                key={pick.game_id}
+                pick={pick}
+                now={now}
+                selected={pick === chosen}
+                onSelect={() => choose(pick)}
+              />
+            ))}
+          </ul>
         </div>
-        <PickWhyThisPick pick={chosen} />
+
+        <div className="flex flex-col gap-3">
+          {/* The court sizes itself to its card's height from tablet width up (index.css). */}
+          <div className="flex flex-col rounded-card border border-border bg-surface p-4 sm:p-5 md:h-[26rem]">
+            <PredictionResult {...pickTeams(chosen)} homeWinProbability={chosen.home_win_prob} />
+          </div>
+          <PickWhyThisPick pick={chosen} />
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 

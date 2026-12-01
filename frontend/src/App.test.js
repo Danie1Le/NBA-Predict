@@ -135,7 +135,7 @@ test('the Record section holds the Live Record, and Tonight waits for its Picks'
   // The README links to /#live-record.
   expect(record.querySelector('#live-record')).not.toBeNull();
 
-  expect(screen.getByRole('region', { name: 'Tonight' })).toHaveTextContent(/Tonight's Picks/);
+  expect(screen.getByRole('region', { name: 'Tonight' })).toHaveTextContent(/Picks publish from/);
 });
 
 const SECTIONS = [

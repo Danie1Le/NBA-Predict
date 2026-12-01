@@ -23,6 +23,8 @@ test("every game in the Slate is listed in Tip-off order with its local Tip-off,
   render(<App />);
 
   expect(within(tonight()).getByRole('list', { name: 'Picks for Dec 5, 2026' })).toBeInTheDocument();
+  // Today's Picks are out, so there's no line about when they publish.
+  expect(tonight()).not.toHaveTextContent(/publish|No games/);
   const [miami, boston, lakers] = rows();
   // 7:30 PM ET is 6:30 PM in Central time. DEN at LAL had LAL at 38.4% at
   // home, so the Pick, DEN, had 61.6%.
@@ -81,6 +83,18 @@ test('rows are reached with Tab and opened with Enter', async () => {
   await keys.keyboard('{Enter}');
   expect(boston).toHaveAttribute('aria-pressed', 'true');
   expect(within(whyThisPick()).getAllByRole('listitem')[0]).toHaveTextContent('Elo gap0.30 toward BOS');
+});
+
+test("before the next morning's run, Tonight keeps the last Slate, its played games awaiting results, and says when today's Picks publish", () => {
+  jest.setSystemTime(new Date('2026-12-06T12:00:00Z')); // 7am ET on Dec 6
+  render(<App />);
+
+  expect(tonight()).toHaveTextContent("Today's Picks publish from 8am ET.");
+  const [miami, boston, lakers] = rows();
+  expect(boston).toHaveTextContent('NYK at BOSBOS 62.3%Result after the morning run');
+  expect(lakers).toHaveTextContent('DEN at LALDEN 61.6%Result after the morning run');
+  expect(miami).toHaveTextContent('Postponed · not scored');
+  expect(tonight()).not.toHaveTextContent(/PM|right|wrong/);
 });
 
 test('Tonight renders with no network request', () => {
