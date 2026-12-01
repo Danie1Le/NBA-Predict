@@ -11,3 +11,12 @@ test('a final score puts the winner and the higher score first, home or away', (
   expect(finalScore({ result: { home_points: 118, away_points: 112, winner: 'LAL' } })).toBe('LAL 118–112');
   expect(finalScore({ result: { home_points: 99, away_points: 104, winner: 'CHI' } })).toBe('CHI 104–99');
 });
+
+test('a Pick at exactly 0.5 goes to the home team, at 50%', () => {
+  expect(percent(pickedChance({ ...pick, home_win_prob: 0.5, picked_winner: 'LAL' }))).toBe('50.0%');
+});
+
+test('a Void or unscored Pick has no final score', () => {
+  expect(finalScore({ result: null })).toBeNull();
+  expect(finalScore({})).toBeNull();
+});
