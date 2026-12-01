@@ -142,7 +142,6 @@ function App() {
               awayTeam={awayTeam}
               homeTeam={homeTeam}
               colors={colors}
-              intercept={model?.intercept}
               caption={describeForm(form)}
             />
           </div>

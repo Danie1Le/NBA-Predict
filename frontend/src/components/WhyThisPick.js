@@ -33,7 +33,7 @@ const shows = ({ contribution }) => Math.abs(contribution) >= 0.005;
  * signs them). `caption` says which form they come from; with no
  * contributions it says why there are none.
  */
-const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, intercept, caption }) => (
+const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => (
   <section
     aria-labelledby="why-this-pick-heading"
     className="flex min-h-0 flex-col gap-3 self-start rounded-card border border-border bg-surface p-4 sm:p-5"
@@ -53,7 +53,7 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, intercept, cap
             return (
               <li
                 key={feature}
-                className="flex min-h-11 items-center justify-between gap-3 border-t border-rule first:border-t-0" /* taste-skill-ignore: rules between list rows */
+                className="flex min-h-11 items-center justify-between gap-3 rounded-control px-3 odd:bg-ground"
               >
                 <span className="min-w-0 text-body text-ink">{INPUT_LABELS[feature] ?? feature}</span>
                 <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
@@ -68,8 +68,8 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, intercept, cap
           })}
         </ol>
         <p className="text-small text-muted">
-          Sizes are in log-odds. With the model's baseline of {Math.abs(intercept).toFixed(2)} toward the{' '}
-          {intercept >= 0 ? 'home' : 'away'} team and the smaller inputs, they add up to the split on the court.
+          Each number is that input's push in log-odds; together with the model's baseline they give the
+          probability on the court.
         </p>
       </>
     )}
