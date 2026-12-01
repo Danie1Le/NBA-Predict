@@ -1,5 +1,5 @@
 import React from 'react';
-import { SOURCE_URL } from './TopBar';
+import { PICKS_HISTORY_URL, SOURCE_URL } from './TopBar';
 // The 2024-25 Backtest, copied by hand from evaluate.py's output and bundled with
 // the page (no runtime data or network calls). readme.test.js holds the README's
 // table to the same file (#31).
@@ -97,7 +97,7 @@ const HowItsTested = () => (
       <p>To check a Pick yourself:</p>
       <ol className="list-decimal space-y-1 pl-5">
         <li>
-          Find the commit that added it in the <TextLink href={`${SOURCE_URL}/commits/master`}>git history</TextLink>{' '}
+          Find the commit that added it in the <TextLink href={PICKS_HISTORY_URL}>git history</TextLink>{' '}
           and compare its time with the game's Tip-off.
         </li>
         <li>

@@ -4,12 +4,11 @@ import { finalScore, percent, pickedChance, useChosenPick } from '../picks';
 import { Placeholder } from './PageSection';
 import ResultMark from './ResultMark';
 import RunningAccuracy from './RunningAccuracy';
+import { PICKS_HISTORY_URL } from './TopBar';
 import { PickWhyThisPick } from './WhyThisPick';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
 // shape in backend/liveRecord.py). This component only formats them.
-
-const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/master/live/picks.csv';
 
 const brier = (value) => value.toFixed(3);
 

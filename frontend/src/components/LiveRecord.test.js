@@ -16,6 +16,6 @@ test('after one Scored Game the headline says "1 Scored Game"', () => {
   const { container } = render(<LiveRecordHeadline summary={{ ...summary, model_versions: [oneGame] }} />);
 
   expect(container).toHaveTextContent(
-    'Live Record: 100.0% on 1 Scored Game vs 0.0% for the Home Baseline',
+    'Live Record: 100% on 1 Scored Game vs 0% for the Home Baseline',
   );
 });

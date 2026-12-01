@@ -2,6 +2,8 @@ import React from 'react';
 import HalfcourtMark from './HalfcourtMark';
 
 export const SOURCE_URL = 'https://github.com/Danie1Le/NBA-Predict';
+// Every change to the Picks file: the commits that prove each Pick's time.
+export const PICKS_HISTORY_URL = `${SOURCE_URL}/commits/master/live/picks.csv`;
 
 // The page's sections, in order. Each link scrolls to the section's anchor.
 export const SECTIONS = [

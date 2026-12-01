@@ -30,12 +30,12 @@ test("every game in the Slate is listed in Tip-off order with its local Tip-off,
   // home, so the Pick, DEN, had 61.6%.
   expect(boston).toHaveTextContent('NYK at BOS');
   expect(boston).toHaveTextContent('6:30 PM CST');
-  expect(boston).toHaveTextContent('BOS 62.3%');
+  expect(boston).toHaveTextContent('BOS 62%');
   expect(lakers).toHaveTextContent('DEN at LAL');
   expect(lakers).toHaveTextContent('9:30 PM CST');
-  expect(lakers).toHaveTextContent('DEN 61.6%');
+  expect(lakers).toHaveTextContent('DEN 62%');
   expect(miami).toHaveTextContent('CHI at MIA');
-  expect(miami).toHaveTextContent('MIA 55.7%');
+  expect(miami).toHaveTextContent('MIA 56%');
 });
 
 test('a Void Pick shows as postponed and not scored, with no right or wrong mark', () => {
@@ -93,8 +93,8 @@ test("before the next day's run, Tonight keeps the last Slate, its played games 
   expect(tonight()).not.toHaveTextContent(/No games|published today/);
   expect(within(tonight()).getByRole('list', { name: 'Picks for Dec 5, 2026' })).toBeInTheDocument();
   const [miami, boston, lakers] = rows();
-  expect(boston).toHaveTextContent('NYK at BOSBOS 62.3%Result after the next daily run');
-  expect(lakers).toHaveTextContent('DEN at LALDEN 61.6%Result after the next daily run');
+  expect(boston).toHaveTextContent('NYK at BOSBOS 62%Result after the next daily run');
+  expect(lakers).toHaveTextContent('DEN at LALDEN 62%Result after the next daily run');
   expect(miami).toHaveTextContent('Postponed · not scored');
   expect(tonight()).not.toHaveTextContent(/PM|right|wrong/);
 });

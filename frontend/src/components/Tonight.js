@@ -16,10 +16,13 @@ const VOID_LABELS = {
 
 // Tip-off until the game starts, then its final score or why it never counted.
 // No live scores: a result arrives with the next morning's daily run. Only a
-// Pick the Live Record counts (scored) gets a right or wrong mark.
+// Pick the Live Record counts (scored) gets a right or wrong mark. A summary
+// written before Picks carried `scored` leaves it unknown until the next run (#49).
 const Status = ({ pick, now }) => {
+  const pending = 'Result after the next daily run';
   if (pick.void) return `${VOID_LABELS[pick.void_reason] ?? 'Not played'} · not scored`;
-  if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick) : 'Result after the next daily run';
+  if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick) : pending;
+  if (pick.scored == null) return pending;
   if (!pick.scored) return `Final · ${finalScore(pick)} · not counted`;
   return (
     <span className="inline-flex items-center gap-1">

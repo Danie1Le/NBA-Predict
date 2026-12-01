@@ -3,8 +3,16 @@ import { finalScore, percent, pickedChance, pickTeams, tipOff } from './picks';
 const pick = { home_team: 'LAL', away_team: 'DEN', home_win_prob: 0.384 };
 
 test("a Pick's chance is the picked team's, home or away", () => {
-  expect(percent(pickedChance({ ...pick, picked_winner: 'DEN' }))).toBe('61.6%');
-  expect(percent(pickedChance({ ...pick, picked_winner: 'LAL' }))).toBe('38.4%');
+  expect(percent(pickedChance({ ...pick, picked_winner: 'DEN' }))).toBe('62%');
+  expect(percent(pickedChance({ ...pick, picked_winner: 'LAL' }))).toBe('38%');
+});
+
+// One rule for every percentage on the page, the court's: whole numbers (#49).
+test('a percentage is a whole number, rounded half up', () => {
+  expect(percent(0.623)).toBe('62%');
+  expect(percent(0.625)).toBe('63%');
+  expect(percent(1)).toBe('100%');
+  expect(percent(0)).toBe('0%');
 });
 
 test('a final score puts the winner and the higher score first, home or away', () => {
@@ -20,7 +28,7 @@ test("a Pick's teams come with their court colours, the home team in its primary
 });
 
 test('a Pick at exactly 0.5 goes to the home team, at 50%', () => {
-  expect(percent(pickedChance({ ...pick, home_win_prob: 0.5, picked_winner: 'LAL' }))).toBe('50.0%');
+  expect(percent(pickedChance({ ...pick, home_win_prob: 0.5, picked_winner: 'LAL' }))).toBe('50%');
 });
 
 test('a Void or unscored Pick has no final score', () => {

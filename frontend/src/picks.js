@@ -11,8 +11,11 @@ export const pickTeams = (pick) => {
   return { awayTeam, homeTeam, colors: matchupColors(awayTeam, homeTeam) };
 };
 
-/** A probability as a percentage with one decimal: 0.623 -> '62.3%'. */
-export const percent = (value) => `${(value * 100).toFixed(1)}%`;
+/**
+ * A probability or accuracy as a whole percentage, as the court shows it:
+ * 0.623 -> '62%'. Every live figure on the page uses it (#49).
+ */
+export const percent = (value) => `${Math.round(value * 100)}%`;
 
 /** The chance the model gave the team it picked. */
 export const pickedChance = (pick) =>

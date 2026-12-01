@@ -19,6 +19,17 @@ test('a final Pick the Live Record does not count shows its score, says so, and 
   expect(boston.querySelector('svg')).not.toBeNull();
 });
 
+// Data published before `scored` existed (#49): unknown, not "not counted".
+test('a final Pick with no scored flag waits for the next daily run, with no mark', () => {
+  const { scored, ...unknown } = finals.find((p) => p.home_team === 'MIA');
+  render(<Tonight summary={slate([unknown])} />);
+
+  const [miami] = within(screen.getByRole('list', { name: 'Picks for Dec 4, 2026' })).getAllByRole('listitem');
+  expect(miami).toHaveTextContent(/Result after the next daily run$/);
+  expect(miami).not.toHaveTextContent(/not counted|right|wrong/);
+  expect(miami.querySelector('svg')).toBeNull();
+});
+
 test('the first game that is not Void is chosen by default, and the first Pick if every one is Void', () => {
   const { unmount } = render(<Tonight summary={slate([postponed, open])} />);
   expect(screen.getByRole('button', { name: /^NYK at BOS/ })).toHaveAttribute('aria-pressed', 'true');

@@ -26,10 +26,10 @@ test('finished games show their final score, winner first, and whether the Pick 
 
   const list = within(tonight()).getByRole('list', { name: 'Picks for Dec 4, 2026' });
   const [miami, boston, lakers] = within(list).getAllByRole('listitem');
-  expect(miami).toHaveTextContent('CHI at MIAMIA 57.1%Final · MIA 104–99 right');
-  expect(boston).toHaveTextContent('NYK at BOSBOS 62.3%Final · BOS 121–109 right');
+  expect(miami).toHaveTextContent('CHI at MIAMIA 57%Final · MIA 104–99 right');
+  expect(boston).toHaveTextContent('NYK at BOSBOS 62%Final · BOS 121–109 right');
   // DEN was picked and LAL won.
-  expect(lakers).toHaveTextContent('DEN at LALDEN 61.6%Final · LAL 118–112 wrong');
+  expect(lakers).toHaveTextContent('DEN at LALDEN 62%Final · LAL 118–112 wrong');
 });
 
 test('after the daily run published nothing, Tonight shows the latest Slate and says no Picks were published today', () => {

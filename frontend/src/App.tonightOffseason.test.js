@@ -40,7 +40,7 @@ test('in the offseason, Tonight shows the final Slate and says the Live Record i
   // The pipeline is pinned to one season (#45), so nothing promises a restart.
   expect(tonight()).not.toHaveTextContent(/publish|next season|again/);
   const [game] = within(within(tonight()).getByRole('list', { name: 'Picks for Jun 18, 2027' })).getAllByRole('listitem');
-  expect(game).toHaveTextContent('NYK at BOSBOS 62.3%Final · BOS 119–112 right');
+  expect(game).toHaveTextContent('NYK at BOSBOS 62%Final · BOS 119–112 right');
 });
 
 test('a playoff Slate becomes the season\'s last after two weeks with no other', () => {
