@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { findByAbbreviation, matchupColors } from './teams';
 
-// How a Pick from the Live Record summary (shape in backend/liveRecord.py) is
-// written on the page, shared by Tonight and the Record.
+// Helpers for showing a Pick from the Live Record summary (shape in
+// backend/liveRecord.py), shared by Tonight and the Record.
 
 /** A Pick's away and home teams, with the colours its court and bar use. */
 export const pickTeams = (pick) => {
@@ -25,12 +25,14 @@ export const finalScore = ({ result }) =>
     : `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
 
 /**
- * The Pick a list has chosen, the first until another is chosen, and the
- * function that chooses one by its game: Tonight and the Record each keep one.
+ * The Pick a list has chosen, the first non-void one until another is chosen
+ * (the first of all if every Pick is void), and the function that chooses one
+ * by its game: Tonight and the Record each keep one.
  */
 export const useChosenPick = (picks) => {
   const [chosenId, setChosenId] = useState(null);
-  return [picks.find((pick) => pick.game_id === chosenId) ?? picks[0], (pick) => setChosenId(pick.game_id)];
+  const fallback = picks.find((pick) => !pick.void) ?? picks[0];
+  return [picks.find((pick) => pick.game_id === chosenId) ?? fallback, (pick) => setChosenId(pick.game_id)];
 };
 
 /**

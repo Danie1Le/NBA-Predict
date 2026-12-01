@@ -51,12 +51,12 @@ const whyThisPick = () => within(tonight()).getByRole('region', { name: 'Why thi
 test("choosing a row shows that game's court and its Why this pick, from the Pick's stored Contributions", async () => {
   render(<App />);
 
-  // The first game is shown until another is chosen.
-  expect(within(tonight()).getByRole('button', { name: /^CHI at MIA/ })).toHaveAttribute('aria-pressed', 'true');
+  // The first game that isn't Void is shown until another is chosen.
+  expect(within(tonight()).getByRole('button', { name: /^NYK at BOS/ })).toHaveAttribute('aria-pressed', 'true');
 
   await user().click(within(tonight()).getByRole('button', { name: /^DEN at LAL/ }));
   expect(within(tonight()).getByRole('button', { name: /^DEN at LAL/ })).toHaveAttribute('aria-pressed', 'true');
-  expect(within(tonight()).getByRole('button', { name: /^CHI at MIA/ })).toHaveAttribute('aria-pressed', 'false');
+  expect(within(tonight()).getByRole('button', { name: /^NYK at BOS/ })).toHaveAttribute('aria-pressed', 'false');
   // LAL at 38.4% at home: the court reads 62% for DEN and 38% for LAL.
   expect(within(tonight()).getByText('62%')).toBeInTheDocument();
   expect(within(tonight()).getByText('38%')).toBeInTheDocument();
