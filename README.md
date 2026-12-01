@@ -1,6 +1,13 @@
 # 🏀 NBA Game Outcome Predictor
 
+[![CI](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml?query=branch%3Amaster)
+
+**Live demo:** https://nba-predict.vercel.app
+
 A machine learning project that predicts the outcome of NBA games based on team-level performance statistics during the 2024–2025 season.
+
+**Headline number:** 66.6% accuracy in a **2024-25 Backtest** (walk-forward), against 54.1% for the Home
+Baseline. See [Model Performance](#-model-performance) for what that means and how to reproduce it.
 
 ---
 
@@ -16,9 +23,10 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
 
 - **End-to-end ML pipeline**: Data cleaning, feature engineering, model training and evaluation.
 - **Time-aware validation**: Every feature uses only games played before the one being predicted, and every
-  train/test split is ordered by date. Enforced by tests, not by convention.
-- **Honest reporting**: Accuracy is quoted against the always-pick-home baseline, with calibration and a
-  stated ceiling.
+  train/test split is ordered by date. Enforced by tests that CI runs on every pull request and every push
+  to `master`, not by convention.
+- **Honest reporting**: Accuracy is quoted against the Home Baseline (always pick the home team), with
+  calibration and a stated ceiling.
 - **Interactive demo**: React front end over a FastAPI backend to predict outcomes between two teams.
 
 ---
@@ -66,7 +74,10 @@ NBA-Predict/
 ├── frontend/                 # React app
 │ └── src/components/
 │
-├── README
+├── .github/workflows/ci.yml  # leakage tests + frontend build on every PR and push to master
+├── docs/adr/                 # architecture decision records
+├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
+├── README.md
 ├── docker-compose.yml
 └── .gitignore
 ```
@@ -77,7 +88,7 @@ NBA-Predict/
 
 1. **Install dependencies:**
    ```bash
-   pip install -r requirements.txt
+   pip install -r backend/requirements.txt
    ```
 
 2. **Run the backend:**
@@ -92,22 +103,30 @@ NBA-Predict/
    npm install
    npm start
    ```
+
+4. **Run the tests** (the same ones CI runs):
+   ```bash
+   cd backend
+   python test_leakage.py
    ```
 
 ---
 
 ## 📈 Model Performance
 
-Measured by walk-forward validation: the season is replayed in six blocks, and
-every prediction comes from a model trained only on games played earlier. A
-single random train/test split would let the model learn from games that happen
-after the ones it is scored on, so the numbers it produces are not meaningful.
+These numbers are a **2024-25 Backtest**: the 2024-25 season replayed in date
+order by walk-forward validation. The season is split into six blocks, and every
+Prediction comes from a model trained only on games played earlier. It is not
+a live result: every game had already been played when the Backtest ran, so it
+shows how the method would have done had it been run through that season. A single random train/test split would let the model learn from
+games that happen after the ones it is scored on, so the numbers it produces
+are not meaningful.
 
 Reproduce with `cd backend && python evaluate.py`:
 
-| | accuracy | AUC | log loss |
+| 2024-25 Backtest | accuracy | AUC | log loss |
 |---|---|---|---|
-| Always pick the home team | 54.1% | – | – |
+| Home Baseline (always pick the home team) | 54.1% | – | – |
 | Elo rating alone | 66.1% | 0.717 | 0.615 |
 | **Shipped model** (logistic regression, 12 features) | **66.6%** | **0.721** | **0.613** |
 
