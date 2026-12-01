@@ -82,4 +82,12 @@ jobs:
       - run: npm test
       # GitHub sets CI=true, so react-scripts treats lint warnings as errors.
       # The build bundles the published files in live/ (see scripts/bundleLiveFiles.js).
+      # Built for GitHub Pages' /NBA-Predict/ subpath, as pages.yml builds it.
       - run: npm run build
+        env:
+          PUBLIC_URL: /NBA-Predict
+      # Every asset the page loads must come from under the subpath, or it 404s on Pages.
+      - name: Check asset paths are under /NBA-Predict/
+        run: |
+          grep -q 'src="/NBA-Predict/static/js/' build/index.html
+          ! grep -oE '(src|href)="/[^"]*"' build/index.html | grep -v '="/NBA-Predict/'
