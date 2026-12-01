@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { formatDate } from '../formatDate';
 import { findByAbbreviation, matchupColors } from '../teams';
 import { Placeholder } from './PageSection';
@@ -28,9 +28,11 @@ const NOT_YET = 'Appears once the first picked game is final';
 const VersionRecord = ({ record, homeBaselineProbability }) => {
   const scored = record.scored_games > 0;
   const { accuracy_ci95: ci, home_baseline: baseline } = record;
+  const metaId = useId();
+  // Named by its meta line so several Model Versions' cards can be told apart.
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
-      <p className="text-small text-muted">
+    <div role="group" aria-labelledby={metaId} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+      <p id={metaId} className="text-small text-muted">
         Model Version <code title={record.model_version}>{record.model_version.slice(0, 12)}</code>, as of{' '}
         {formatDate(record.as_of)}
       </p>
@@ -49,7 +51,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
         <Figure label="Brier score" valueClass="text-title" value={scored ? brier(record.brier) : null}>
           Lower is better.{' '}
           {scored
-            ? `Home Baseline ${brier(baseline.brier)}, giving home ${percent(homeBaselineProbability)} every game`
+            ? `Home Baseline ${brier(baseline.brier)}, a fixed ${percent(homeBaselineProbability)} for home every game, the 2024–25 home-win rate set before Picks began`
             : NOT_YET}
         </Figure>
         <Figure label="Scored Games" valueClass="text-title" value={record.scored_games}>
