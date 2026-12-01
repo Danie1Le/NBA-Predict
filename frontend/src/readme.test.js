@@ -1,8 +1,8 @@
-const fs = require('fs');
-const path = require('path');
-const BACKTEST = require('./backtest.json');
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import BACKTEST from './backtest.json';
 
-const readme = fs.readFileSync(path.join(__dirname, '..', '..', 'README.md'), 'utf8');
+const readme = readFileSync(join(__dirname, '..', '..', 'README.md'), 'utf8');
 
 // The README's Backtest table, one array of cells per row, bold dropped.
 const readmeBacktestRows = () => {

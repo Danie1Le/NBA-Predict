@@ -1,7 +1,8 @@
 import React from 'react';
 import { SOURCE_URL } from './TopBar';
-// The 2024-25 Backtest from evaluate.py, bundled with the page (no runtime data
-// or network calls). readme.test.js holds the README's table to the same file.
+// The 2024-25 Backtest, copied by hand from evaluate.py's output and bundled with
+// the page (no runtime data or network calls). readme.test.js holds the README's
+// table to the same file (#31).
 import BACKTEST from '../backtest.json';
 
 // A value the row doesn't have is a grey dash, never a zero.

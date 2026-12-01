@@ -1,7 +1,7 @@
 [
   {
     "model": "Shipped model",
-    "detail": "Logistic regression, 12 features. It makes the Picks.",
+    "detail": "Logistic regression, 12 features.",
     "accuracy": "66.6%",
     "auc": "0.721",
     "logLoss": "0.613",
@@ -28,5 +28,11 @@
     "auc": "0.717",
     "logLoss": "0.615"
   },
-  { "model": "Home Baseline", "detail": "Always pick the home team.", "accuracy": "54.1%", "auc": null, "logLoss": null }
+  {
+    "model": "Home Baseline",
+    "detail": "Always pick the home team.",
+    "accuracy": "54.1%",
+    "auc": null,
+    "logLoss": null
+  }
 ]
