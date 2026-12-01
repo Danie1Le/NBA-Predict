@@ -1,0 +1,328 @@
+{
+ "header": {
+  "id": "401910060",
+  "season": {
+   "year": 2027,
+   "current": true,
+   "type": 2
+  },
+  "competitions": [
+   {
+    "id": "401910060",
+    "date": "2026-11-30T02:00Z",
+    "neutralSite": false,
+    "boxscoreAvailable": true,
+    "boxscoreSource": "full",
+    "status": {
+     "type": {
+      "id": "3",
+      "name": "STATUS_FINAL",
+      "state": "post",
+      "completed": true,
+      "description": "Final",
+      "detail": "Final",
+      "shortDetail": "Final"
+     }
+    },
+    "competitors": [
+     {
+      "id": "23",
+      "homeAway": "home",
+      "score": "98",
+      "winner": false,
+      "team": {
+       "id": "23",
+       "abbreviation": "SAC",
+       "displayName": "Sacramento Kings"
+      }
+     },
+     {
+      "id": "16",
+      "homeAway": "away",
+      "score": "116",
+      "winner": true,
+      "team": {
+       "id": "16",
+       "abbreviation": "MIN",
+       "displayName": "Minnesota Timberwolves"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "boxscore": {
+  "teams": [
+   {
+    "team": {
+     "id": "16",
+     "abbreviation": "MIN",
+     "displayName": "Minnesota Timberwolves"
+    },
+    "homeAway": "away",
+    "statistics": [
+     {
+      "name": "fieldGoalsMade-fieldGoalsAttempted",
+      "displayValue": "46-90",
+      "label": "FG"
+     },
+     {
+      "name": "fieldGoalPct",
+      "displayValue": "51",
+      "label": "Field Goal %"
+     },
+     {
+      "name": "threePointFieldGoalsMade-threePointFieldGoalsAttempted",
+      "displayValue": "11-33",
+      "label": "3PT"
+     },
+     {
+      "name": "threePointFieldGoalPct",
+      "displayValue": "33",
+      "label": "Three Point %"
+     },
+     {
+      "name": "freeThrowsMade-freeThrowsAttempted",
+      "displayValue": "13-21",
+      "label": "FT"
+     },
+     {
+      "name": "freeThrowPct",
+      "displayValue": "62",
+      "label": "Free Throw %"
+     },
+     {
+      "name": "totalRebounds",
+      "displayValue": "49",
+      "label": "Rebounds"
+     },
+     {
+      "name": "offensiveRebounds",
+      "displayValue": "9",
+      "label": "Offensive Rebounds"
+     },
+     {
+      "name": "defensiveRebounds",
+      "displayValue": "40",
+      "label": "Defensive Rebounds"
+     },
+     {
+      "name": "assists",
+      "displayValue": "28",
+      "label": "Assists"
+     },
+     {
+      "name": "steals",
+      "displayValue": "8",
+      "label": "Steals"
+     },
+     {
+      "name": "blocks",
+      "displayValue": "7",
+      "label": "Blocks"
+     },
+     {
+      "name": "turnovers",
+      "displayValue": "12",
+      "label": "Turnovers"
+     },
+     {
+      "name": "teamTurnovers",
+      "displayValue": "3",
+      "label": "Team Turnovers"
+     },
+     {
+      "name": "totalTurnovers",
+      "displayValue": "15",
+      "label": "Total Turnovers"
+     },
+     {
+      "name": "technicalFouls",
+      "displayValue": "0",
+      "label": "Technical Fouls"
+     },
+     {
+      "name": "totalTechnicalFouls",
+      "displayValue": "0",
+      "label": "Total Technical Fouls"
+     },
+     {
+      "name": "flagrantFouls",
+      "displayValue": "0",
+      "label": "Flagrant Fouls"
+     },
+     {
+      "name": "turnoverPoints",
+      "displayValue": "19",
+      "label": "Points Conceded Off Turnovers"
+     },
+     {
+      "name": "fastBreakPoints",
+      "displayValue": "21",
+      "label": "Fast Break Points"
+     },
+     {
+      "name": "pointsInPaint",
+      "displayValue": "62",
+      "label": "Points in Paint"
+     },
+     {
+      "name": "fouls",
+      "displayValue": "22",
+      "label": "Fouls"
+     },
+     {
+      "name": "largestLead",
+      "displayValue": "24",
+      "label": "Largest Lead"
+     },
+     {
+      "name": "leadChanges",
+      "displayValue": "5",
+      "label": "Lead Changes"
+     },
+     {
+      "name": "leadPercentage",
+      "displayValue": "77",
+      "label": "Percent Led"
+     }
+    ]
+   },
+   {
+    "team": {
+     "id": "23",
+     "abbreviation": "SAC",
+     "displayName": "Sacramento Kings"
+    },
+    "homeAway": "home",
+    "statistics": [
+     {
+      "name": "fieldGoalsMade-fieldGoalsAttempted",
+      "displayValue": "32-94",
+      "label": "FG"
+     },
+     {
+      "name": "fieldGoalPct",
+      "displayValue": "34",
+      "label": "Field Goal %"
+     },
+     {
+      "name": "threePointFieldGoalsMade-threePointFieldGoalsAttempted",
+      "displayValue": "9-27",
+      "label": "3PT"
+     },
+     {
+      "name": "threePointFieldGoalPct",
+      "displayValue": "33",
+      "label": "Three Point %"
+     },
+     {
+      "name": "freeThrowsMade-freeThrowsAttempted",
+      "displayValue": "25-29",
+      "label": "FT"
+     },
+     {
+      "name": "freeThrowPct",
+      "displayValue": "86",
+      "label": "Free Throw %"
+     },
+     {
+      "name": "totalRebounds",
+      "displayValue": "49",
+      "label": "Rebounds"
+     },
+     {
+      "name": "offensiveRebounds",
+      "displayValue": "21",
+      "label": "Offensive Rebounds"
+     },
+     {
+      "name": "defensiveRebounds",
+      "displayValue": "28",
+      "label": "Defensive Rebounds"
+     },
+     {
+      "name": "assists",
+      "displayValue": "14",
+      "label": "Assists"
+     },
+     {
+      "name": "steals",
+      "displayValue": "9",
+      "label": "Steals"
+     },
+     {
+      "name": "blocks",
+      "displayValue": "2",
+      "label": "Blocks"
+     },
+     {
+      "name": "turnovers",
+      "displayValue": "16",
+      "label": "Turnovers"
+     },
+     {
+      "name": "teamTurnovers",
+      "displayValue": "1",
+      "label": "Team Turnovers"
+     },
+     {
+      "name": "totalTurnovers",
+      "displayValue": "17",
+      "label": "Total Turnovers"
+     },
+     {
+      "name": "technicalFouls",
+      "displayValue": "0",
+      "label": "Technical Fouls"
+     },
+     {
+      "name": "totalTechnicalFouls",
+      "displayValue": "0",
+      "label": "Total Technical Fouls"
+     },
+     {
+      "name": "flagrantFouls",
+      "displayValue": "0",
+      "label": "Flagrant Fouls"
+     },
+     {
+      "name": "turnoverPoints",
+      "displayValue": "13",
+      "label": "Points Conceded Off Turnovers"
+     },
+     {
+      "name": "fastBreakPoints",
+      "displayValue": "8",
+      "label": "Fast Break Points"
+     },
+     {
+      "name": "pointsInPaint",
+      "displayValue": "38",
+      "label": "Points in Paint"
+     },
+     {
+      "name": "fouls",
+      "displayValue": "22",
+      "label": "Fouls"
+     },
+     {
+      "name": "largestLead",
+      "displayValue": "6",
+      "label": "Largest Lead"
+     },
+     {
+      "name": "leadChanges",
+      "displayValue": "5",
+      "label": "Lead Changes"
+     },
+     {
+      "name": "leadPercentage",
+      "displayValue": "15",
+      "label": "Percent Led"
+     }
+    ]
+   }
+  ]
+ }
+}

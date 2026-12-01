@@ -14,6 +14,8 @@ numpy>=2.0.0
 scikit-learn==1.7.1
 xgboost>=1.7.0
 joblib>=1.2.0
+# US-Eastern dates for ESPN Slates; Windows has no system time-zone database.
+tzdata
 
 # Deep learning frameworks (for advanced models) - COMMENTED OUT FOR DEPLOYMENT
 # torch>=1.12.0

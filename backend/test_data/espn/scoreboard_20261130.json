@@ -1,0 +1,522 @@
+{
+ "events": [
+  {
+   "id": "401910061",
+   "date": "2026-12-01T00:00Z",
+   "name": "Washington Wizards at Charlotte Hornets",
+   "shortName": "WSH @ CHA",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 496.0,
+    "displayClock": "8:16",
+    "period": 2,
+    "type": {
+     "id": "2",
+     "name": "STATUS_IN_PROGRESS",
+     "state": "in",
+     "completed": false,
+     "description": "In Progress",
+     "detail": "8:16 - 2nd Quarter",
+     "shortDetail": "8:16 - 2nd"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910061",
+     "date": "2026-12-01T00:00Z",
+     "startDate": "2026-12-01T00:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 496.0,
+      "displayClock": "8:16",
+      "period": 2,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "8:16 - 2nd Quarter",
+       "shortDetail": "8:16 - 2nd"
+      }
+     },
+     "competitors": [
+      {
+       "id": "30",
+       "homeAway": "home",
+       "score": "46",
+       "team": {
+        "id": "30",
+        "abbreviation": "CHA",
+        "displayName": "Charlotte Hornets"
+       }
+      },
+      {
+       "id": "27",
+       "homeAway": "away",
+       "score": "33",
+       "team": {
+        "id": "27",
+        "abbreviation": "WSH",
+        "displayName": "Washington Wizards"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910062",
+   "date": "2026-12-01T00:00Z",
+   "name": "Denver Nuggets at Detroit Pistons",
+   "shortName": "DEN @ DET",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 501.0,
+    "displayClock": "8:21",
+    "period": 2,
+    "type": {
+     "id": "2",
+     "name": "STATUS_IN_PROGRESS",
+     "state": "in",
+     "completed": false,
+     "description": "In Progress",
+     "detail": "8:21 - 2nd Quarter",
+     "shortDetail": "8:21 - 2nd"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910062",
+     "date": "2026-12-01T00:00Z",
+     "startDate": "2026-12-01T00:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 501.0,
+      "displayClock": "8:21",
+      "period": 2,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "8:21 - 2nd Quarter",
+       "shortDetail": "8:21 - 2nd"
+      }
+     },
+     "competitors": [
+      {
+       "id": "8",
+       "homeAway": "home",
+       "score": "36",
+       "team": {
+        "id": "8",
+        "abbreviation": "DET",
+        "displayName": "Detroit Pistons"
+       }
+      },
+      {
+       "id": "7",
+       "homeAway": "away",
+       "score": "31",
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Nuggets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910063",
+   "date": "2026-12-01T00:30Z",
+   "name": "Oklahoma City Thunder at Brooklyn Nets",
+   "shortName": "OKC @ BKN",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 431.0,
+    "displayClock": "7:11",
+    "period": 1,
+    "type": {
+     "id": "2",
+     "name": "STATUS_IN_PROGRESS",
+     "state": "in",
+     "completed": false,
+     "description": "In Progress",
+     "detail": "7:11 - 1st Quarter",
+     "shortDetail": "7:11 - 1st"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910063",
+     "date": "2026-12-01T00:30Z",
+     "startDate": "2026-12-01T00:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 431.0,
+      "displayClock": "7:11",
+      "period": 1,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "7:11 - 1st Quarter",
+       "shortDetail": "7:11 - 1st"
+      }
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "score": "8",
+       "team": {
+        "id": "17",
+        "abbreviation": "BKN",
+        "displayName": "Brooklyn Nets"
+       }
+      },
+      {
+       "id": "25",
+       "homeAway": "away",
+       "score": "13",
+       "team": {
+        "id": "25",
+        "abbreviation": "OKC",
+        "displayName": "Oklahoma City Thunder"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910064",
+   "date": "2026-12-01T00:30Z",
+   "name": "Los Angeles Lakers at Houston Rockets",
+   "shortName": "LAL @ HOU",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 326.0,
+    "displayClock": "5:26",
+    "period": 1,
+    "type": {
+     "id": "2",
+     "name": "STATUS_IN_PROGRESS",
+     "state": "in",
+     "completed": false,
+     "description": "In Progress",
+     "detail": "5:26 - 1st Quarter",
+     "shortDetail": "5:26 - 1st"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910064",
+     "date": "2026-12-01T00:30Z",
+     "startDate": "2026-12-01T00:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 326.0,
+      "displayClock": "5:26",
+      "period": 1,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "5:26 - 1st Quarter",
+       "shortDetail": "5:26 - 1st"
+      }
+     },
+     "competitors": [
+      {
+       "id": "10",
+       "homeAway": "home",
+       "score": "12",
+       "team": {
+        "id": "10",
+        "abbreviation": "HOU",
+        "displayName": "Houston Rockets"
+       }
+      },
+      {
+       "id": "13",
+       "homeAway": "away",
+       "score": "14",
+       "team": {
+        "id": "13",
+        "abbreviation": "LAL",
+        "displayName": "Los Angeles Lakers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910065",
+   "date": "2026-12-01T01:00Z",
+   "name": "Boston Celtics at Dallas Mavericks",
+   "shortName": "BOS @ DAL",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Mon, November 30th at 8:00 PM EST",
+     "shortDetail": "11/30 - 8:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910065",
+     "date": "2026-12-01T01:00Z",
+     "startDate": "2026-12-01T01:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Mon, November 30th at 8:00 PM EST",
+       "shortDetail": "11/30 - 8:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "6",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "6",
+        "abbreviation": "DAL",
+        "displayName": "Dallas Mavericks"
+       }
+      },
+      {
+       "id": "2",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910066",
+   "date": "2026-12-01T01:00Z",
+   "name": "San Antonio Spurs at Milwaukee Bucks",
+   "shortName": "SA @ MIL",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Mon, November 30th at 8:00 PM EST",
+     "shortDetail": "11/30 - 8:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910066",
+     "date": "2026-12-01T01:00Z",
+     "startDate": "2026-12-01T01:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Mon, November 30th at 8:00 PM EST",
+       "shortDetail": "11/30 - 8:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "15",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "15",
+        "abbreviation": "MIL",
+        "displayName": "Milwaukee Bucks"
+       }
+      },
+      {
+       "id": "24",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "displayName": "San Antonio Spurs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910067",
+   "date": "2026-12-01T03:00Z",
+   "name": "New Orleans Pelicans at Sacramento Kings",
+   "shortName": "NO @ SAC",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Mon, November 30th at 10:00 PM EST",
+     "shortDetail": "11/30 - 10:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910067",
+     "date": "2026-12-01T03:00Z",
+     "startDate": "2026-12-01T03:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Mon, November 30th at 10:00 PM EST",
+       "shortDetail": "11/30 - 10:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "23",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "23",
+        "abbreviation": "SAC",
+        "displayName": "Sacramento Kings"
+       }
+      },
+      {
+       "id": "3",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "3",
+        "abbreviation": "NO",
+        "displayName": "New Orleans Pelicans"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,596 @@
+{
+ "events": [
+  {
+   "id": "401910068",
+   "date": "2026-12-02T00:00Z",
+   "name": "Indiana Pacers at Cleveland Cavaliers",
+   "shortName": "IND @ CLE",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 7:00 PM EST",
+     "shortDetail": "12/1 - 7:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910068",
+     "date": "2026-12-02T00:00Z",
+     "startDate": "2026-12-02T00:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 7:00 PM EST",
+       "shortDetail": "12/1 - 7:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "displayName": "Cleveland Cavaliers"
+       }
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "displayName": "Indiana Pacers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910069",
+   "date": "2026-12-02T00:00Z",
+   "name": "Memphis Grizzlies at Philadelphia 76ers",
+   "shortName": "MEM @ PHI",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 7:00 PM EST",
+     "shortDetail": "12/1 - 7:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910069",
+     "date": "2026-12-02T00:00Z",
+     "startDate": "2026-12-02T00:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 7:00 PM EST",
+       "shortDetail": "12/1 - 7:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "20",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia 76ers"
+       }
+      },
+      {
+       "id": "29",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "29",
+        "abbreviation": "MEM",
+        "displayName": "Memphis Grizzlies"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910070",
+   "date": "2026-12-02T00:30Z",
+   "name": "Atlanta Hawks at Miami Heat",
+   "shortName": "ATL @ MIA",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 7:30 PM EST",
+     "shortDetail": "12/1 - 7:30 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910070",
+     "date": "2026-12-02T00:30Z",
+     "startDate": "2026-12-02T00:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 7:30 PM EST",
+       "shortDetail": "12/1 - 7:30 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "14",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "14",
+        "abbreviation": "MIA",
+        "displayName": "Miami Heat"
+       }
+      },
+      {
+       "id": "1",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "1",
+        "abbreviation": "ATL",
+        "displayName": "Atlanta Hawks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910071",
+   "date": "2026-12-02T01:00Z",
+   "name": "New York Knicks at Chicago Bulls",
+   "shortName": "NY @ CHI",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 8:00 PM EST",
+     "shortDetail": "12/1 - 8:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910071",
+     "date": "2026-12-02T01:00Z",
+     "startDate": "2026-12-02T01:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 8:00 PM EST",
+       "shortDetail": "12/1 - 8:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "4",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "4",
+        "abbreviation": "CHI",
+        "displayName": "Chicago Bulls"
+       }
+      },
+      {
+       "id": "18",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "displayName": "New York Knicks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910072",
+   "date": "2026-12-02T01:30Z",
+   "name": "Toronto Raptors at Houston Rockets",
+   "shortName": "TOR @ HOU",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 8:30 PM EST",
+     "shortDetail": "12/1 - 8:30 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910072",
+     "date": "2026-12-02T01:30Z",
+     "startDate": "2026-12-02T01:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 8:30 PM EST",
+       "shortDetail": "12/1 - 8:30 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "10",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "10",
+        "abbreviation": "HOU",
+        "displayName": "Houston Rockets"
+       }
+      },
+      {
+       "id": "28",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "28",
+        "abbreviation": "TOR",
+        "displayName": "Toronto Raptors"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910073",
+   "date": "2026-12-02T02:00Z",
+   "name": "LA Clippers at Phoenix Suns",
+   "shortName": "LAC @ PHX",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 9:00 PM EST",
+     "shortDetail": "12/1 - 9:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910073",
+     "date": "2026-12-02T02:00Z",
+     "startDate": "2026-12-02T02:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 9:00 PM EST",
+       "shortDetail": "12/1 - 9:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "21",
+        "abbreviation": "PHX",
+        "displayName": "Phoenix Suns"
+       }
+      },
+      {
+       "id": "12",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "12",
+        "abbreviation": "LAC",
+        "displayName": "LA Clippers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910075",
+   "date": "2026-12-02T03:00Z",
+   "name": "Utah Jazz at Golden State Warriors",
+   "shortName": "UTAH @ GS",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 10:00 PM EST",
+     "shortDetail": "12/1 - 10:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910075",
+     "date": "2026-12-02T03:00Z",
+     "startDate": "2026-12-02T03:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 10:00 PM EST",
+       "shortDetail": "12/1 - 10:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "9",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "9",
+        "abbreviation": "GS",
+        "displayName": "Golden State Warriors"
+       }
+      },
+      {
+       "id": "26",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "26",
+        "abbreviation": "UTAH",
+        "displayName": "Utah Jazz"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910074",
+   "date": "2026-12-02T04:00Z",
+   "name": "Minnesota Timberwolves at Portland Trail Blazers",
+   "shortName": "MIN @ POR",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 0,
+    "type": {
+     "id": "1",
+     "name": "STATUS_SCHEDULED",
+     "state": "pre",
+     "completed": false,
+     "description": "Scheduled",
+     "detail": "Tue, December 1st at 11:00 PM EST",
+     "shortDetail": "12/1 - 11:00 PM EST"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910074",
+     "date": "2026-12-02T04:00Z",
+     "startDate": "2026-12-02T04:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 1st at 11:00 PM EST",
+       "shortDetail": "12/1 - 11:00 PM EST"
+      }
+     },
+     "competitors": [
+      {
+       "id": "22",
+       "homeAway": "home",
+       "score": "0",
+       "team": {
+        "id": "22",
+        "abbreviation": "POR",
+        "displayName": "Portland Trail Blazers"
+       }
+      },
+      {
+       "id": "16",
+       "homeAway": "away",
+       "score": "0",
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "displayName": "Minnesota Timberwolves"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
