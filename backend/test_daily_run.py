@@ -28,7 +28,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dailyRun import PICKS_FILE, TEAM_GAMES_FILE, daily_run
+from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE,
+                      TEAM_GAMES_FILE, daily_run)
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
 
@@ -404,6 +405,330 @@ def test_a_missing_box_score_still_gets_a_pick_that_records_its_form():
     # LAL still played last night, so it is still on a back-to-back.
     hou_rest = min(7, (date(2026, 11, 30) - _last_game_before('1610612745', fixture_rows())).days)
     assert float(lal['D_B2B']) == (hou_rest == 1) - 1
+
+
+# ---------------------------------------------------------------- scoring and the Live Record
+
+def slate_before_tip_off(day):
+    """A recorded Slate as it looked that morning: every game scheduled, scores 0."""
+    board = recorded(f'scoreboard_{day}.json')
+    scheduled = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
+        'id': '1', 'name': 'STATUS_SCHEDULED', 'state': 'pre', 'completed': False,
+        'description': 'Scheduled', 'detail': 'Scheduled', 'shortDetail': 'Scheduled'}}
+    for event in board['events']:
+        event['status'] = copy.deepcopy(scheduled)
+        competition = event['competitions'][0]
+        competition['status'] = copy.deepcopy(scheduled)
+        for competitor in competition['competitors']:
+            competitor['score'] = '0'
+            competitor.pop('winner', None)
+    return board
+
+
+def read_live_record(live):
+    with open(Path(live) / LIVE_RECORD_FILE, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def test_last_nights_picks_are_scored_before_todays_are_picked():
+    """
+    The morning of 2026-11-29 picks that night's ten games; the next morning
+    scores them from the recorded finals and picks 2026-11-30's seven.
+    Scores read by hand from scoreboard_20261129.json.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        assert not (live / RESULTS_FILE).exists() or not read_rows(live / RESULTS_FILE)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert sorted(results) == YESTERDAY
+    cle = results['401910054']   # MIA 124 @ CLE 119
+    assert (cle['STATUS'], cle['HOME_POINTS'], cle['AWAY_POINTS'], cle['HOME_WON']) == \
+        ('final', '119', '124', '0')
+    sas = results['401910052']   # BOS 105 @ SA 126
+    assert (sas['STATUS'], sas['HOME_POINTS'], sas['AWAY_POINTS'], sas['HOME_WON']) == \
+        ('final', '126', '105', '1')
+
+    assert record['as_of'] == '2026-11-30'
+    [version] = record['model_versions']
+    assert version['model_version'] == committed_model_sha256()
+    assert version['scored_games'] == 10
+    assert [p['game_id'] for p in record['today']] == TODAY
+    assert all(p['result'] is None for p in record['today'])
+    assert sorted(p['game_id'] for p in record['recent']) == YESTERDAY
+    mia = next(p for p in record['recent'] if p['game_id'] == '401910054')
+    assert mia['result']['home_points'] == 119 and mia['result']['away_points'] == 124
+    assert mia['result']['winner'] == 'MIA'
+    assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
+
+
+def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked():
+    """
+    SA's home game with BOS on 2026-11-29 (401910052) is picked that morning,
+    then postponed. The status is the one ESPN gave CHA @ LAC on 2025-01-11
+    (event 401705104). As ESPN does, the makeup game is a new event, here
+    401910152 on 2026-12-01's Slate, noted "Rescheduled from Nov 29".
+    """
+    postponed = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
+        'id': '6', 'name': 'STATUS_POSTPONED', 'state': 'post', 'completed': False,
+        'description': 'Postponed', 'detail': 'Postponed', 'shortDetail': 'Postponed'}}
+    night = recorded('scoreboard_20261129.json')
+    event = next(e for e in night['events'] if e['id'] == '401910052')
+    event['status'] = copy.deepcopy(postponed)
+    event['competitions'][0]['status'] = copy.deepcopy(postponed)
+    for competitor in event['competitions'][0]['competitors']:
+        competitor['score'] = '0'
+        competitor.pop('winner', None)
+
+    makeup_slate = recorded('scoreboard_20261201.json')
+    makeup = copy.deepcopy(makeup_slate['events'][0])
+    makeup['id'] = makeup['competitions'][0]['id'] = '401910152'
+    makeup['date'] = makeup['competitions'][0]['date'] = '2026-12-02T00:30Z'
+    makeup['competitions'][0]['notes'] = [{'type': 'event', 'headline': 'Rescheduled from Nov 29'}]
+    for competitor in makeup['competitions'][0]['competitors']:
+        espn_id, abbreviation = ('24', 'SA') if competitor['homeAway'] == 'home' else ('2', 'BOS')
+        competitor['team'] = {'id': espn_id, 'abbreviation': abbreviation}
+    makeup_slate['events'].append(makeup)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
+            '20261129': night, '20261130': today_before_tip_off()}))
+        after_postponement = read_live_record(live)
+        run(live, '2026-12-01T15:00:00', FakeFeed(scoreboards={'20261201': makeup_slate}))
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert picks.count('401910052') == 1, 'the Void Pick must stay in the Picks file'
+    assert picks.count('401910152') == 1, 'the rescheduled game has no Pick'
+    void = results['401910052']
+    assert (void['STATUS'], void['HOME_POINTS'], void['AWAY_POINTS'], void['HOME_WON']) == \
+        ('postponed', '', '', '')
+
+    for summary in (after_postponement, record):
+        [version] = summary['model_versions']
+        assert version['scored_games'] == 9
+        assert '401910052' not in [p['game_id'] for p in summary['recent']]
+    assert '401910152' in [p['game_id'] for p in record['today']]
+
+
+def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
+    """
+    MIN @ SAC on 2026-11-29 (401910060) is still being played when the next
+    morning's run looks: the other nine finals move the team games on to
+    2026-11-29, so the run after that would start from 2026-11-30. Its Pick
+    must still be scored once ESPN shows it final (MIN won 116-98).
+    """
+    in_progress = recorded('scoreboard_20261130.json')['events'][0]['status']
+    night = recorded('scoreboard_20261129.json')
+    event = next(e for e in night['events'] if e['id'] == '401910060')
+    event['status'] = copy.deepcopy(in_progress)
+    event['competitions'][0]['status'] = copy.deepcopy(in_progress)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
+            '20261129': night, '20261130': today_before_tip_off()}))
+        unscored = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        run(live, '2026-12-01T15:00:00', FakeFeed())
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert '401910060' not in unscored, 'a game in progress was given a result'
+    sac = results['401910060']
+    assert (sac['STATUS'], sac['HOME_POINTS'], sac['AWAY_POINTS'], sac['HOME_WON']) == \
+        ('final', '98', '116', '0')
+    [version] = record['model_versions']
+    assert version['scored_games'] == 10
+    assert '401910060' in [p['game_id'] for p in record['recent']]
+
+
+# A small hand-made record. Picks with made-up probabilities for 2026-11-29's
+# games (outcomes from scoreboard_20261129.json) and one earlier game whose
+# result is already committed. NEWER is a second Model Version.
+NEWER = 'b' * 64
+#  game id      tip-off (UTC)          published (UTC)        home   away   P(home)  version
+HAND_PICKS = [
+    ('401900001', '2026-11-29T00:30:00Z', '2026-11-28T15:00:00Z', 'BOS', 'NYK', 0.62, None),
+    ('401910054', '2026-11-29T20:30:00Z', '2026-11-29T15:00:00Z', 'CLE', 'MIA', 0.70, None),
+    ('401910051', '2026-11-29T21:00:00Z', '2026-11-29T15:00:00Z', 'MEM', 'LAL', 0.40, None),
+    ('401910052', '2026-11-29T21:00:00Z', '2026-11-29T15:00:00Z', 'SAS', 'BOS', 0.65, None),
+    ('401910056', '2026-11-29T23:00:00Z', '2026-11-29T15:00:00Z', 'NYK', 'ATL', 0.30, None),
+    ('401910057', '2026-11-29T23:00:00Z', '2026-11-29T15:00:00Z', 'TOR', 'DEN', 0.55, None),
+    ('401910058', '2026-11-29T23:00:00Z', '2026-11-29T15:30:00Z', 'POR', 'NOP', 0.60, NEWER),
+    ('401910059', '2026-11-30T01:30:00Z', '2026-11-29T15:30:00Z', 'GSW', 'LAC', 0.45, NEWER),
+]
+
+
+def hand_made_live_folder(tmp):
+    """The starting fixture plus HAND_PICKS and the earlier game's result (BOS 110, NYK 100)."""
+    live = starting_live_folder(tmp)
+    with open(live / PICKS_FILE, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, PICK_COLUMNS, lineterminator='\n')
+        writer.writeheader()
+        for game_id, tip_off, published, home, away, p, version in HAND_PICKS:
+            row = {c: '' for c in PICK_COLUMNS}
+            row.update({f: '0.0' for f in MODEL_FEATURES})
+            row.update(GAME_ID=game_id, SEASON_TYPE='regular-season', TIP_OFF_UTC=tip_off,
+                       PUBLISHED_UTC=published, HOME_TEAM=home, AWAY_TEAM=away,
+                       HOME_WIN_PROB=repr(p), PICKED_WINNER=home if p >= 0.5 else away,
+                       MODEL_VERSION=version or committed_model_sha256())
+            writer.writerow(row)
+    (live / RESULTS_FILE).write_text(
+        'GAME_ID,STATUS,HOME_POINTS,AWAY_POINTS,HOME_WON\n401900001,final,110,100,1\n',
+        encoding='utf-8')
+    return live
+
+
+def close(a, b, tol=1e-9):
+    return a is not None and abs(a - b) < tol
+
+
+def test_live_record_matches_hand_computed_values():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+
+    frozen, newer = record['model_versions']
+    assert frozen['model_version'] == committed_model_sha256()
+    assert newer['model_version'] == NEWER
+    assert record['home_baseline_probability'] == 0.541
+
+    # Frozen version, by hand:
+    #   BOS-NYK .62 BOS, home won  -> right, (1-.62)^2 = .1444
+    #   CLE-MIA .70 CLE, away won  -> wrong, (0-.70)^2 = .49
+    #   MEM-LAL .40 LAL, away won  -> right, .16
+    #   SAS-BOS .65 SAS, home won  -> right, .1225
+    #   NYK-ATL .30 ATL, away won  -> right, .09
+    #   TOR-DEN .55 TOR, home won  -> right, .2025
+    # 5 of 6 right; Brier 1.2094 / 6. Home won 3 of 6.
+    # Home Baseline Brier: 3 x (1-.541)^2 + 3 x .541^2 = 1.510086, / 6.
+    # Wilson 95%, 5 of 6, z = 1.96: centre (5/6 + z^2/12) / (1 + z^2/6) = .70322,
+    # half-width z sqrt(5/216 + z^2/144) / (1 + z^2/6) = .26672.
+    assert frozen['start_date'] == '2026-11-28'
+    assert frozen['as_of'] == '2026-11-30'
+    assert (frozen['scored_games'], frozen['correct']) == (6, 5)
+    assert close(frozen['accuracy'], 5 / 6)
+    assert close(frozen['brier'], 0.201566666666667)
+    assert close(frozen['home_baseline']['accuracy'], 0.5)
+    assert close(frozen['home_baseline']['brier'], 0.251681)
+    low, high = frozen['accuracy_ci95']
+    assert close(low, 0.43650, 1e-4) and close(high, 0.96995, 1e-4), (low, high)
+
+    # Newer version: POR-NOP .60 POR, home won -> right, .16;
+    # GSW-LAC .45 LAC, home won -> wrong, .3025. Wilson for 1 of 2: .5 -+ .40547.
+    assert newer['start_date'] == '2026-11-29'
+    assert (newer['scored_games'], newer['correct']) == (2, 1)
+    assert close(newer['accuracy'], 0.5)
+    assert close(newer['brier'], 0.23125)
+    assert close(newer['home_baseline']['accuracy'], 1.0)
+    assert close(newer['home_baseline']['brier'], 0.210681)
+    low, high = newer['accuracy_ci95']
+    assert close(low, 0.09453, 1e-4) and close(high, 0.90547, 1e-4), (low, high)
+
+
+def test_the_running_accuracy_has_a_point_per_scored_date():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        frozen, newer = read_live_record(live)['model_versions']
+
+    # 2026-11-28: BOS-NYK right, home won. 2026-11-29 adds 4 right of 5, home won 2.
+    assert [p['date'] for p in frozen['running_accuracy']] == ['2026-11-28', '2026-11-29']
+    first, second = frozen['running_accuracy']
+    assert first['scored_games'] == 1
+    assert close(first['accuracy'], 1.0) and close(first['home_baseline_accuracy'], 1.0)
+    assert second['scored_games'] == 6
+    assert close(second['accuracy'], 5 / 6) and close(second['home_baseline_accuracy'], 0.5)
+    assert [(p['date'], p['scored_games']) for p in newer['running_accuracy']] == \
+        [('2026-11-29', 2)]
+
+
+def test_a_pick_the_record_may_not_count_is_left_unscored():
+    """
+    Which Picks may be scored is passed in (the commit-time rule plugs in
+    here). Leaving out CLE-MIA, the frozen version's one wrong call, gives
+    5 right of 5.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=lambda pick: pick['GAME_ID'] != '401910054')
+        record = read_live_record(live)
+    frozen = record['model_versions'][0]
+    assert (frozen['scored_games'], frozen['correct']) == (5, 5)
+    assert '401910054' not in [p['game_id'] for p in record['recent']]
+
+
+def _logit(p):
+    return float(np.log(p / (1 - p)))
+
+
+def test_listed_picks_carry_their_top_five_contributions():
+    """
+    The committed model is the oracle: an input's Contribution is how far the
+    Pick's log-odds move when that input alone is set to its training mean
+    (a standardized value of 0), all from the values the Pick stored.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+        stored = {p['GAME_ID']: p for p in read_rows(live / PICKS_FILE)}
+    with open(Path(__file__).resolve().parent / 'frozen' / 'logreg-2024-25.pkl', 'rb') as f:
+        model = pickle.load(f)
+    means = model.steps[1][1].mean_
+
+    listed = record['today'] + record['recent']
+    assert len(record['today']) == 7 and len(record['recent']) == 8
+    for pick in listed:
+        if pick['model_version'] == NEWER:   # no committed file has this version
+            assert pick['contributions'] is None
+            continue
+        row = stored[pick['game_id']]
+        x = np.array([[float(row[f]) for f in MODEL_FEATURES]])
+        base = _logit(model.predict_proba(x)[0, 1])
+        moves = {}
+        for i, name in enumerate(MODEL_FEATURES):
+            at_mean = x.copy()
+            at_mean[0, i] = means[i]
+            moves[name] = base - _logit(model.predict_proba(at_mean)[0, 1])
+        top = sorted(moves, key=lambda n: -abs(moves[n]))[:5]
+
+        given = pick['contributions']
+        assert [c['feature'] for c in given] == top, (pick['game_id'], given, moves)
+        for c in given:
+            assert abs(c['contribution'] - moves[c['feature']]) < 1e-9
+            assert c['feature_value'] == float(row[c['feature']])
+            home = c['contribution'] > 0
+            assert c['toward'] == ('home' if home else 'away')
+            assert c['team'] == (pick['home_team'] if home else pick['away_team'])
+
+
+def test_deleting_the_summary_and_rerunning_reproduces_it():
+    """The second run sees an empty feed, so the summary can only come from the files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        first = (live / LIVE_RECORD_FILE).read_bytes()
+        others = {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE}
+        (live / LIVE_RECORD_FILE).unlink()
+        empty = FakeFeed()
+        empty.scoreboards = {}
+        run(live, '2026-11-30T16:00:00', empty)
+        again = (live / LIVE_RECORD_FILE).read_bytes()
+        assert {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE} == others
+    assert again == first
 
 
 def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
