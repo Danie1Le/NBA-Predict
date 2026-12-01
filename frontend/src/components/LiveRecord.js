@@ -23,8 +23,6 @@ const tipOffTime = (utc) =>
     timeZone: 'America/New_York',
   })} ET`;
 
-const shortVersion = (version) => version.slice(0, 12);
-
 const Stat = ({ label, value, note }) => (
   <div className="rounded-xl bg-fill/60 p-3">
     <dt className="text-xs font-medium uppercase tracking-wide text-label-2">{label}</dt>
@@ -43,7 +41,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
         </span>{' '}
         since {slateDate(record.start_date)}, as of {slateDate(record.as_of)}. Model Version{' '}
         <code title={record.model_version} className="rounded bg-fill px-1 py-0.5 text-xs">
-          {shortVersion(record.model_version)}
+          {record.model_version.slice(0, 12)}
         </code>
       </p>
 
