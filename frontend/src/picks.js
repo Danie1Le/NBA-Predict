@@ -34,6 +34,17 @@ export const finalScore = ({ result }) =>
     : `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
 
 /**
+ * The hour the daily run publishes Picks on the US-Eastern day of `now`, in
+ * ET: '8am' in winter, '9am' in summer. The run starts at 13:00 UTC and
+ * retries at 15:30 (.github/workflows/daily-picks.yml).
+ */
+export const publishHour = (now) => {
+  const day = now.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); // 2026-12-05
+  return new Date(`${day}T13:00:00Z`)
+    .toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+};
+
+/**
  * The Pick a list has chosen, the first non-void one until another is chosen
  * (the first of all if every Pick is void), and the function that chooses one
  * by its game: Tonight and the Record each keep one.

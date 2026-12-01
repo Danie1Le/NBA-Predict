@@ -209,11 +209,15 @@ test("How it's tested shows the 2024-25 Backtest with the README's figures", () 
 });
 
 test("How it's tested says how to check the Picks, what the model can't see, and where the source is", () => {
+  // In daylight time the 13:00 UTC daily run is at 9am ET, as Tonight says.
+  jest.useFakeTimers().setSystemTime(new Date('2027-06-05T20:00:00Z'));
   render(<App />);
+  jest.useRealTimers();
 
   const section = screen.getByRole('region', { name: "How it's tested" });
 
   const checking = within(section).getByRole('region', { name: 'How Picks are timestamped' });
+  expect(checking).toHaveTextContent(/^How Picks are timestampedEvery morning at 9am ET the daily run makes a Pick/);
   expect(checking).toHaveTextContent(/before its Tip-off/);
   expect(checking).toHaveTextContent(/never edited or deleted/);
   expect(within(checking).getByRole('link', { name: /git history/ })).toHaveAttribute(
@@ -227,6 +231,8 @@ test("How it's tested says how to check the Picks, what the model can't see, and
 
   const limits = within(section).getByRole('region', { name: "What the model can't see" });
   for (const unseen of [/injuries/, /lineups/, /trades/]) expect(limits).toHaveTextContent(unseen);
+  // Only last-10 rolling inputs (backend/featureEngineering.MODEL_FEATURES).
+  expect(limits).toHaveTextContent(/form over the last 10 games, season win rate,/);
 
   expect(within(section).getByRole('link', { name: 'Source on GitHub' })).toHaveAttribute(
     'href',
