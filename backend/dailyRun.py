@@ -1,7 +1,8 @@
 """
 The daily run: score last night's games, bring 2026-27 form up to date from
 ESPN, publish a Pick for every eligible game on today's Slate that has none yet
-and hasn't tipped off, then regenerate the Live Record summary.
+and is at least PUBLISH_MARGIN (10 minutes) from Tip-off, then regenerate the
+Live Record summary.
 
     cd backend && python dailyRun.py            # real ESPN feed, current UTC time
 
@@ -22,7 +23,7 @@ One run:
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
    from the Picks and results files alone. Run from the command line, it
-   scores only Picks whose commit is timestamped before Tip-off (picksGuard.py),
+   scores only Picks committed by the bot before Tip-off (picksGuard.py),
    so it needs the repository's full git history.
 
 Every response is fetched and checked before anything is written, so a
@@ -89,6 +90,10 @@ RESULT_COLUMNS = ['GAME_ID', 'STATUS', 'HOME_POINTS', 'AWAY_POINTS', 'HOME_WON']
 
 REST_CAP = 7  # as in preprocessing.add_pre_game_history
 
+# A Pick is published only for a game at least this far from Tip-off, so the
+# commit still lands before Tip-off if the push has to be retried.
+PUBLISH_MARGIN = timedelta(minutes=10)
+
 
 def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
               counted=every_pick_counts):
@@ -142,7 +147,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     played = _last_played_by_schedule(games, latest, today)
     picked = set(picks['GAME_ID'])
     eligible = sorted({g.event_id: g for g in games if g.slate == today and g.counts
-                       and g.status == 'scheduled' and g.tip_off > now
+                       and g.status == 'scheduled' and g.tip_off - now >= PUBLISH_MARGIN
                        and g.event_id not in picked}.values(),
                       key=lambda g: (g.tip_off, g.event_id))
     new_picks = []

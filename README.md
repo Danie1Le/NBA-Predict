@@ -197,9 +197,20 @@ Every **Pick** is a row in `live/picks.csv`, committed to this repo's git
 history before its game's **Tip-off**. Picks are only ever appended: no row is
 edited, reordered or removed, and a game never gets a second Pick (see
 `docs/adr/0002`). A Pick counts toward the **Live Record** only if the commit
-that added its row is timestamped before Tip-off. GitHub keeps its own push
-log for just 90 days, so the commit timestamp decides, and the GitHub Actions
-run logs are backup evidence.
+that added its row:
+
+- was authored and committed by the scheduled job, `github-actions[bot]`
+  (anyone can set a commit's dates by hand, so a person's commit never counts);
+- is timestamped before Tip-off; and
+- is timestamped at or after the Pick's own `PUBLISHED_UTC` (a commit dated
+  before the Pick was made was backdated).
+
+GitHub keeps its own push log for just 90 days, so the commit timestamp
+decides, and the GitHub Actions run logs are backup evidence.
+
+The daily run only publishes a Pick for a game at least 10 minutes from
+Tip-off (`PUBLISH_MARGIN` in `backend/dailyRun.py`). That leaves the job time
+to retry a rejected push and still land the commit before Tip-off.
 
 Anyone can check this from a full clone (a shallow clone can't show when rows
 were added, and the guard refuses one):
@@ -207,13 +218,13 @@ were added, and the guard refuses one):
 ```bash
 git clone https://github.com/Danie1Le/NBA-Predict.git && cd NBA-Predict
 
-# Each Pick's commit, commit time (UTC) and whether it beat Tip-off.
+# Each Pick's commit, commit time (UTC) and whether it counts (and if not, why).
 python backend/picksGuard.py times
 
 # The same by hand: the commit that added each row...
 git blame -s live/picks.csv
-# ...and that commit's committer time.
-git show -s --format='%H %cI' <commit>
+# ...and that commit's author, committer and committer time.
+git show -s --format='%H %an <%ae> | %cn <%ce> | %cI' <commit>
 
 # Every change ever made to the Picks file; each should only add lines.
 git log -p --format='%H %cI' -- live/picks.csv

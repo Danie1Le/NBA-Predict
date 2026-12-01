@@ -5,11 +5,15 @@ The append-only guard for the Picks file, and the commit-time rule
 Picks are only ever appended. The guard compares two versions of the Picks
 file and reports every existing row that was changed, reordered or removed.
 
-A Pick counts toward the Live Record only if the commit that added its line is
-timestamped before the game's Tip-off. The commit timestamp is git's committer
-date, read from `git blame` of the Picks file at HEAD. GitHub keeps its own
-push log for only 90 days, so the commit timestamp decides; the GitHub Actions
-run log is backup evidence.
+A Pick counts toward the Live Record only if the commit that added its line
+- was authored and committed by the scheduled job's bot, github-actions[bot]
+  (anyone can set a commit's dates, so a person's commit is never trusted);
+- is timestamped before the game's Tip-off; and
+- is timestamped at or after the Pick's own published time (a commit can't
+  hold a Pick made after it, so an earlier date was set back by hand).
+The commit timestamp is git's committer date, read from `git blame` of the
+Picks file at HEAD. GitHub keeps its own push log for only 90 days, so the
+commit timestamp decides; the GitHub Actions run log is backup evidence.
 """
 
 import argparse
@@ -61,20 +65,40 @@ def append_only_problems(old_text, new_text):
             if first_line[_game_id(line)] != number]
 
 
+# The identity the scheduled job commits as (.github/scripts/publish-picks.sh).
+BOT = ('github-actions[bot]', '41898282+github-actions[bot]@users.noreply.github.com')
+
+
 class PickCommit(NamedTuple):
     """One committed Pick and the commit that added its line."""
     row: dict            # the Pick row as read from the file, every value a string
     commit: str          # full commit hash
     committed_utc: datetime
+    author: tuple = BOT      # (name, email) of the commit's author
+    committer: tuple = BOT   # (name, email) of the commit's committer
 
     @property
     def tip_off_utc(self):
         return _utc(self.row['TIP_OFF_UTC'])
 
     @property
+    def why_not_counted(self):
+        """Why this Pick may not be scored, or '' if it counts."""
+        if self.author != BOT or self.committer != BOT:
+            return f'not committed by {BOT[0]}'
+        if self.committed_utc >= self.tip_off_utc:
+            return 'committed at or after Tip-off'
+        published = self.row.get('PUBLISHED_UTC') or ''
+        if not published:
+            return 'no published time'
+        if self.committed_utc < _utc(published):
+            return 'committed before it was published'
+        return ''
+
+    @property
     def counts(self):
-        """Committed strictly before Tip-off."""
-        return self.committed_utc < self.tip_off_utc
+        """A bot commit, before Tip-off and at or after the Pick was published."""
+        return not self.why_not_counted
 
 
 class GitHistoryError(RuntimeError):
@@ -119,7 +143,8 @@ def pick_commits(picks_path):
             header = values
         elif values:
             committed = datetime.fromtimestamp(int(info['committer-time']), timezone.utc)
-            picks.append(PickCommit(dict(zip(header, values)), info['commit'], committed))
+            picks.append(PickCommit(dict(zip(header, values)), info['commit'], committed,
+                                    _identity(info, 'author'), _identity(info, 'committer')))
         info = {}
     return picks
 
@@ -127,7 +152,8 @@ def pick_commits(picks_path):
 def commit_time_rule(picks_path):
     """
     The predicate for daily_run(counted=...): a Pick row counts only if a
-    commit at or before HEAD added that exact row before the game's Tip-off.
+    commit at or before HEAD added that exact row, and that commit counts
+    (PickCommit.counts: the bot's, before Tip-off, not before publishing).
     Rows not yet committed don't count. Should one row appear twice, its
     latest commit decides.
     """
@@ -141,6 +167,11 @@ def commit_time_rule(picks_path):
         pick = latest.get(_row_key(row))
         return pick is not None and pick.counts
     return counted
+
+
+def _identity(info, role):
+    """(name, email) from blame's '<role>' and '<role>-mail <email>' headers."""
+    return info.get(role, ''), info.get(f'{role}-mail', '').strip('<>')
 
 
 def _row_key(row):
@@ -215,7 +246,7 @@ def main(argv=None):
     check.add_argument('--base', required=True,
                        help='commit to compare against, e.g. the PR base or HEAD~1')
     times = commands.add_parser('times', help="list each committed Pick's commit and whether "
-                                'it was committed before Tip-off')
+                                'it counts (a bot commit before Tip-off)')
     for command in (check, times):
         command.add_argument('--picks', default=str(DEFAULT_PICKS),
                              help='the Picks file (default: live/picks.csv)')
@@ -250,9 +281,10 @@ def _times(picks):
     for pick in reported:
         print(f"{pick.row['GAME_ID']:<11} {pick.row['TIP_OFF_UTC']:<21} "
               f"{pick.committed_utc.strftime('%Y-%m-%dT%H:%M:%SZ'):<21} "
-              f"{pick.commit[:8]:<9} {'yes' if pick.counts else 'no'}")
+              f"{pick.commit[:8]:<9} {'yes' if pick.counts else 'no: ' + pick.why_not_counted}")
     counted = sum(p.counts for p in reported)
-    print(f'{counted} of {len(reported)} committed Picks were committed before Tip-off.')
+    print(f'{counted} of {len(reported)} committed Picks count: committed by {BOT[0]} '
+          'before Tip-off, not before they were published.')
     return 0
 
 

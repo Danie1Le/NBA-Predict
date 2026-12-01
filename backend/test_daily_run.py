@@ -250,6 +250,26 @@ def test_a_game_at_or_past_tip_off_gets_no_pick():
     assert [p['GAME_ID'] for p in picks] == ['401910067']
 
 
+def test_a_game_tipping_off_within_the_publish_margin_gets_no_pick():
+    """
+    A Pick is published only for a game at least 10 minutes from Tip-off, so a
+    push retried a few times still lands before it. At 6:51 PM ET the two
+    7:00 PM games are 9 minutes away; the 7:30 PM games are 39.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T23:51:00', morning_feed())
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+    assert picks == TODAY[2:], picks
+
+    # Exactly 10 minutes before Tip-off is still in time.
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T23:50:00', morning_feed())
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+    assert picks == TODAY, picks
+
+
 def test_a_second_run_only_adds_picks_for_games_without_one():
     early = today_before_tip_off()
     early['events'] = early['events'][:5]   # ESPN listed two games late

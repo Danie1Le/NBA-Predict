@@ -27,11 +27,12 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding='utf-8', errors='replace')
 
 
-HEADER = 'GAME_ID,TIP_OFF_UTC,HOME_TEAM,AWAY_TEAM,HOME_WIN_PROB,PICKED_WINNER'
-CLE = '401910054,2026-11-29T20:30:00Z,CLE,MIA,0.7,CLE'
-MEM = '401910051,2026-11-29T21:00:00Z,MEM,LAL,0.4,LAL'
-SAS = '401910052,2026-11-29T21:00:00Z,SAS,BOS,0.65,SAS'
-NYK = '401910056,2026-11-29T23:00:00Z,NYK,ATL,0.3,ATL'
+HEADER = 'GAME_ID,TIP_OFF_UTC,PUBLISHED_UTC,HOME_TEAM,AWAY_TEAM,HOME_WIN_PROB,PICKED_WINNER'
+CLE = '401910054,2026-11-29T20:30:00Z,2026-11-29T15:00:00Z,CLE,MIA,0.7,CLE'
+MEM = '401910051,2026-11-29T21:00:00Z,2026-11-29T15:00:00Z,MEM,LAL,0.4,LAL'
+SAS = '401910052,2026-11-29T21:00:00Z,2026-11-29T15:00:00Z,SAS,BOS,0.65,SAS'
+NYK = '401910056,2026-11-29T23:00:00Z,2026-11-29T15:00:00Z,NYK,ATL,0.3,ATL'
+FLIPPED_CLE = '401910054,2026-11-29T20:30:00Z,2026-11-29T15:00:00Z,CLE,MIA,0.3,MIA'
 
 
 def picks_file(*rows):
@@ -45,7 +46,7 @@ def test_appending_picks_passes():
 
 
 def test_editing_an_existing_pick_fails_and_names_it():
-    flipped = '401910054,2026-11-29T20:30:00Z,CLE,MIA,0.3,MIA'
+    flipped = FLIPPED_CLE
     problems = append_only_problems(picks_file(CLE, MEM), picks_file(flipped, MEM, SAS))
     assert len(problems) == 1, problems
     assert 'edited' in problems[0] and '401910054' in problems[0], problems
@@ -73,7 +74,7 @@ def test_reordering_existing_picks_fails_and_names_them():
 def test_appending_a_second_pick_for_a_picked_game_fails():
     # A game gets one Pick. A second row for it, even an exact copy, would
     # let a later call stand beside (or double) the first.
-    flipped = '401910054,2026-11-29T20:30:00Z,CLE,MIA,0.3,MIA'
+    flipped = FLIPPED_CLE
     for second in (CLE, flipped):
         problems = append_only_problems(picks_file(CLE, MEM), picks_file(CLE, MEM, second))
         assert len(problems) == 1, problems
@@ -82,20 +83,25 @@ def test_appending_a_second_pick_for_a_picked_game_fails():
 
 # ---------------------------------------------------------------- the commit-time rule
 
-def git(repo, *args, when=None):
+# The daily job commits as GitHub's Actions bot; anyone else is a person.
+BOT = ('github-actions[bot]', '41898282+github-actions[bot]@users.noreply.github.com')
+OWNER = ('Owner', 'owner@example.com')
+
+
+def git(repo, *args, when=None, author=BOT, committer=BOT):
     """git in a throwaway repository, ignoring the machine's own git config."""
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1',
-               GIT_AUTHOR_NAME='Picks bot', GIT_AUTHOR_EMAIL='bot@example.invalid',
-               GIT_COMMITTER_NAME='Picks bot', GIT_COMMITTER_EMAIL='bot@example.invalid')
+               GIT_AUTHOR_NAME=author[0], GIT_AUTHOR_EMAIL=author[1],
+               GIT_COMMITTER_NAME=committer[0], GIT_COMMITTER_EMAIL=committer[1])
     if when:
         env.update(GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
     return subprocess.run(['git', *args], cwd=repo, env=env, check=True,
                           capture_output=True, text=True).stdout
 
 
-def commit_all(repo, message, when):
+def commit_all(repo, message, when, author=BOT, committer=BOT):
     git(repo, 'add', '-A')
-    git(repo, 'commit', '-q', '-m', message, when=when)
+    git(repo, 'commit', '-q', '-m', message, when=when, author=author, committer=committer)
 
 
 def new_repo(tmp):
@@ -188,6 +194,40 @@ def test_each_picks_commit_time_is_reported_from_git_history():
     ]
 
 
+def counted_in_repo(tmp, row, when, author=BOT, committer=BOT):
+    """Commits a Picks file holding row at time when; does the commit-time rule count it?"""
+    repo = new_repo(tmp)
+    (repo / 'picks.csv').write_text(picks_file(row), encoding='utf-8')
+    commit_all(repo, 'A Pick', when, author=author, committer=committer)
+    header, values = HEADER.split(','), row.split(',')
+    return commit_time_rule(repo / 'picks.csv')(dict(zip(header, values)))
+
+
+def test_a_bot_commit_before_tip_off_counts():
+    # CLE-MIA: published 15:00, Tip-off 20:30.
+    with tempfile.TemporaryDirectory() as tmp:
+        assert counted_in_repo(tmp, CLE, '2026-11-29T15:01:00Z')
+
+
+def test_a_backdated_human_commit_does_not_count():
+    """Anyone can set a commit's dates; only the scheduled job's bot commits are trusted."""
+    for author, committer in ((OWNER, OWNER), (BOT, OWNER), (OWNER, BOT)):
+        with tempfile.TemporaryDirectory() as tmp:
+            assert not counted_in_repo(tmp, CLE, '2026-11-29T15:01:00Z',
+                                       author=author, committer=committer), (author, committer)
+
+
+def test_a_commit_dated_before_its_pick_was_published_does_not_count():
+    """A commit can't hold a Pick made after it, so its date was set back."""
+    with tempfile.TemporaryDirectory() as tmp:
+        assert not counted_in_repo(tmp, CLE, '2026-11-29T14:59:00Z')
+
+
+def test_a_commit_at_the_published_time_counts():
+    with tempfile.TemporaryDirectory() as tmp:
+        assert counted_in_repo(tmp, CLE, '2026-11-29T15:00:00Z')
+
+
 def test_commit_times_refuse_a_shallow_clone():
     """A shallow clone blames every line on its newest commit, so it must not be trusted."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -221,7 +261,7 @@ def test_the_check_passes_a_commit_that_only_appends_picks():
 def test_the_check_fails_a_commit_that_edits_an_existing_pick():
     with tempfile.TemporaryDirectory() as tmp:
         picks = two_pick_repo(Path(tmp))
-        picks.write_text(picks_file('401910054,2026-11-29T20:30:00Z,CLE,MIA,0.3,MIA', MEM),
+        picks.write_text(picks_file(FLIPPED_CLE, MEM),
                          encoding='utf-8')
         commit_all(tmp, 'Flip CLE-MIA after the game', '2026-11-30T15:00:00Z')
         code, text = guard('check', '--base', 'HEAD~1', '--picks', str(picks))

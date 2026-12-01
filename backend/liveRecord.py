@@ -62,7 +62,7 @@ def every_pick_counts(pick):
     """
     The default for which Picks may be scored, for folders outside git. The
     real daily run passes the commit-time rule instead (a Pick counts only if
-    the commit adding it is timestamped before Tip-off; see picksGuard.py).
+    the bot's commit adding it is timestamped before Tip-off; see picksGuard.py).
     """
     return True
 
