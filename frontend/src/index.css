@@ -99,6 +99,13 @@
   transition: opacity 200ms ease;
 }
 
+/* Tonight's slim court bar: the same split, a few pixels high. */
+.court-bar {
+  aspect-ratio: auto;
+  height: 6px;
+  border-radius: 3px;
+}
+
 .court-layer {
   position: absolute;
   inset: 0;

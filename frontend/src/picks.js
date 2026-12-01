@@ -13,3 +13,19 @@ export const finalScore = ({ result }) =>
   result == null
     ? null
     : `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
+
+/**
+ * Tip-off in the viewer's time zone (or the one given, for tests), named, with
+ * the local date only when it isn't the Slate's: '7:30 PM EST', 'Dec 6, 9:30 AM GMT+9'.
+ */
+export const tipOff = (pick, timeZone) => {
+  const at = new Date(pick.tip_off_utc);
+  const onSlateDate = at.toLocaleDateString('en-CA', { timeZone }) === pick.slate;
+  return at.toLocaleString('en-US', {
+    ...(onSlateDate ? {} : { month: 'short', day: 'numeric' }),
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+    timeZone,
+  });
+};
