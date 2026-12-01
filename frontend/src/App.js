@@ -5,9 +5,10 @@ import LiveRecord from './components/LiveRecord';
 import PageSection, { Placeholder } from './components/PageSection';
 import PredictionResult from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
-import TeamStats from './components/TeamStats';
 import TopBar, { SOURCE_URL } from './components/TopBar';
-import { homeWinProbability } from './matchup';
+import WhyThisPick from './components/WhyThisPick';
+import { formatDate } from './formatDate';
+import { contributions, homeWinProbability, topContributions } from './matchup';
 import { matchupColors, TEAMS } from './teams';
 // Bundled at build time from live/ (scripts/bundleLiveFiles.js); each is null
 // until the daily run first publishes it. The site makes no network requests.
@@ -23,6 +24,14 @@ const findByAbbreviation = (abbreviation) =>
   TEAMS.find((team) => team.abbreviation === abbreviation?.toUpperCase());
 
 const findTeam = (id) => TEAMS.find((team) => team.id === id);
+
+// Which form the matchup's Contributions come from.
+const describeForm = (form) => {
+  if (!form) return 'Contributions appear with the first daily run.';
+  const years = form.season.replace('-', '–');
+  if (!form.through) return `No ${years} games recorded yet.`;
+  return `${years} form, through ${formatDate(form.through)}.`;
+};
 
 // The matchup lives in the URL so a prediction can be shared or bookmarked.
 const readInitialState = () => {
@@ -47,7 +56,9 @@ function App() {
 
   const awayForm = form?.teams[awayId];
   const homeForm = form?.teams[homeId];
-  const probability = model && awayForm && homeForm ? homeWinProbability(model, homeForm.inputs, awayForm.inputs) : null;
+  const published = Boolean(model && awayForm && homeForm);
+  const probability = published ? homeWinProbability(model, homeForm.inputs, awayForm.inputs) : null;
+  const top = published ? topContributions(contributions(model, homeForm.inputs, awayForm.inputs)) : null;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -77,9 +88,9 @@ function App() {
         <PageSection
           id="matchup"
           title="Matchup"
-          subline="Each team's chance to win any 2026–27 matchup, from current form and the model that makes the Picks. Rest is assumed equal."
+          subline="Each team's chance to win any 2026–27 matchup, from current form and the model that makes the Picks. A hypothetical matchup assumes equal rest, so these are Predictions, not Picks."
         >
-          {/* On tablets and up the court and the stats table flex to fill a
+          {/* On tablets and up the court and Why this pick sit side by side in a
               block about one screen high. Phones stack the two cards. */}
           <div className="grid grid-cols-1 gap-3 md:h-[calc(100dvh-8rem)] md:max-h-[45rem] md:min-h-[34rem] md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
             <div className="flex min-h-0 flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
@@ -126,14 +137,12 @@ function App() {
               />
             </div>
 
-            <TeamStats
+            <WhyThisPick
+              contributions={top}
               awayTeam={awayTeam}
               homeTeam={homeTeam}
               colors={colors}
-              away={awayForm?.stats}
-              home={homeForm?.stats}
-              season={form?.season}
-              through={form?.through}
+              caption={describeForm(form)}
             />
           </div>
         </PageSection>

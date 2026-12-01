@@ -1,0 +1,79 @@
+import React from 'react';
+
+// Plain names for the model's inputs (backend/featureEngineering.MODEL_FEATURES).
+// Each is the home team's value minus the away team's, or Elo's home-win chance.
+const INPUT_LABELS = {
+  ELO_EXP_HOME: 'Elo win chance',
+  ELO_EXP_SLOW: 'Long-run Elo win chance',
+  D_ELO_PRE: 'Elo gap',
+  D_REST: 'Rest days',
+  D_B2B: 'Back-to-back',
+  D_MARGIN_r10: 'Point margin, last 10',
+  D_NET_RTG_r10: 'Net rating, last 10',
+  D_WIN_PCT_std: 'Win %, season',
+  D_EFG_r10: 'Shooting, last 10',
+  D_OPP_EFG_r10: 'Shooting allowed, last 10',
+  D_TOV_RATE_r10: 'Turnover rate, last 10',
+  D_OREB_PCT_r10: 'Offensive rebounding, last 10',
+};
+
+const Dot = ({ color }) => (
+  <span aria-hidden="true" className="inline-block size-2 shrink-0 rounded-full ring-1 ring-black/10" style={{ backgroundColor: color }} />
+);
+
+// A Contribution that rounds to 0.00 says nothing: an equal-rest input of a
+// hypothetical matchup, or one imputed early in the season, which only moves
+// the logit by its training mean. The list is biggest first, so nothing larger
+// is left out; in opening week fewer than five may show.
+const shows = ({ contribution }) => Math.abs(contribution) >= 0.005;
+
+/**
+ * The top Contributions behind a Prediction, each signed toward the team it
+ * pushes to ({ feature, contribution }, + toward home, as backend/liveRecord.py
+ * signs them). `caption` says which form they come from; with no
+ * contributions it says why there are none.
+ */
+const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => (
+  <section
+    aria-labelledby="why-this-pick-heading"
+    className="flex min-h-0 flex-col gap-3 self-start rounded-card border border-border bg-surface p-4 sm:p-5"
+  >
+    <div>
+      <h3 id="why-this-pick-heading" className="text-section font-medium">
+        Why this pick
+      </h3>
+      <p className="text-small text-muted">{caption}</p>
+    </div>
+
+    {contributions && (
+      <>
+        <ol className="flex flex-col gap-1">
+          {contributions.filter(shows).map(({ feature, contribution }) => {
+            const home = contribution >= 0;
+            return (
+              <li
+                key={feature}
+                className="flex min-h-11 items-center justify-between gap-3"
+              >
+                <span className="min-w-0 text-body text-ink">{INPUT_LABELS[feature] ?? feature}</span>
+                <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
+                  {Math.abs(contribution).toFixed(2)} toward{' '}
+                  <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                    <Dot color={home ? colors.home : colors.away} />
+                    {(home ? homeTeam : awayTeam).abbreviation}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="text-small text-muted">
+          Each number is that input's push in log-odds; together with the model's baseline they give the
+          probability on the court.
+        </p>
+      </>
+    )}
+  </section>
+);
+
+export default WhyThisPick;
