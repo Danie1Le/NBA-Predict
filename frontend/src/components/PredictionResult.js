@@ -85,6 +85,25 @@ const TeamFigure = ({ team, pct, favored, align }) => (
   </div>
 );
 
+/**
+ * The half-court in the two teams' colours, split at the home team's chance
+ * (evenly before there is one).
+ */
+export const Court = ({ colors, homeWinProbability }) => {
+  const split = homeWinProbability == null ? '50%' : `${((1 - homeWinProbability) * 100).toFixed(2)}%`;
+  return (
+    <div className="court" style={{ '--split': split }}>
+      <div className="court-layer" style={{ backgroundColor: colors.home }}>
+        <CourtLines ink={inkFor(colors.home)} />
+      </div>
+      <div className="court-layer court-away" style={{ backgroundColor: colors.away }}>
+        <CourtLines ink={inkFor(colors.away)} />
+      </div>
+      <div className="court-seam" />
+    </div>
+  );
+};
+
 /** The court split between the two teams' chances, with a sentence saying who the model favors. */
 const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) => {
   const predicted = homeWinProbability != null;
@@ -95,7 +114,6 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
 
   // A Pick goes to the home team at 0.5 too (dailyRun.py).
   const homeFavored = predicted ? homeWinProbability >= 0.5 : null;
-  const split = predicted ? `${((1 - homeWinProbability) * 100).toFixed(2)}%` : '50%';
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -106,15 +124,7 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
             <TeamFigure team={homeTeam} pct={shownHome} favored={homeFavored === true} align="right" />
           </div>
 
-          <div className="court" style={{ '--split': split }}>
-            <div className="court-layer" style={{ backgroundColor: colors.home }}>
-              <CourtLines ink={inkFor(colors.home)} />
-            </div>
-            <div className="court-layer court-away" style={{ backgroundColor: colors.away }}>
-              <CourtLines ink={inkFor(colors.away)} />
-            </div>
-            <div className="court-seam" />
-          </div>
+          <Court colors={colors} homeWinProbability={homeWinProbability} />
         </div>
 
         <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">

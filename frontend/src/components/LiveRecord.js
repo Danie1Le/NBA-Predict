@@ -1,8 +1,9 @@
-import { Check, X } from 'lucide-react';
 import React, { useId, useState } from 'react';
 import { formatDate } from '../formatDate';
+import { finalScore, percent, pickedChance } from '../picks';
 import { findByAbbreviation, matchupColors } from '../teams';
 import { Placeholder } from './PageSection';
+import ResultMark from './ResultMark';
 import RunningAccuracy from './RunningAccuracy';
 import WhyThisPick from './WhyThisPick';
 
@@ -11,7 +12,6 @@ import WhyThisPick from './WhyThisPick';
 
 const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/master/live/picks.csv';
 
-const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
 
 // One cell of the figures strip. A missing value is a grey dash at label size.
@@ -64,13 +64,6 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
   );
 };
 
-// The chance the model gave the team it picked.
-const pickedChance = (pick) =>
-  pick.picked_winner === pick.home_team ? pick.home_win_prob : 1 - pick.home_win_prob;
-
-const finalScore = ({ result }) =>
-  `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
-
 // The latest Scored Games' Picks, newest first, each marked right or wrong.
 // Choosing one shows its stored Contributions in Why this pick beside the table.
 const RecentPicks = ({ picks }) => {
@@ -114,11 +107,7 @@ const RecentPicks = ({ picks }) => {
                   </td>
                   <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
                   <td className="whitespace-nowrap pr-3 text-right">{finalScore(pick)}</td>
-                  <td>
-                    {/* Spec #18's check and cross, drawn as icons since the inspector fails text marks as emoji. */}
-                    {pick.result.correct ? <Check aria-hidden="true" className="size-4" /> : <X aria-hidden="true" className="size-4" />}
-                    <span className="sr-only">{pick.result.correct ? 'right' : 'wrong'}</span>
-                  </td>
+                  <td><ResultMark pick={pick} /></td>
                 </tr>
               );
             })}
