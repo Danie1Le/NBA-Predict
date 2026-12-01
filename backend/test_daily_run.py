@@ -466,6 +466,124 @@ def test_last_nights_picks_are_scored_before_todays_are_picked():
     assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
 
 
+# A small hand-made record. Picks with made-up probabilities for 2026-11-29's
+# games (outcomes from scoreboard_20261129.json) and one earlier game whose
+# result is already committed. NEWER is a second Model Version.
+NEWER = 'b' * 64
+#  game id      tip-off (UTC)          published (UTC)        home   away   P(home)  version
+HAND_PICKS = [
+    ('401900001', '2026-11-29T00:30:00Z', '2026-11-28T15:00:00Z', 'BOS', 'NYK', 0.62, None),
+    ('401910054', '2026-11-29T20:30:00Z', '2026-11-29T15:00:00Z', 'CLE', 'MIA', 0.70, None),
+    ('401910051', '2026-11-29T21:00:00Z', '2026-11-29T15:00:00Z', 'MEM', 'LAL', 0.40, None),
+    ('401910052', '2026-11-29T21:00:00Z', '2026-11-29T15:00:00Z', 'SAS', 'BOS', 0.65, None),
+    ('401910056', '2026-11-29T23:00:00Z', '2026-11-29T15:00:00Z', 'NYK', 'ATL', 0.30, None),
+    ('401910057', '2026-11-29T23:00:00Z', '2026-11-29T15:00:00Z', 'TOR', 'DEN', 0.55, None),
+    ('401910058', '2026-11-29T23:00:00Z', '2026-11-29T15:30:00Z', 'POR', 'NOP', 0.60, NEWER),
+    ('401910059', '2026-11-30T01:30:00Z', '2026-11-29T15:30:00Z', 'GSW', 'LAC', 0.45, NEWER),
+]
+
+
+def hand_made_live_folder(tmp):
+    """The starting fixture plus HAND_PICKS and the earlier game's result (BOS 110, NYK 100)."""
+    live = starting_live_folder(tmp)
+    with open(live / PICKS_FILE, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, PICK_COLUMNS, lineterminator='\n')
+        writer.writeheader()
+        for game_id, tip_off, published, home, away, p, version in HAND_PICKS:
+            row = {c: '' for c in PICK_COLUMNS}
+            row.update({f: '0.0' for f in MODEL_FEATURES})
+            row.update(GAME_ID=game_id, SEASON_TYPE='regular-season', TIP_OFF_UTC=tip_off,
+                       PUBLISHED_UTC=published, HOME_TEAM=home, AWAY_TEAM=away,
+                       HOME_WIN_PROB=repr(p), PICKED_WINNER=home if p >= 0.5 else away,
+                       MODEL_VERSION=version or committed_model_sha256())
+            writer.writerow(row)
+    (live / RESULTS_FILE).write_text(
+        'GAME_ID,STATUS,HOME_POINTS,AWAY_POINTS,HOME_WON\n401900001,final,110,100,1\n',
+        encoding='utf-8')
+    return live
+
+
+def close(a, b, tol=1e-9):
+    return a is not None and abs(a - b) < tol
+
+
+def test_live_record_matches_hand_computed_values():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+
+    frozen, newer = record['model_versions']
+    assert frozen['model_version'] == committed_model_sha256()
+    assert newer['model_version'] == NEWER
+    assert record['home_baseline_probability'] == 0.541
+
+    # Frozen version, by hand:
+    #   BOS-NYK .62 BOS, home won  -> right, (1-.62)^2 = .1444
+    #   CLE-MIA .70 CLE, away won  -> wrong, (0-.70)^2 = .49
+    #   MEM-LAL .40 LAL, away won  -> right, .16
+    #   SAS-BOS .65 SAS, home won  -> right, .1225
+    #   NYK-ATL .30 ATL, away won  -> right, .09
+    #   TOR-DEN .55 TOR, home won  -> right, .2025
+    # 5 of 6 right; Brier 1.2094 / 6. Home won 3 of 6.
+    # Home Baseline Brier: 3 x (1-.541)^2 + 3 x .541^2 = 1.510086, / 6.
+    # Wilson 95%, 5 of 6, z = 1.96: centre (5/6 + z^2/12) / (1 + z^2/6) = .70322,
+    # half-width z sqrt(5/216 + z^2/144) / (1 + z^2/6) = .26672.
+    assert frozen['start_date'] == '2026-11-28'
+    assert frozen['as_of'] == '2026-11-30'
+    assert (frozen['scored_games'], frozen['correct']) == (6, 5)
+    assert close(frozen['accuracy'], 5 / 6)
+    assert close(frozen['brier'], 0.201566666666667)
+    assert close(frozen['home_baseline']['accuracy'], 0.5)
+    assert close(frozen['home_baseline']['brier'], 0.251681)
+    low, high = frozen['accuracy_ci95']
+    assert close(low, 0.43650, 1e-4) and close(high, 0.96995, 1e-4), (low, high)
+
+    # Newer version: POR-NOP .60 POR, home won -> right, .16;
+    # GSW-LAC .45 LAC, home won -> wrong, .3025. Wilson for 1 of 2: .5 -+ .40547.
+    assert newer['start_date'] == '2026-11-29'
+    assert (newer['scored_games'], newer['correct']) == (2, 1)
+    assert close(newer['accuracy'], 0.5)
+    assert close(newer['brier'], 0.23125)
+    assert close(newer['home_baseline']['accuracy'], 1.0)
+    assert close(newer['home_baseline']['brier'], 0.210681)
+    low, high = newer['accuracy_ci95']
+    assert close(low, 0.09453, 1e-4) and close(high, 0.90547, 1e-4), (low, high)
+
+
+def test_the_running_accuracy_has_a_point_per_scored_date():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        frozen, newer = read_live_record(live)['model_versions']
+
+    # 2026-11-28: BOS-NYK right, home won. 2026-11-29 adds 4 right of 5, home won 2.
+    assert [p['date'] for p in frozen['running_accuracy']] == ['2026-11-28', '2026-11-29']
+    first, second = frozen['running_accuracy']
+    assert first['scored_games'] == 1
+    assert close(first['accuracy'], 1.0) and close(first['home_baseline_accuracy'], 1.0)
+    assert second['scored_games'] == 6
+    assert close(second['accuracy'], 5 / 6) and close(second['home_baseline_accuracy'], 0.5)
+    assert [(p['date'], p['scored_games']) for p in newer['running_accuracy']] == \
+        [('2026-11-29', 2)]
+
+
+def test_deleting_the_summary_and_rerunning_reproduces_it():
+    """The second run sees an empty feed, so the summary can only come from the files."""
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        first = (live / LIVE_RECORD_FILE).read_bytes()
+        others = {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE}
+        (live / LIVE_RECORD_FILE).unlink()
+        empty = FakeFeed()
+        empty.scoreboards = {}
+        run(live, '2026-11-30T16:00:00', empty)
+        again = (live / LIVE_RECORD_FILE).read_bytes()
+        assert {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE} == others
+    assert again == first
+
+
 def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
     no_turnovers = recorded('summary_401910055.json')
     for team in no_turnovers['boxscore']['teams']:
