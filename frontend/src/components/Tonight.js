@@ -25,7 +25,7 @@ const Status = ({ pick, now }) => {
   if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick.tip_off_utc) : 'Result after the morning run';
   return (
     <span className="inline-flex items-center gap-1">
-      Final · {finalScore(pick)} <ResultMark correct={pick.result.correct} />
+      Final · {finalScore(pick)} <ResultMark pick={pick} />
     </span>
   );
 };

@@ -102,7 +102,7 @@ const RecentPicks = ({ picks }) => {
                   </td>
                   <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
                   <td className="whitespace-nowrap pr-3 text-right">{finalScore(pick)}</td>
-                  <td><ResultMark correct={pick.result.correct} /></td>
+                  <td><ResultMark pick={pick} /></td>
                 </tr>
               );
             })}
