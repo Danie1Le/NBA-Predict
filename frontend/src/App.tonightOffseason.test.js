@@ -17,6 +17,7 @@ jest.mock(
         published_utc: '2027-06-18T13:04:02Z',
         season_type: 'playoffs',
         result: { home_points: 119, away_points: 112, winner: 'BOS', correct: true },
+        scored: true,
       }],
     };
   },

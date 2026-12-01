@@ -1,4 +1,4 @@
-import { finalScore, percent, pickedChance, pickTeams } from './picks';
+import { finalScore, percent, pickedChance, pickTeams, tipOff } from './picks';
 
 const pick = { home_team: 'LAL', away_team: 'DEN', home_win_prob: 0.384 };
 
@@ -26,4 +26,18 @@ test('a Pick at exactly 0.5 goes to the home team, at 50%', () => {
 test('a Void or unscored Pick has no final score', () => {
   expect(finalScore({ result: null })).toBeNull();
   expect(finalScore({})).toBeNull();
+});
+
+// A Slate's date is US Eastern; the viewer may be a day ahead of it.
+test.each([
+  ['America/New_York', '2026-12-05', '2026-12-06T00:30:00Z', '7:30 PM EST'],
+  ['America/New_York', '2026-12-05', '2026-12-06T03:30:00Z', '10:30 PM EST'],
+  ['Asia/Tokyo', '2026-12-05', '2026-12-06T00:30:00Z', 'Dec 6, 9:30 AM GMT+9'],
+  ['Europe/London', '2026-12-05', '2026-12-06T03:30:00Z', 'Dec 6, 3:30 AM GMT'],
+  // US clocks fall back at 2am ET on Nov 1, 2026 and spring forward on Mar 14, 2027.
+  ['America/New_York', '2026-11-01', '2026-11-02T00:30:00Z', '7:30 PM EST'],
+  ['America/New_York', '2027-03-14', '2027-03-14T23:30:00Z', '7:30 PM EDT'],
+  ['Asia/Tokyo', '2027-03-14', '2027-03-14T23:30:00Z', 'Mar 15, 8:30 AM GMT+9'],
+])('in %s, a Tip-off on the %s Slate at %s reads %s', (timeZone, slate, utc, shown) => {
+  expect(tipOff({ slate, tip_off_utc: utc }, timeZone)).toBe(shown);
 });
