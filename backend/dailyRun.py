@@ -11,7 +11,8 @@ One run:
 2. Fetches every Slate from the day after the latest recorded game (at the
    latest, yesterday) through today. Normally that is yesterday and today; after
    a missed day it catches up, and with no team games yet it starts from the
-   beginning of the season.
+   beginning of the season. It also refetches the Slate of any Pick past its
+   Tip-off that has no result yet, until that game is final or postponed.
 3. Records each counting game's final score or postponement in the results
    file (a postponed game's Pick becomes a Void Pick), then maps each finished
    game's team box scores into the 2024-25 training column names and appends
@@ -43,7 +44,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from espnFeed import EASTERN, EspnFeed, parse_box_score, parse_scoreboard
+from espnFeed import EASTERN, EspnFeed, parse_box_score, parse_scoreboard, parse_tip_off
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveRecord import every_pick_counts, live_record
@@ -109,7 +110,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     results = _read_csv(results_text, RESULT_COLUMNS, results_path)
 
     # 1. Fetch and check every response before touching any file.
-    slates = _slates_to_fetch(team_games, today)
+    slates = _slates_to_fetch(team_games, today, picks, results, now)
     games = [g for day in slates for g in parse_scoreboard(feed.scoreboard(day), day)]
 
     recorded = set(team_games['Game_ID'])
@@ -187,14 +188,26 @@ def _read_csv(text, columns, path):
     return frame
 
 
-def _slates_to_fetch(team_games, today):
+def _slates_to_fetch(team_games, today, picks, results, now):
+    """
+    The catch-up window, plus the Slate of every Pick whose game has tipped off
+    but has no result yet (it was still being played, say), so no Pick is left
+    unscored. Such a Slate is fetched again each run until the game is final
+    or postponed.
+    """
     yesterday = today - timedelta(days=1)
     if len(team_games):
         start = min(yesterday, date.fromisoformat(team_games['GAME_DATE_REAL'].max())
                     + timedelta(days=1))
     else:
         start = min(yesterday, SEASON_FIRST_SLATE)
-    return [start + timedelta(days=i) for i in range((today - start).days + 1)]
+    days = {start + timedelta(days=i) for i in range((today - start).days + 1)}
+    settled = set(results['GAME_ID'])
+    for game_id, tip_off_text in zip(picks['GAME_ID'], picks['TIP_OFF_UTC']):
+        tip_off = parse_tip_off(tip_off_text, f'{PICKS_FILE} {game_id}')
+        if game_id not in settled and tip_off <= now:
+            days.add(tip_off.astimezone(EASTERN).date())
+    return sorted(days)
 
 
 # ---------------------------------------------------------------- results

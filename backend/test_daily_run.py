@@ -519,6 +519,39 @@ def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked
     assert '401910152' in [p['game_id'] for p in record['today']]
 
 
+def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
+    """
+    MIN @ SAC on 2026-11-29 (401910060) is still being played when the next
+    morning's run looks: the other nine finals move the team games on to
+    2026-11-29, so the run after that would start from 2026-11-30. Its Pick
+    must still be scored once ESPN shows it final (MIN won 116-98).
+    """
+    in_progress = recorded('scoreboard_20261130.json')['events'][0]['status']
+    night = recorded('scoreboard_20261129.json')
+    event = next(e for e in night['events'] if e['id'] == '401910060')
+    event['status'] = copy.deepcopy(in_progress)
+    event['competitions'][0]['status'] = copy.deepcopy(in_progress)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
+            '20261129': night, '20261130': today_before_tip_off()}))
+        unscored = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        run(live, '2026-12-01T15:00:00', FakeFeed())
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert '401910060' not in unscored, 'a game in progress was given a result'
+    sac = results['401910060']
+    assert (sac['STATUS'], sac['HOME_POINTS'], sac['AWAY_POINTS'], sac['HOME_WON']) == \
+        ('final', '98', '116', '0')
+    [version] = record['model_versions']
+    assert version['scored_games'] == 10
+    assert '401910060' in [p['game_id'] for p in record['recent']]
+
+
 # A small hand-made record. Picks with made-up probabilities for 2026-11-29's
 # games (outcomes from scoreboard_20261129.json) and one earlier game whose
 # result is already committed. NEWER is a second Model Version.
