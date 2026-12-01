@@ -353,6 +353,9 @@ build/
 dist/
 out/
 
+# Local working folder for the launch video (docs/media holds the published copy)
+brag-output/
+
 # Package manager lock files (uncomment if you want to ignore them)
 # package-lock.json
 # yarn.lock
