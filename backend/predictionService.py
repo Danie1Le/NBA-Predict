@@ -44,15 +44,21 @@ class PredictionService:
             traceback.print_exc()
             return None
 
-    async def train_models_if_needed(self) -> bool:
-        """Train models if they don't exist"""
+    async def train_models_if_needed(self, model_type: str) -> bool:
+        """
+        Train the selectable models on first request for one of them.
+
+        The logistic regression is never trained here: it is the frozen
+        picking model, loaded from its committed file at startup.
+        """
         try:
             if self.data_loader.model_cache is None:
                 return False
-            
-            # Check if models are already trained
+
+            # Nothing to do if the requested model is ready, or if the others
+            # were already trained once (an unavailable model then falls back).
             available_models = self.data_loader.model_cache.get_available_models()
-            if len(available_models) > 0:
+            if model_type in available_models or self.data_loader.model_cache.others_trained:
                 return True
             
             print("🚀 Training models on prediction request...")
@@ -95,7 +101,7 @@ class PredictionService:
                 return None
             
             # Train models if needed
-            if not await self.train_models_if_needed():
+            if not await self.train_models_if_needed(model_type):
                 return None
             
             # Use the fastest available model if requested model not available
@@ -151,7 +157,9 @@ class PredictionService:
                 "home_win_probability": home_win_prob,
                 "away_win_probability": away_win_prob,
                 "confidence": confidence,
-                "model_used": model_to_use
+                "model_used": model_to_use,
+                "model_version": (self.data_loader.model_cache.model_version
+                                  if model_to_use == 'logreg' else None),
             }
             
         except Exception as e:

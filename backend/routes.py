@@ -99,6 +99,13 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
     @router.get("/models")
     async def get_available_models():
         """Get list of available models and their status"""
+        info = _model_status()
+        # The Model Version of the frozen logistic regression that makes Picks.
+        info["model_version"] = (data_loader.model_cache.model_version
+                                 if data_loader.model_cache else None)
+        return info
+
+    def _model_status():
         if data_loader.model_cache is None:
             return {
                 "available_models": ["xgb", "rf", "logreg"],

@@ -1,0 +1,2 @@
+# The frozen model is hashed into the Model Version; never let git touch its bytes.
+*.pkl binary

@@ -22,6 +22,8 @@ class PredictionResponse(BaseModel):
     away_win_probability: float
     confidence: str
     model_used: str
+    # Set only for the frozen logistic regression, the model that makes Picks.
+    model_version: Optional[str] = None
 
 
 class TeamInfo(BaseModel):

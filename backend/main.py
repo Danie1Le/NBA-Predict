@@ -10,12 +10,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Import our modular components
 from dataLoader import DataLoader
+from frozenModel import PICKING_MODEL_PATH
 from predictionService import PredictionService
 from routes import create_routes
 
 
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application"""
+def create_app(picking_model_path=PICKING_MODEL_PATH) -> FastAPI:
+    """
+    Create and configure the FastAPI application.
+
+    picking_model_path is the committed, frozen logistic regression the API
+    serves; it is loaded at startup, never trained.
+    """
     
     # Initialize FastAPI app
     app = FastAPI(
@@ -34,7 +40,7 @@ def create_app() -> FastAPI:
     )
     
     # Initialize services
-    data_loader = DataLoader()
+    data_loader = DataLoader(picking_model_path)
     prediction_service = PredictionService(data_loader)
     
     # Create and include routes

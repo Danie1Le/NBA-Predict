@@ -11,6 +11,7 @@ from pathlib import Path
 # Add src directory to path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
+from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from trainModel import train_model
 
 # Lazy imports for deep learning frameworks
@@ -45,11 +46,21 @@ class ModelCache:
     Cache system for pre-trained models to enable fast switching
     """
     
-    def __init__(self, cache_dir="model_cache"):
+    def __init__(self, cache_dir="model_cache", picking_model_path=PICKING_MODEL_PATH):
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(exist_ok=True)
+        self.picking_model_path = Path(picking_model_path)
         self.models = {}
-        self.is_trained = False
+        # The logistic regression is the frozen picking model: it is loaded
+        # from the committed file and never trained here (docs/adr/0002).
+        self._load_picking_model()
+        self.model_version = model_version(self.picking_model_path)
+        self.is_trained = True
+        # Whether the other, selectable models have been trained or loaded.
+        self.others_trained = False
+
+    def _load_picking_model(self):
+        self.models['logreg'] = load_picking_model(self.picking_model_path)
     
     def train_all_models(self, X, y, quick_mode=True):
         """
@@ -77,7 +88,8 @@ class ModelCache:
         print("\n1. Training Traditional ML Models")
         print("-" * 40)
         
-        traditional_models = ['xgb', 'rf', 'logreg']
+        # logreg is not here: it is the frozen picking model, never retrained.
+        traditional_models = ['xgb', 'rf']
         for model_type in traditional_models:
             try:
                 print(f"Training {model_type.upper()}...")
@@ -139,7 +151,7 @@ class ModelCache:
         else:
             print("⚠️ Ensemble model not available - skipping ensemble model")
         
-        self.is_trained = True
+        self.others_trained = True
         print(f"\n🎉 All models trained! Ready for fast switching.")
         
         return self.models
@@ -174,7 +186,9 @@ class ModelCache:
         cache_file = self.cache_dir / filename
         
         # Save models (excluding scaler which is handled separately)
-        models_to_save = {k: v for k, v in self.models.items() if k != 'pytorch_scaler'}
+        # The frozen logreg already lives in its committed file.
+        models_to_save = {k: v for k, v in self.models.items()
+                          if k not in ('pytorch_scaler', 'logreg')}
         
         with open(cache_file, 'wb') as f:
             pickle.dump(models_to_save, f)
@@ -200,14 +214,17 @@ class ModelCache:
         
         try:
             with open(cache_file, 'rb') as f:
-                self.models = pickle.load(f)
-            
+                cached = pickle.load(f)
+
             # Load scaler if it exists
             if scaler_file.exists():
                 with open(scaler_file, 'rb') as f:
-                    self.models['pytorch_scaler'] = pickle.load(f)
-            
-            self.is_trained = True
+                    cached['pytorch_scaler'] = pickle.load(f)
+
+            # A cache never overrides the committed picking model.
+            cached.pop('logreg', None)
+            self.models.update(cached)
+            self.others_trained = True
             print(f"✅ Models loaded from {cache_file}")
             print(f"Available models: {list(self.models.keys())}")
             return True

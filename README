@@ -53,12 +53,15 @@ NBA-Predict/
 │ ├── preprocessing.py        # raw box scores -> one pre-game row per matchup
 │ ├── featureEngineering.py   # difference features + the shipped feature list
 │ ├── trainModel.py           # model definitions and the date-ordered split
-│ ├── modelCache.py           # trains and caches models for fast switching
+│ ├── frozen/logreg-2024-25.pkl  # the committed picking model (its hash is the Model Version)
+│ ├── frozenModel.py          # loads, hashes and regenerates the picking model
+│ ├── modelCache.py           # serves the frozen model, trains the others for switching
 │ ├── dataLoader.py           # loads data, models and current team state
 │ ├── predictionService.py    # builds a prediction from two teams' current form
 │ ├── routes.py / main.py     # FastAPI app
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
-│ └── test_leakage.py         # guards against the model seeing the future
+│ ├── test_leakage.py         # guards against the model seeing the future
+│ └── test_frozen_model.py    # the committed model matches a fresh train and its hash
 │
 ├── frontend/                 # React app
 │ └── src/components/
@@ -127,3 +130,35 @@ model wins here — with ~1,000 training games the tree ensembles overfit.
   efficiency (own and allowed), turnover rate, offensive rebound share
 - Season-to-date record, split by home and away
 - Rest days and back-to-back flags
+
+---
+
+## 🧊 Frozen picking model (Model Version)
+
+The shipped logistic regression is trained once on every 2024-25 game, with the
+12 shipped features and settings, and committed as
+`backend/frozen/logreg-2024-25.pkl`. It is the one model file the `*.pkl`
+gitignore lets through (see `docs/adr/0002`). scikit-learn is pinned to an
+exact version in `backend/requirements.txt` so the file loads the same way
+everywhere. The API loads this file at startup instead of training it; the
+random forest and XGBoost are still trained on first use and stay selectable.
+
+Its **Model Version** is the SHA-256 of the file, which anyone can check:
+
+```bash
+sha256sum backend/frozen/logreg-2024-25.pkl
+```
+
+`cd backend && python test_frozen_model.py` checks that the committed model
+gives the same probabilities as a fresh train and that its hash is the
+reported Model Version.
+
+To regenerate the file:
+
+```bash
+cd backend
+python frozenModel.py
+```
+
+Regenerating it is not a refresh. Any new file is a new Model Version with
+its own Live Record, so never overwrite the file a live record is using.
