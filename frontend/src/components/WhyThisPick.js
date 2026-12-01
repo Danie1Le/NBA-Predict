@@ -47,13 +47,13 @@ const WhyThisPick = ({ contributions, awayTeam, homeTeam, colors, caption }) => 
 
     {contributions && (
       <>
-        <ol className="flex flex-col">
+        <ol className="flex flex-col gap-1">
           {contributions.filter(shows).map(({ feature, contribution }) => {
             const home = contribution >= 0;
             return (
               <li
                 key={feature}
-                className="flex min-h-11 items-center justify-between gap-3 rounded-control px-3 odd:bg-ground"
+                className="flex min-h-11 items-center justify-between gap-3"
               >
                 <span className="min-w-0 text-body text-ink">{INPUT_LABELS[feature] ?? feature}</span>
                 <span className="inline-flex shrink-0 items-center gap-2 text-body tabular-nums text-muted">
