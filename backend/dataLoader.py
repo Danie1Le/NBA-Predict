@@ -3,25 +3,42 @@ Data loading and management for NBA Game Predictor
 """
 
 import pandas as pd
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+# The daily run owns the 2026-27 team games; the API reads them, and builds form
+# from them, exactly as the daily run does, so a Prediction and a Pick for the
+# same teams on the same day differ only in rest and back-to-back.
+from dailyRun import (LIVE_DIR, SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, TEAM_GAMES_FILE,
+                      _form, _read_csv, _read_text, _team_state)
 from frozenModel import PICKING_MODEL_PATH
 from modelCache import ModelCache
-from preprocessing import current_team_state, load_and_clean_data
+from preprocessing import current_team_state, load_and_clean_data, load_team_games
 from featureEngineering import MODEL_FEATURES, create_features
+
+LIVE_SEASON = '2026-27'
+# The training season, used for form while live/ has no 2026-27 team games yet.
+FALLBACK_SEASON = '2024-25'
 
 
 class DataLoader:
     """Handles all data loading and model management"""
-    
-    def __init__(self, picking_model_path=PICKING_MODEL_PATH):
+
+    def __init__(self, picking_model_path=PICKING_MODEL_PATH, live_dir=LIVE_DIR):
         self.picking_model_path = picking_model_path
+        self.live_dir = Path(live_dir)
+        # games_df is the 2024-25 training data. Form (team_state, team_games)
+        # is 2026-27's when live/ has team games, else 2024-25's; form_season
+        # says which, and form_through is the date of its latest game.
         self.games_df: Optional[pd.DataFrame] = None
         self.teams_df: Optional[pd.DataFrame] = None
         self.team_map: Optional[Dict] = None
         self.features: Optional[List[str]] = None
         self.team_state: Optional[pd.DataFrame] = None
+        self.team_games: Optional[pd.DataFrame] = None
+        self.form_season: Optional[str] = None
+        self.form_through: Optional[str] = None
         self.model_cache: Optional[ModelCache] = None
-    
+
     def load_teams_data(self, data_dir: str = 'Data') -> Tuple[pd.DataFrame, Dict]:
         """Load teams data and create team mapping"""
         teams_df = pd.read_csv(f'{data_dir}/NBA_TEAMS.csv')
@@ -57,8 +74,9 @@ class DataLoader:
 
             # Each team's form and rating going into their next game, which is
             # what a prediction for an unscheduled matchup has to work from.
-            self.team_state = current_team_state(f'{data_dir}/NBA_GAMES.csv')
-            
+            self.load_form(data_dir)
+            print(f"🏀 Form: {self.form_season} season, through {self.form_through}")
+
             # Load models
             await self.load_models(cache_dir)
             
@@ -101,130 +119,79 @@ class DataLoader:
             print(f"❌ Error loading models: {e}")
             self.model_cache = None
             return False
-    
-    def get_team_stats(self, team_id: int) -> Optional[dict]:
-        """Get detailed stats for a specific team"""
-        if self.games_df is None or self.team_map is None:
-            return None
-        
+
+    def load_form(self, data_dir: str = 'Data') -> None:
+        """
+        Build form from the committed 2026-27 team games in live_dir. While
+        there are none (or they cannot be read), fall back to 2024-25's form so
+        the app keeps working, and say so in form_season.
+        """
+        path = self.live_dir / TEAM_GAMES_FILE
         try:
-            # Get team games - team can be either home or away
-            home_games = self.games_df[self.games_df['HOME_TEAM_ID'] == team_id].sort_values('GAME_DATE_REAL', ascending=False)
-            away_games = self.games_df[self.games_df['AWAY_TEAM_ID'] == team_id].sort_values('GAME_DATE_REAL', ascending=False)
-            
-            if len(home_games) == 0 and len(away_games) == 0:
-                return None
-            
-            # Combine all games for this team
-            all_games = []
-            
-            # Process home games
-            for _, game in home_games.iterrows():
-                all_games.append({
-                    'GAME_DATE_REAL': game['GAME_DATE_REAL'],
-                    'Game_ID': game['Game_ID'],
-                    'WON': game['HOME_WON'],  # 1 if home team won, 0 if lost
-                    'PTS': game['HOME_PTS'],
-                    'FG_PCT': game['HOME_FG_PCT'],
-                    'FG3_PCT': game['HOME_FG3_PCT'],
-                    'FT_PCT': game['HOME_FT_PCT'],
-                    'REB': game['HOME_REB'],
-                    'AST': game['HOME_AST'],
-                    'TOV': game['HOME_TOV']
-                })
-            
-            # Process away games
-            for _, game in away_games.iterrows():
-                all_games.append({
-                    'GAME_DATE_REAL': game['GAME_DATE_REAL'],
-                    'Game_ID': game['Game_ID'],
-                    'WON': 1 - game['HOME_WON'],  # 1 if away team won, 0 if lost
-                    'PTS': game['AWAY_PTS'],
-                    'FG_PCT': game['AWAY_FG_PCT'],
-                    'FG3_PCT': game['AWAY_FG3_PCT'],
-                    'FT_PCT': game['AWAY_FT_PCT'],
-                    'REB': game['AWAY_REB'],
-                    'AST': game['AWAY_AST'],
-                    'TOV': game['AWAY_TOV']
-                })
-            
-            # Convert to DataFrame and sort by date
-            team_games_df = pd.DataFrame(all_games).sort_values('GAME_DATE_REAL', ascending=False)
-            
-            # Remove duplicates
-            team_games_df = team_games_df.drop_duplicates(subset=['Game_ID'])
-            
-            # Calculate stats with error handling
-            def safe_mean(series):
-                try:
-                    return float(series.mean()) if len(series) > 0 else 0.0
-                except:
-                    return 0.0
-            
-            def safe_sum(series):
-                try:
-                    return int(series.sum()) if len(series) > 0 else 0
-                except:
-                    return 0
-            
-            # Get last 5 and 10 games
-            last_5_games = team_games_df.head(5)
-            last_10_games = team_games_df.head(10)
-            
-            # Last 5 games stats
-            last_5_stats = {
-                'wins': safe_sum(last_5_games['WON']),
-                'games': len(last_5_games),
-                'PTS': safe_mean(last_5_games['PTS']),
-                'FG_PCT': safe_mean(last_5_games['FG_PCT']),
-                'FG3_PCT': safe_mean(last_5_games['FG3_PCT']),
-                'FT_PCT': safe_mean(last_5_games['FT_PCT']),
-                'REB': safe_mean(last_5_games['REB']),
-                'AST': safe_mean(last_5_games['AST']),
-                'TOV': safe_mean(last_5_games['TOV'])
-            }
-            
-            # Last 10 games stats
-            last_10_stats = {
-                'wins': safe_sum(last_10_games['WON']),
-                'games': len(last_10_games)
-            }
-            
-            # Season stats (all games)
-            season_stats = {
-                'wins': safe_sum(team_games_df['WON']),
-                'games': len(team_games_df),
-                'win_pct': safe_mean(team_games_df['WON']),
-                'PTS': safe_mean(team_games_df['PTS']),
-                'FG_PCT': safe_mean(team_games_df['FG_PCT']),
-                'FG3_PCT': safe_mean(team_games_df['FG3_PCT']),
-                'FT_PCT': safe_mean(team_games_df['FT_PCT'])
-            }
-            
-            return {
-                'team_id': team_id,
-                'team_name': self.team_map.get(team_id, f"Team {team_id}"),
-                'abbreviation': self.team_map.get(team_id, f"T{team_id}"),
-                'season_wins': season_stats['wins'],
-                'season_games': season_stats['games'],
-                'season_win_pct': season_stats['win_pct'],
-                'season_pts': season_stats['PTS'],
-                'season_fg_pct': season_stats['FG_PCT'],
-                'season_fg3_pct': season_stats['FG3_PCT'],
-                'season_ft_pct': season_stats['FT_PCT'],
-                'last_5_wins': last_5_stats['wins'],
-                'last_5_games': last_5_stats['games'],
-                'last_5_pts': last_5_stats['PTS'],
-                'last_5_fg_pct': last_5_stats['FG_PCT'],
-                'last_5_fg3_pct': last_5_stats['FG3_PCT'],
-                'last_5_ft_pct': last_5_stats['FT_PCT'],
-                'last_5_reb': last_5_stats['REB'],
-                'last_5_ast': last_5_stats['AST'],
-                'last_5_tov': last_5_stats['TOV'],
-                'last_10_wins': last_10_stats['wins'],
-                'last_10_games': last_10_stats['games']
-            }
-            
+            live = _read_csv(_read_text(path), TEAM_GAMES_COLUMNS, path)
         except Exception as e:
-            print(f"Error getting team stats: {e}")
+            print(f"⚠️ Could not read {path} ({e}); using {FALLBACK_SEASON} form")
+            live = None
+
+        if live is not None and len(live):
+            self.team_state, _ = _team_state(live)
+            self.team_games = load_team_games(str(path), SEASON_FIRST_SLATE.isoformat())
+            self.form_season = LIVE_SEASON
+        else:
+            training_csv = f'{data_dir}/NBA_GAMES.csv'
+            self.team_state = current_team_state(training_csv)
+            self.team_games = load_team_games(training_csv)
+            self.form_season = FALLBACK_SEASON
+        self.form_through = self.team_games['GAME_DATE_REAL'].max().date().isoformat()
+
+    def team_form(self, team_id: int) -> pd.Series:
+        """
+        A team's state going into its next game, as the daily run reads it for
+        a Pick. A team with no games in the form has a 1500 Elo and no form yet.
+        """
+        return _form(self.team_state, team_id)
+
+    def get_team_stats(self, team_id: int) -> Optional[dict]:
+        """
+        The team-stats numbers for one team, from the same team games as the
+        form: the season so far, then the last 5 and last 10 games. A known
+        team with no games yet gets zeros; an unknown team gets None.
+        """
+        if self.team_games is None or self.team_map is None or team_id not in self.team_map:
             return None
+
+        games = (self.team_games[self.team_games['Team_ID'] == team_id]
+                 .sort_values(['GAME_DATE_REAL', 'Game_ID'], ascending=False))
+        last_5, last_10 = games.head(5), games.head(10)
+
+        def mean(frame, column):
+            return float(frame[column].mean()) if len(frame) else 0.0
+
+        def wins(frame):
+            return int(frame['WON'].sum())
+
+        return {
+            'team_id': team_id,
+            'team_name': self.team_map[team_id],
+            'abbreviation': self.team_map[team_id],
+            'season_wins': wins(games),
+            'season_games': len(games),
+            'season_win_pct': mean(games, 'WON'),
+            'season_pts': mean(games, 'PTS'),
+            'season_fg_pct': mean(games, 'FG_PCT'),
+            'season_fg3_pct': mean(games, 'FG3_PCT'),
+            'season_ft_pct': mean(games, 'FT_PCT'),
+            'last_5_wins': wins(last_5),
+            'last_5_games': len(last_5),
+            'last_5_pts': mean(last_5, 'PTS'),
+            'last_5_fg_pct': mean(last_5, 'FG_PCT'),
+            'last_5_fg3_pct': mean(last_5, 'FG3_PCT'),
+            'last_5_ft_pct': mean(last_5, 'FT_PCT'),
+            'last_5_reb': mean(last_5, 'REB'),
+            'last_5_ast': mean(last_5, 'AST'),
+            'last_5_tov': mean(last_5, 'TOV'),
+            'last_10_wins': wins(last_10),
+            'last_10_games': len(last_10),
+            'form_season': self.form_season,
+            'form_through': self.form_through,
+        }

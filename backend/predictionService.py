@@ -19,24 +19,28 @@ class PredictionService:
         """
         Build one feature row for a matchup that hasn't been played.
 
-        Both teams' current form and ratings come from data_loader.team_state,
-        which is each team's state after their most recent game. An earlier
-        version replayed the teams' last game row instead, which meant every
-        prediction was built from stats that stopped one game short.
+        Both teams' current form and ratings come from data_loader.team_form,
+        each team's state after their most recent game: the same 2026-27 form
+        the daily run's Picks use, or 2024-25's while there is none. Rest is
+        left equal, so a Prediction differs from that day's Pick only in rest
+        and back-to-back.
         """
         try:
-            state = self.data_loader.team_state
             features = self.data_loader.features
-            if state is None or features is None:
+            team_map = self.data_loader.team_map
+            if self.data_loader.team_state is None or features is None or team_map is None:
                 return None
 
-            missing = [t for t in (home_team_id, away_team_id) if t not in state.index]
-            if missing:
-                print(f"Warning: no games on record for team(s) {missing}")
+            unknown = [t for t in (home_team_id, away_team_id) if t not in team_map]
+            if unknown:
+                print(f"Warning: unknown team(s) {unknown}")
                 return None
 
-            row = matchup_features(state.loc[home_team_id], state.loc[away_team_id])
-            return {name: float(row.get(name, 0.0)) for name in features}
+            row = matchup_features(self.data_loader.team_form(home_team_id),
+                                   self.data_loader.team_form(away_team_id))
+            # A team with no games yet has no form: NaN, as in its Pick, which
+            # the model's pipeline imputes.
+            return {name: float(row.get(name, np.nan)) for name in features}
 
         except Exception as e:
             print(f"Error creating prediction input: {e}")
@@ -160,6 +164,8 @@ class PredictionService:
                 "model_used": model_to_use,
                 "model_version": (self.data_loader.model_cache.model_version
                                   if model_to_use == 'logreg' else None),
+                "form_season": self.data_loader.form_season,
+                "form_through": self.data_loader.form_through,
             }
             
         except Exception as e:
