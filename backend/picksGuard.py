@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
+from liveFiles import parse_utc
+
 
 def append_only_problems(old_text, new_text):
     """
@@ -79,7 +81,7 @@ class PickCommit(NamedTuple):
 
     @property
     def tip_off_utc(self):
-        return _utc(self.row['TIP_OFF_UTC'])
+        return parse_utc(self.row['TIP_OFF_UTC'])
 
     @property
     def why_not_counted(self):
@@ -91,7 +93,7 @@ class PickCommit(NamedTuple):
         published = self.row.get('PUBLISHED_UTC') or ''
         if not published:
             return 'no published time'
-        if self.committed_utc < _utc(published):
+        if self.committed_utc < parse_utc(published):
             return 'committed before it was published'
         return ''
 
@@ -176,10 +178,6 @@ def _identity(info, role):
 
 def _row_key(row):
     return tuple(sorted((str(k), str(v)) for k, v in row.items()))
-
-
-def _utc(text):
-    return datetime.fromisoformat(text.replace('Z', '+00:00')).astimezone(timezone.utc)
 
 
 def _locate(picks_path):

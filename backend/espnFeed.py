@@ -17,8 +17,10 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
+
+from liveFiles import parse_utc
 
 EASTERN = ZoneInfo('America/New_York')
 
@@ -153,14 +155,11 @@ def _int(text, where):
 
 
 def parse_tip_off(text, where=''):
-    """ESPN writes '2026-11-25T22:00Z' (no seconds)."""
+    """ESPN writes '2026-11-25T22:00Z' (no seconds). FeedError naming where if it's off."""
     try:
-        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
-    except (AttributeError, ValueError):
-        raise FeedError(f'{where}: bad date {text!r}') from None
-    if parsed.tzinfo is None:
-        raise FeedError(f'{where}: date {text!r} has no time zone')
-    return parsed.astimezone(timezone.utc)
+        return parse_utc(text)
+    except ValueError as exc:
+        raise FeedError(f'{where}: bad date: {exc}') from None
 
 
 def _season_type(event, competition, where):

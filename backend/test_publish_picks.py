@@ -83,7 +83,8 @@ def set_up(tmp, picks_before):
     (seed / 'backend').mkdir()
     (seed / 'live').mkdir()
     (seed / '.github' / 'scripts').mkdir(parents=True)
-    shutil.copy(BACKEND / 'picksGuard.py', seed / 'backend' / 'picksGuard.py')
+    for module in ('picksGuard.py', 'liveFiles.py'):   # the guard and its imports
+        shutil.copy(BACKEND / module, seed / 'backend' / module)
     shutil.copy(SCRIPT, seed / '.github' / 'scripts' / 'publish-picks.sh')
     (seed / 'live' / 'picks.csv').write_bytes(picks_before.encode('utf-8'))
     stand_in_daily_run(seed, picks_before)

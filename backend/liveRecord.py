@@ -49,10 +49,10 @@ from the values the Pick stored, never from rebuilt team state (ADR-0004).
 """
 
 import math
-from datetime import datetime
 
 from espnFeed import EASTERN
 from featureEngineering import MODEL_FEATURES
+from liveFiles import parse_utc
 
 HOME_BASELINE_PROBABILITY = 0.541
 RECENT_PICKS = 20
@@ -110,7 +110,7 @@ def _as_of(entries):
 # ---------------------------------------------------------------- one Pick
 
 def _slate_of(utc_text):
-    return datetime.fromisoformat(utc_text.replace('Z', '+00:00')).astimezone(EASTERN).date()
+    return parse_utc(utc_text).astimezone(EASTERN).date()
 
 
 def _entry(pick, result, models, counted):
