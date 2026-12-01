@@ -6,9 +6,9 @@ Live demo: https://danie1le.github.io/NBA-Predict/
 
 Live Record: https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
 
-[![Halfcourt launch video: the half-court for Pacers at Cavaliers, 40% to 60%](docs/media/brag.jpg)](docs/media/brag.mp4)
+https://github.com/user-attachments/assets/7615c711-5fcc-4f56-ab8f-921efd2773db
 
-The 20-second video shows the bot's commit of the Dec 1 Picks, the half-court for one game, Tonight's Picks, Why this pick, and the 2024-25 Backtest against the Home Baseline.
+The 20-second video shows the bot's commit of the Dec 1 Picks, the half-court for one game, Tonight's Picks, Why this pick, and the 2024-25 Backtest against the Home Baseline. If the player does not load, [open the video file](docs/media/brag.mp4).
 
 Halfcourt predicts NBA games from team-level form. The model is trained on the
 2024-25 season, and through 2026-27 it publishes a timestamped Pick for every
