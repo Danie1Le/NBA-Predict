@@ -131,7 +131,7 @@ behind it. `.github/workflows/pages.yml` builds `frontend/` with the base path
 run, and by hand. The build bundles the files the daily run commits to `live/`:
 
 - `live_record.json`: the Live Record summary;
-- `model.json`: the frozen Model Version's parameters (feature order, the
+- `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
 - `form.json`: each team's 2026-27 form, as the matchup row's inputs and the
   team-stats numbers.
