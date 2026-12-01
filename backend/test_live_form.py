@@ -8,6 +8,7 @@ copied from the code under test.
 """
 
 import csv
+import json
 import pickle
 import shutil
 import sys
@@ -19,10 +20,11 @@ from pathlib import Path
 import numpy as np
 
 from dailyRun import PICKS_FILE
+from liveFiles import FORM_FILE
 from featureEngineering import MODEL_FEATURES
 from frozenModel import PICKING_MODEL_PATH
 from test_daily_run import (STARTING_TEAM_GAMES, TEAM_GAMES_FILE, morning_feed, moved, recorded,
-                            run, season_feed, shift_to, starting_live_folder,
+                            run, season_feed, shift_to, starting_live_folder, utc,
                             today_before_tip_off)
 from test_frozen_model import api_for
 
@@ -204,12 +206,37 @@ def test_after_the_october_rollover_the_api_serves_the_new_seasons_form():
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
         run(live, '2027-10-27T15:00:00', feed)
-        with api_for(live_dir=live) as client:
+        with api_for(live_dir=live, clock=lambda: utc('2027-10-27T15:00:00')) as client:
             stats = client.get('/team-stats/1610612739')
 
     assert stats['season_games'] == 1 and stats['season_pts'] == 119.0, stats
     assert stats['form_season'] == '2027-28'
     assert stats['form_through'] == '2027-10-26'
+
+
+
+def test_from_1_october_until_the_first_game_the_api_serves_the_new_season_as_the_daily_run_does():
+    """
+    On 1 Oct 2027 live/ holds only 2026-27's team games. The daily run's form.json
+    says 2027-28 with no games yet; the API must say the same, and serve fresh
+    form (no games, a 1500 Elo prediction) rather than last season's.
+    """
+    clock = lambda: utc('2027-10-01T15:00:00')
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2027-10-01T15:00:00')
+        form = json.loads((live / FORM_FILE).read_text(encoding='utf-8'))
+        with api_for(live_dir=live, clock=clock) as client:
+            stats = client.get(f'/team-stats/{TEAMS[0]}')
+            body = client.post('/predict', json={'home_team_id': TEAMS[0],
+                                                 'away_team_id': TEAMS[1],
+                                                 'model_type': 'logreg'})
+
+    assert form['season'] == '2027-28' and form['through'] is None
+    assert stats['form_season'] == body['form_season'] == form['season']
+    assert stats['form_through'] is None and body['form_through'] is None
+    assert stats['season_games'] == 0
+    assert 0 < body['home_win_probability'] < 1
 
 
 if __name__ == '__main__':

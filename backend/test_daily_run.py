@@ -1068,6 +1068,23 @@ def test_the_october_rollover_picks_the_new_seasons_games_from_fresh_form():
     assert fresh_both, 'no Pick between two teams yet to play in 2027-28'
 
 
+def test_the_season_turns_over_on_1_october_eastern_time():
+    """
+    The run names its season from today's date in New York, not UTC: 30 Sep is
+    still 2026-27 (even at 02:00Z on 1 Oct, which is 22:00 on 30 Sep in New
+    York), and 1 Oct is 2027-28.
+    """
+    for now, season in [('2027-09-30T15:00:00', '2026-27'),
+                        ('2027-10-01T02:00:00', '2026-27'),
+                        ('2027-10-01T04:00:00', '2027-28'),
+                        ('2027-10-01T15:00:00', '2027-28')]:
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            run(live, now, FakeFeed())
+            form = json.loads((live / FORM_FILE).read_text(encoding='utf-8'))
+        assert form['season'] == season, (now, form['season'])
+
+
 def test_june_playoff_games_count_in_the_season_they_finish():
     """
     Finals week, 2027-06-10, is still 2026-27: its playoff games are picked
