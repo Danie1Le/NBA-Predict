@@ -60,9 +60,9 @@ Z_95 = 1.959963984540054
 
 def every_pick_counts(pick):
     """
-    The default for which Picks may be scored. The commit-time rule (a Pick
-    counts only if the commit adding it reached GitHub before Tip-off) plugs in
-    here as a different predicate.
+    The default for which Picks may be scored, for folders outside git. The
+    real daily run passes the commit-time rule instead (a Pick counts only if
+    the commit adding it is timestamped before Tip-off; see picksGuard.py).
     """
     return True
 

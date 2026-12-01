@@ -21,7 +21,9 @@ One run:
    so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
-   from the Picks and results files alone.
+   from the Picks and results files alone. Run from the command line, it
+   scores only Picks whose commit is timestamped before Tip-off (picksGuard.py),
+   so it needs the repository's full git history.
 
 Every response is fetched and checked before anything is written, so a
 malformed feed fails the run and leaves every file as it was. Running again on
@@ -48,6 +50,7 @@ from espnFeed import EASTERN, EspnFeed, parse_box_score, parse_scoreboard, parse
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveRecord import every_pick_counts, live_record
+from picksGuard import commit_time_rule
 from preprocessing import ELO_START, HISTORY_COLS, current_team_state
 
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -433,7 +436,10 @@ def main(argv=None):
     ap.add_argument('--live-dir', default=str(LIVE_DIR),
                     help='live data folder (default: live/ at the repo root)')
     args = ap.parse_args(argv)
-    report = daily_run(lambda: datetime.now(timezone.utc), EspnFeed(), args.live_dir)
+    # Only Picks committed before their Tip-off count toward the Live Record.
+    counted = commit_time_rule(Path(args.live_dir) / PICKS_FILE)
+    report = daily_run(lambda: datetime.now(timezone.utc), EspnFeed(), args.live_dir,
+                       counted=counted)
     for key, value in report.items():
         print(f'{key}: {value}')
     return report
