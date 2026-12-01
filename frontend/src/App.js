@@ -10,7 +10,7 @@ import TopBar, { SOURCE_URL } from './components/TopBar';
 import WhyThisPick from './components/WhyThisPick';
 import { formatDate } from './formatDate';
 import { contributions, homeWinProbability, topContributions } from './matchup';
-import { findByAbbreviation, matchupColors, TEAMS } from './teams';
+import { findByAbbreviation, matchupColors, TEAMS, teamFill } from './teams';
 // Bundled at build time from live/ (scripts/bundleLiveFiles.js); each is null
 // until the daily run first publishes it. The site makes no network requests.
 import form from './generated/form.json';
@@ -103,7 +103,7 @@ function App() {
                   selectedTeam={awayTeam}
                   otherTeam={homeTeam}
                   otherLabel="Home"
-                  color={colors.away}
+                  fill={teamFill(colors, 'away')}
                   onTeamSelect={setAwayId}
                 />
                 <button
@@ -125,7 +125,7 @@ function App() {
                   selectedTeam={homeTeam}
                   otherTeam={awayTeam}
                   otherLabel="Away"
-                  color={colors.home}
+                  fill={teamFill(colors, 'home')}
                   onTeamSelect={setHomeId}
                 />
               </div>

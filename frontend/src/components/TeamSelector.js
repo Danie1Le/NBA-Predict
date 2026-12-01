@@ -10,7 +10,7 @@ const byName = (a, b) => a.name.localeCompare(b.name);
 
 // A native select keeps the platform picker on phones and full keyboard
 // support; the color chip mirrors the team's side of the court.
-const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, color, onTeamSelect }) => {
+const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, fill, onTeamSelect }) => {
   const grouped = CONFERENCES.map((conference) => ({
     ...conference,
     teams: teams.filter((team) => team.conference === conference.key).sort(byName),
@@ -34,8 +34,8 @@ const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, c
       <div className="relative">
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/10 transition-colors"
-          style={{ backgroundColor: color }}
+          className="team-fill pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 size-4 rounded-full ring-1 ring-black/10 transition-colors"
+          style={fill}
         />
         <select
           id={id}

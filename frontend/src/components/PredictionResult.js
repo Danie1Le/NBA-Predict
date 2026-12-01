@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { inkFor } from '../teams';
+import { inkFor, teamFill } from '../teams';
 
 // Top-down NBA court in feet (94 x 50), with a 2.5 ft apron around it.
 // Corner threes run straight until they meet the 23.75 ft arc at x = 14.2.
@@ -94,10 +94,10 @@ export const Court = ({ colors, homeWinProbability, slim = false }) => {
   const split = homeWinProbability == null ? '50%' : `${((1 - homeWinProbability) * 100).toFixed(2)}%`;
   return (
     <span className={slim ? 'court court-bar' : 'court'} style={{ '--split': split }}>
-      <span className="court-layer" style={{ backgroundColor: colors.home }}>
+      <span className="court-layer team-fill" style={teamFill(colors, 'home')}>
         {!slim && <CourtLines ink={inkFor(colors.home)} />}
       </span>
-      <span className="court-layer court-away" style={{ backgroundColor: colors.away }}>
+      <span className="court-layer court-away team-fill" style={teamFill(colors, 'away')}>
         {!slim && <CourtLines ink={inkFor(colors.away)} />}
       </span>
       <span className="court-seam" />
