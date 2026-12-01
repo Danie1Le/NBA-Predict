@@ -105,7 +105,6 @@ function App() {
                   otherLabel="Home"
                   color={colors.away}
                   onTeamSelect={setAwayId}
-                  className="lg:col-start-1 lg:row-start-1"
                 />
                 <button
                   type="button"
@@ -120,7 +119,6 @@ function App() {
                   />
                 </button>
                 <TeamSelector
-                  className="lg:col-start-1 lg:row-start-2"
                   id="home-team"
                   label="Home"
                   teams={TEAMS}

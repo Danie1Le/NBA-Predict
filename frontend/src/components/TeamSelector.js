@@ -9,9 +9,8 @@ const CONFERENCES = [
 const byName = (a, b) => a.name.localeCompare(b.name);
 
 // A native select keeps the platform picker on phones and full keyboard
-// support; the color chip mirrors the team's side of the court. `className`
-// places it in its parent's grid.
-const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, color, onTeamSelect, className = '' }) => {
+// support; the color chip mirrors the team's side of the court.
+const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, color, onTeamSelect }) => {
   const grouped = CONFERENCES.map((conference) => ({
     ...conference,
     teams: teams.filter((team) => team.conference === conference.key).sort(byName),
@@ -28,7 +27,7 @@ const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, c
   };
 
   return (
-    <div className={`min-w-0 ${className}`}>
+    <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-body text-muted">
         {label}
       </label>
