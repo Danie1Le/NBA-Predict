@@ -621,6 +621,22 @@ def test_the_running_accuracy_has_a_point_per_scored_date():
         [('2026-11-29', 2)]
 
 
+def test_a_pick_the_record_may_not_count_is_left_unscored():
+    """
+    Which Picks may be scored is passed in (the commit-time rule plugs in
+    here). Leaving out CLE-MIA, the frozen version's one wrong call, gives
+    5 right of 5.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=lambda pick: pick['GAME_ID'] != '401910054')
+        record = read_live_record(live)
+    frozen = record['model_versions'][0]
+    assert (frozen['scored_games'], frozen['correct']) == (5, 5)
+    assert '401910054' not in [p['game_id'] for p in record['recent']]
+
+
 def _logit(p):
     return float(np.log(p / (1 - p)))
 
