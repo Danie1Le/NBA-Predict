@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import App from './App';
 
 // The whole page on a hand-made Live Record summary: 15 of 23 Scored Games
@@ -17,4 +17,22 @@ test('the Live Record headline sits under the page title, before the first secti
   const tonight = screen.getByRole('heading', { level: 2, name: 'Tonight' });
   expect(title.compareDocumentPosition(headline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(headline.compareDocumentPosition(tonight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+const liveRecord = () => screen.getByRole('region', { name: 'Live Record' });
+// A figure's label with its value and notes, as one run of text.
+const figure = (label) => within(liveRecord()).getByText(label, { selector: 'dt' }).parentElement.textContent;
+
+test('the Record shows each figure from the summary, each next to its Home Baseline', () => {
+  render(<App />);
+
+  expect(figure('Accuracy')).toBe(
+    'Accuracy65.2%95% confidence interval 44.9%–81.2%Home Baseline 52.2%, always picking home',
+  );
+  expect(figure('Brier score')).toBe(
+    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54.1% for home every game, the 2024–25 home-win rate set before Picks began',
+  );
+  expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
+  expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
+  expect(liveRecord()).toHaveTextContent('as of Dec 5, 2026');
 });

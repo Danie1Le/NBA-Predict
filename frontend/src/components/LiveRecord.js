@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
@@ -8,7 +8,6 @@ const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/maste
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
-const scoredGames = (n) => `${n} Scored Game${n === 1 ? '' : 's'}`;
 
 const tipOffTime = (utc) =>
   `${new Date(utc).toLocaleTimeString('en-US', {
@@ -17,52 +16,50 @@ const tipOffTime = (utc) =>
     timeZone: 'America/New_York',
   })} ET`;
 
-const Stat = ({ label, value, note }) => (
-  <div className="rounded-control bg-raised/60 p-3">
-    <dt className="text-xs font-medium text-muted">{label}</dt>
-    <dd className="mt-1 text-lg font-medium tabular-nums">{value}</dd>
-    {note && <dd className="mt-0.5 text-xs text-muted">{note}</dd>}
+// One cell of the figures strip. A missing value is a grey dash at label size.
+const Figure = ({ label, value, valueClass, children }) => (
+  <div className="flex flex-col gap-1 p-4">
+    <dt className="text-body text-muted">{label}</dt>
+    <dd className={value == null ? 'text-body text-muted' : valueClass}>{value ?? '–'}</dd>
+    <dd className="text-small text-muted">{children}</dd>
   </div>
 );
 
+const NOT_YET = 'Appears once the first picked game is final';
+
 const VersionRecord = ({ record, homeBaselineProbability }) => {
   const scored = record.scored_games > 0;
+  const { accuracy_ci95: ci, home_baseline: baseline } = record;
+  const metaId = useId();
+  // Named by its meta line so several Model Versions' cards can be told apart.
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted">
-        <span className="font-medium text-ink">
-          {scoredGames(record.scored_games)}
-        </span>{' '}
-        since {formatDate(record.start_date)}, as of {formatDate(record.as_of)}. Model Version{' '}
-        <code title={record.model_version} className="rounded bg-raised px-1 py-0.5 text-xs">
-          {record.model_version.slice(0, 12)}
-        </code>
+    <div role="group" aria-labelledby={metaId} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+      <p id={metaId} className="text-small text-muted">
+        Model Version <code title={record.model_version}>{record.model_version.slice(0, 12)}</code>, as of{' '}
+        {formatDate(record.as_of)}
       </p>
 
-      {scored ? (
-        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <Stat
-            label="Accuracy"
-            value={`${percent(record.accuracy)} (${record.correct} of ${record.scored_games})`}
-            note={`95% confidence interval ${percent(record.accuracy_ci95[0])}–${percent(record.accuracy_ci95[1])}`}
-          />
-          <Stat
-            label="Home Baseline accuracy"
-            value={percent(record.home_baseline.accuracy)}
-            note="Always picks the home team"
-          />
-          <Stat label="Brier score" value={brier(record.brier)} note="Lower is better" />
-          <Stat
-            label="Home Baseline Brier"
-            value={brier(record.home_baseline.brier)}
-            note={`Gives the home team ${percent(homeBaselineProbability)} every game. Lower is better`}
-          />
-        </dl>
-      ) : (
-        <p className="rounded-control bg-raised/60 p-3 text-sm text-muted">
-          No Scored Games yet. Accuracy and Brier score appear once the first picked game is final.
-        </p>
-      )}
+      {/* Accuracy is the answer figure, so it leads at 30px; the others sit at 24px. */}
+      <dl className="-mx-4 grid grid-cols-1 divide-y divide-border border-y border-border sm:-mx-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0" /* One container split by 1px dividers: the app style's figures strip. taste-skill-ignore */>
+        <Figure label="Accuracy" valueClass="text-figure" value={scored ? percent(record.accuracy) : null}>
+          {scored ? (
+            <>
+              95% confidence interval {percent(ci[0])}–{percent(ci[1])}
+              <br />
+              Home Baseline {percent(baseline.accuracy)}, always picking home
+            </>
+          ) : NOT_YET}
+        </Figure>
+        <Figure label="Brier score" valueClass="text-title" value={scored ? brier(record.brier) : null}>
+          Lower is better.{' '}
+          {scored
+            ? `Home Baseline ${brier(baseline.brier)}, a fixed ${percent(homeBaselineProbability)} for home every game, the 2024–25 home-win rate set before Picks began`
+            : NOT_YET}
+        </Figure>
+        <Figure label="Scored Games" valueClass="text-title" value={record.scored_games}>
+          {scored && `${record.correct} right, `}since {formatDate(record.start_date)}
+        </Figure>
+      </dl>
     </div>
   );
 };
@@ -150,7 +147,7 @@ const LiveRecord = ({ summary }) => {
     <section
       id="live-record"
       aria-labelledby="live-record-heading"
-      className="space-y-4 rounded-card border border-border bg-surface p-4 sm:p-5"
+      className="flex flex-col gap-3"
     >
       <h3 id="live-record-heading" className="text-section font-medium">Live Record</h3>
 
@@ -202,7 +199,8 @@ export const LiveRecordHeadline = ({ summary }) => {
   const record = versions[versions.length - 1];
   let line = 'starts with the first published Picks.';
   if (record?.scored_games) {
-    line = `${percent(record.accuracy)} on ${scoredGames(record.scored_games)} vs ${percent(record.home_baseline.accuracy)} for the Home Baseline`;
+    const games = `${record.scored_games} Scored Game${record.scored_games === 1 ? '' : 's'}`;
+    line = `${percent(record.accuracy)} on ${games} vs ${percent(record.home_baseline.accuracy)} for the Home Baseline`;
   } else if (record) {
     line = `no Scored Games yet. Picks began ${formatDate(record.start_date)}.`;
   }
