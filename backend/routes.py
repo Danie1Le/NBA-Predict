@@ -56,16 +56,18 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
     @router.get("/team-stats/{team_id}", response_model=TeamStats)
     async def get_team_stats(team_id: int):
         """Get team statistics"""
-        if data_loader.games_df is None:
+        if data_loader.team_games is None:
             raise HTTPException(status_code=500, detail="Games data not loaded")
-        
+
         try:
             stats = data_loader.get_team_stats(team_id)
             if stats is None:
                 raise HTTPException(status_code=404, detail="Team not found")
-            
+
             return TeamStats(**stats)
-            
+
+        except HTTPException:
+            raise
         except Exception as e:
             print(f"Error getting team stats: {e}")
             import traceback
@@ -99,6 +101,13 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
     @router.get("/models")
     async def get_available_models():
         """Get list of available models and their status"""
+        info = _model_status()
+        # The Model Version of the frozen logistic regression that makes Picks.
+        info["model_version"] = (data_loader.model_cache.model_version
+                                 if data_loader.model_cache else None)
+        return info
+
+    def _model_status():
         if data_loader.model_cache is None:
             return {
                 "available_models": ["xgb", "rf", "logreg"],

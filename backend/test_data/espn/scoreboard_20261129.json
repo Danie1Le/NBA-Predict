@@ -1,0 +1,764 @@
+{
+ "events": [
+  {
+   "id": "401910054",
+   "date": "2026-11-29T20:30Z",
+   "name": "Miami Heat at Cleveland Cavaliers",
+   "shortName": "MIA @ CLE",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910054",
+     "date": "2026-11-29T20:30Z",
+     "startDate": "2026-11-29T20:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "5",
+       "homeAway": "home",
+       "score": "119",
+       "winner": false,
+       "team": {
+        "id": "5",
+        "abbreviation": "CLE",
+        "displayName": "Cleveland Cavaliers"
+       }
+      },
+      {
+       "id": "14",
+       "homeAway": "away",
+       "score": "124",
+       "winner": true,
+       "team": {
+        "id": "14",
+        "abbreviation": "MIA",
+        "displayName": "Miami Heat"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910051",
+   "date": "2026-11-29T21:00Z",
+   "name": "Los Angeles Lakers at Memphis Grizzlies",
+   "shortName": "LAL @ MEM",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910051",
+     "date": "2026-11-29T21:00Z",
+     "startDate": "2026-11-29T21:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "29",
+       "homeAway": "home",
+       "score": "95",
+       "winner": false,
+       "team": {
+        "id": "29",
+        "abbreviation": "MEM",
+        "displayName": "Memphis Grizzlies"
+       }
+      },
+      {
+       "id": "13",
+       "homeAway": "away",
+       "score": "103",
+       "winner": true,
+       "team": {
+        "id": "13",
+        "abbreviation": "LAL",
+        "displayName": "Los Angeles Lakers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910052",
+   "date": "2026-11-29T21:00Z",
+   "name": "Boston Celtics at San Antonio Spurs",
+   "shortName": "BOS @ SA",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910052",
+     "date": "2026-11-29T21:00Z",
+     "startDate": "2026-11-29T21:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "24",
+       "homeAway": "home",
+       "score": "126",
+       "winner": true,
+       "team": {
+        "id": "24",
+        "abbreviation": "SA",
+        "displayName": "San Antonio Spurs"
+       }
+      },
+      {
+       "id": "2",
+       "homeAway": "away",
+       "score": "105",
+       "winner": false,
+       "team": {
+        "id": "2",
+        "abbreviation": "BOS",
+        "displayName": "Boston Celtics"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910053",
+   "date": "2026-11-29T22:00Z",
+   "name": "Phoenix Suns at Utah Jazz",
+   "shortName": "PHX @ UTAH",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910053",
+     "date": "2026-11-29T22:00Z",
+     "startDate": "2026-11-29T22:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "26",
+       "homeAway": "home",
+       "score": "112",
+       "winner": true,
+       "team": {
+        "id": "26",
+        "abbreviation": "UTAH",
+        "displayName": "Utah Jazz"
+       }
+      },
+      {
+       "id": "21",
+       "homeAway": "away",
+       "score": "105",
+       "winner": false,
+       "team": {
+        "id": "21",
+        "abbreviation": "PHX",
+        "displayName": "Phoenix Suns"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910055",
+   "date": "2026-11-29T23:00Z",
+   "name": "Orlando Magic at Detroit Pistons",
+   "shortName": "ORL @ DET",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910055",
+     "date": "2026-11-29T23:00Z",
+     "startDate": "2026-11-29T23:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "8",
+       "homeAway": "home",
+       "score": "101",
+       "winner": false,
+       "team": {
+        "id": "8",
+        "abbreviation": "DET",
+        "displayName": "Detroit Pistons"
+       }
+      },
+      {
+       "id": "19",
+       "homeAway": "away",
+       "score": "108",
+       "winner": true,
+       "team": {
+        "id": "19",
+        "abbreviation": "ORL",
+        "displayName": "Orlando Magic"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910056",
+   "date": "2026-11-29T23:00Z",
+   "name": "Atlanta Hawks at New York Knicks",
+   "shortName": "ATL @ NY",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910056",
+     "date": "2026-11-29T23:00Z",
+     "startDate": "2026-11-29T23:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "18",
+       "homeAway": "home",
+       "score": "108",
+       "winner": false,
+       "team": {
+        "id": "18",
+        "abbreviation": "NY",
+        "displayName": "New York Knicks"
+       }
+      },
+      {
+       "id": "1",
+       "homeAway": "away",
+       "score": "132",
+       "winner": true,
+       "team": {
+        "id": "1",
+        "abbreviation": "ATL",
+        "displayName": "Atlanta Hawks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910057",
+   "date": "2026-11-29T23:00Z",
+   "name": "Denver Nuggets at Toronto Raptors",
+   "shortName": "DEN @ TOR",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910057",
+     "date": "2026-11-29T23:00Z",
+     "startDate": "2026-11-29T23:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "28",
+       "homeAway": "home",
+       "score": "118",
+       "winner": true,
+       "team": {
+        "id": "28",
+        "abbreviation": "TOR",
+        "displayName": "Toronto Raptors"
+       }
+      },
+      {
+       "id": "7",
+       "homeAway": "away",
+       "score": "105",
+       "winner": false,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Nuggets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910058",
+   "date": "2026-11-29T23:00Z",
+   "name": "New Orleans Pelicans at Portland Trail Blazers",
+   "shortName": "NO @ POR",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910058",
+     "date": "2026-11-29T23:00Z",
+     "startDate": "2026-11-29T23:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "22",
+       "homeAway": "home",
+       "score": "112",
+       "winner": true,
+       "team": {
+        "id": "22",
+        "abbreviation": "POR",
+        "displayName": "Portland Trail Blazers"
+       }
+      },
+      {
+       "id": "3",
+       "homeAway": "away",
+       "score": "109",
+       "winner": false,
+       "team": {
+        "id": "3",
+        "abbreviation": "NO",
+        "displayName": "New Orleans Pelicans"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910059",
+   "date": "2026-11-30T01:30Z",
+   "name": "LA Clippers at Golden State Warriors",
+   "shortName": "LAC @ GS",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910059",
+     "date": "2026-11-30T01:30Z",
+     "startDate": "2026-11-30T01:30Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "9",
+       "homeAway": "home",
+       "score": "105",
+       "winner": true,
+       "team": {
+        "id": "9",
+        "abbreviation": "GS",
+        "displayName": "Golden State Warriors"
+       }
+      },
+      {
+       "id": "12",
+       "homeAway": "away",
+       "score": "103",
+       "winner": false,
+       "team": {
+        "id": "12",
+        "abbreviation": "LAC",
+        "displayName": "LA Clippers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401910060",
+   "date": "2026-11-30T02:00Z",
+   "name": "Minnesota Timberwolves at Sacramento Kings",
+   "shortName": "MIN @ SAC",
+   "season": {
+    "year": 2027,
+    "type": 2,
+    "slug": "regular-season"
+   },
+   "status": {
+    "clock": 0.0,
+    "displayClock": "0.0",
+    "period": 4,
+    "type": {
+     "id": "3",
+     "name": "STATUS_FINAL",
+     "state": "post",
+     "completed": true,
+     "description": "Final",
+     "detail": "Final",
+     "shortDetail": "Final"
+    }
+   },
+   "competitions": [
+    {
+     "id": "401910060",
+     "date": "2026-11-30T02:00Z",
+     "startDate": "2026-11-30T02:00Z",
+     "type": {
+      "id": "1",
+      "abbreviation": "STD"
+     },
+     "neutralSite": false,
+     "notes": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0.0",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     },
+     "competitors": [
+      {
+       "id": "23",
+       "homeAway": "home",
+       "score": "98",
+       "winner": false,
+       "team": {
+        "id": "23",
+        "abbreviation": "SAC",
+        "displayName": "Sacramento Kings"
+       }
+      },
+      {
+       "id": "16",
+       "homeAway": "away",
+       "score": "116",
+       "winner": true,
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "displayName": "Minnesota Timberwolves"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

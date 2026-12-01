@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its older run. Each push to master
+# gets its own group, so its run is never cancelled or dropped while queued
+# (GitHub drops a pending run when a newer one joins its group): every push's
+# Picks are checked.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.ref) || format('ci-push-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend-tests:
+    name: Leakage and pipeline tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt pytest
+      # pytest collects every backend/test_*.py, so new test files join CI
+      # without editing this workflow.
+      - name: Run tests
+        run: python -m pytest -v
+
+  picks-append-only:
+    name: Picks are append-only
+    runs-on: ubuntu-latest
+    steps:
+      # Full history: the guard reads the Picks file's earlier version, and
+      # git blame needs every commit to report when each Pick was committed.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # The guard uses only the standard library, so nothing is installed.
+      # A PR is compared with its base; a push with the commit before it.
+      - name: Check the Picks file only appends
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No usable base commit ($BASE); comparing with the previous commit."
+            BASE=HEAD~1
+          fi
+          python backend/picksGuard.py check --base "$BASE"
+      # Backup evidence in the run log: each Pick's commit and commit time.
+      - name: List each Pick's commit time
+        run: python backend/picksGuard.py times
+
+  frontend-build:
+    name: Frontend production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # The Live Record section's rendering tests (CI=true runs them once).
+      - run: npm test
+      # GitHub sets CI=true, so react-scripts treats lint warnings as errors.
+      # The build bundles live/live_record.json (see scripts/bundleLiveRecord.js).
+      - run: npm run build

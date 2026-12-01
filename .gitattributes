@@ -1,0 +1,10 @@
+# The frozen model is hashed into the Model Version; never let git touch its bytes.
+*.pkl binary
+
+# Picks and team games are appended to byte for byte, and the append-only guard
+# compares bytes. Keep them (and the recorded fixtures) LF on every platform.
+live/** text eol=lf
+backend/test_data/** text eol=lf
+
+# Shell scripts run on Linux runners; CRLF would break them.
+*.sh text eol=lf

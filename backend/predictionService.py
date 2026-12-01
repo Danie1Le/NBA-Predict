@@ -7,6 +7,7 @@ import numpy as np
 from typing import Dict, Optional
 
 from featureEngineering import matchup_features
+from liveForm import team_form
 
 
 class PredictionService:
@@ -19,24 +20,28 @@ class PredictionService:
         """
         Build one feature row for a matchup that hasn't been played.
 
-        Both teams' current form and ratings come from data_loader.team_state,
-        which is each team's state after their most recent game. An earlier
-        version replayed the teams' last game row instead, which meant every
-        prediction was built from stats that stopped one game short.
+        Both teams' current form and ratings come from liveForm.team_form,
+        each team's state after their most recent game: the same 2026-27 form
+        the daily run's Picks use, or 2024-25's while there is none. Rest is
+        left equal, so a Prediction differs from that day's Pick only in rest
+        and back-to-back.
         """
         try:
             state = self.data_loader.team_state
             features = self.data_loader.features
-            if state is None or features is None:
+            team_map = self.data_loader.team_map
+            if state is None or features is None or team_map is None:
                 return None
 
-            missing = [t for t in (home_team_id, away_team_id) if t not in state.index]
-            if missing:
-                print(f"Warning: no games on record for team(s) {missing}")
+            unknown = [t for t in (home_team_id, away_team_id) if t not in team_map]
+            if unknown:
+                print(f"Warning: unknown team(s) {unknown}")
                 return None
 
-            row = matchup_features(state.loc[home_team_id], state.loc[away_team_id])
-            return {name: float(row.get(name, 0.0)) for name in features}
+            row = matchup_features(team_form(state, home_team_id), team_form(state, away_team_id))
+            # A team with no games yet has no form: NaN, as in its Pick, which
+            # the model's pipeline imputes.
+            return {name: float(row.get(name, np.nan)) for name in features}
 
         except Exception as e:
             print(f"Error creating prediction input: {e}")
@@ -44,15 +49,21 @@ class PredictionService:
             traceback.print_exc()
             return None
 
-    async def train_models_if_needed(self) -> bool:
-        """Train models if they don't exist"""
+    async def train_models_if_needed(self, model_type: str) -> bool:
+        """
+        Train the selectable models on first request for one of them.
+
+        The logistic regression is never trained here: it is the frozen
+        picking model, loaded from its committed file at startup.
+        """
         try:
             if self.data_loader.model_cache is None:
                 return False
-            
-            # Check if models are already trained
+
+            # Nothing to do if the requested model is ready, or if the others
+            # were already trained once (an unavailable model then falls back).
             available_models = self.data_loader.model_cache.get_available_models()
-            if len(available_models) > 0:
+            if model_type in available_models or self.data_loader.model_cache.others_trained:
                 return True
             
             print("🚀 Training models on prediction request...")
@@ -95,7 +106,7 @@ class PredictionService:
                 return None
             
             # Train models if needed
-            if not await self.train_models_if_needed():
+            if not await self.train_models_if_needed(model_type):
                 return None
             
             # Use the fastest available model if requested model not available
@@ -151,7 +162,11 @@ class PredictionService:
                 "home_win_probability": home_win_prob,
                 "away_win_probability": away_win_prob,
                 "confidence": confidence,
-                "model_used": model_to_use
+                "model_used": model_to_use,
+                "model_version": (self.data_loader.model_cache.model_version
+                                  if model_to_use == 'logreg' else None),
+                "form_season": self.data_loader.form_season,
+                "form_through": self.data_loader.form_through,
             }
             
         except Exception as e:

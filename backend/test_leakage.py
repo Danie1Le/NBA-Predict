@@ -23,30 +23,41 @@ from trainModel import build_model, date_ordered_split
 warnings.filterwarnings('ignore')
 CSV = 'Data/NBA_GAMES.csv'
 
-_panel = None
-_games = None
+# The pre-game checks also run on 2026-27 team games as the daily run writes
+# them: every game through 2026-11-28, mapped from ESPN by the daily run.
+LIVE_CSV = 'test_data/team_games_2026_27_through_20261128.csv'
+SEASONS = {'2024-25': (CSV, '2024-10-15'), '2026-27': (LIVE_CSV, '2026-10-01')}
+
+_panels = {}
+_games = {}
 
 
-def panel():
-    global _panel
-    if _panel is None:
-        p = add_pre_game_history(load_team_games(CSV))
+def panel(season='2024-25'):
+    if season not in _panels:
+        p = add_pre_game_history(load_team_games(*SEASONS[season]))
         p, _ = add_elo(p, **ELO_FAST)
         p, _ = add_elo(p, **ELO_SLOW)
-        _panel = p
-    return _panel
+        _panels[season] = p
+    return _panels[season]
 
 
-def games():
-    global _games
-    if _games is None:
-        _games = create_features(load_and_clean_data(CSV))
-    return _games
+def games(season='2024-25'):
+    if season not in _games:
+        _games[season] = create_features(load_and_clean_data(*SEASONS[season]))
+    return _games[season]
 
 
 def test_rolling_windows_use_only_earlier_games():
+    check_rolling_windows_use_only_earlier_games('2024-25')
+
+
+def test_2026_27_rolling_windows_use_only_earlier_games():
+    check_rolling_windows_use_only_earlier_games('2026-27')
+
+
+def check_rolling_windows_use_only_earlier_games(season):
     """Recompute sampled rolling values from the raw rows that precede them."""
-    p = panel()
+    p = panel(season)
     ordered = p.sort_values(['Team_ID', 'GAME_DATE_REAL', 'Game_ID'])
     rng = np.random.default_rng(0)
     checked = 0
@@ -67,12 +78,20 @@ def test_rolling_windows_use_only_earlier_games():
 
 
 def test_shipped_game_frame_is_pre_game():
+    check_shipped_game_frame_is_pre_game('2024-25')
+
+
+def test_2026_27_game_frame_is_pre_game():
+    check_shipped_game_frame_is_pre_game('2026-27')
+
+
+def check_shipped_game_frame_is_pre_game(season):
     """
     The checks above exercise the helpers. This one checks the frame dataLoader
     actually trains on, so a leak reintroduced in load_and_clean_data is caught.
     """
-    g = games()
-    raw = load_team_games(CSV).sort_values(['Team_ID', 'GAME_DATE_REAL', 'Game_ID'])
+    g = games(season)
+    raw = load_team_games(*SEASONS[season]).sort_values(['Team_ID', 'GAME_DATE_REAL', 'Game_ID'])
     rng = np.random.default_rng(7)
     for i in rng.choice(len(g), 120, replace=False):
         row = g.iloc[i]
@@ -99,13 +118,29 @@ def test_shipped_features_do_not_see_the_outcome():
 
 
 def test_season_to_date_excludes_the_current_game():
-    p = panel().sort_values(['Team_ID', 'GAME_DATE_REAL', 'Game_ID'])
+    check_season_to_date_excludes_the_current_game('2024-25')
+
+
+def test_2026_27_season_to_date_excludes_the_current_game():
+    check_season_to_date_excludes_the_current_game('2026-27')
+
+
+def check_season_to_date_excludes_the_current_game(season):
+    p = panel(season).sort_values(['Team_ID', 'GAME_DATE_REAL', 'Game_ID'])
     expected = p.groupby('Team_ID')['WON'].transform(lambda s: s.shift(1).expanding().mean())
     assert np.allclose(expected, p['WIN_PCT_std'], equal_nan=True)
 
 
 def test_a_teams_first_game_has_no_history():
-    first = panel().query('GAMES_PLAYED == 0')
+    check_a_teams_first_game_has_no_history('2024-25')
+
+
+def test_2026_27_a_teams_first_game_has_no_history():
+    check_a_teams_first_game_has_no_history('2026-27')
+
+
+def check_a_teams_first_game_has_no_history(season):
+    first = panel(season).query('GAMES_PLAYED == 0')
     assert len(first) == 30
     for col in ('WIN_PCT_std', 'PTS_r5', 'MARGIN_r10', 'REST'):
         assert first[col].isna().all(), f'{col} is populated before any game was played'
@@ -124,7 +159,16 @@ def test_no_feature_is_a_disguised_copy_of_the_result():
 
 
 def test_elo_is_the_rating_carried_into_the_game():
-    p = panel()
+    check_elo_is_the_rating_carried_into_the_game('2024-25')
+
+
+def test_2026_27_elo_starts_at_1500_and_is_carried_into_each_game():
+    """2026-27 Elo is built from 2026-27 games only, so every team's first game is at 1500."""
+    check_elo_is_the_rating_carried_into_the_game('2026-27')
+
+
+def check_elo_is_the_rating_carried_into_the_game(season):
+    p = panel(season)
     assert (p.query('GAMES_PLAYED == 0')['ELO_PRE'] == 1500).all()
     # Elo is zero-sum across teams. It is NOT zero-sum across team-games: playoff
     # teams play more games and rate higher, so a game-weighted mean sits high.
@@ -135,11 +179,20 @@ def test_elo_is_the_rating_carried_into_the_game():
 def test_duplicate_scrapes_are_dropped_and_playoffs_survive():
     """The raw export repeats playoff games; skipping them loses the postseason."""
     p = panel()
+    check_each_game_has_one_home_and_one_away_row('2024-25')
+    playoffs = sum(str(g).zfill(10).startswith('004') for g in p['Game_ID'].unique())
+    assert playoffs == 84, f'expected 84 playoff games, kept {playoffs}'
+
+
+def test_2026_27_each_game_has_one_home_and_one_away_row():
+    check_each_game_has_one_home_and_one_away_row('2026-27')
+
+
+def check_each_game_has_one_home_and_one_away_row(season):
+    p = panel(season)
     assert not p.duplicated(subset=['Game_ID', 'Team_ID']).any()
     assert (p.groupby('Game_ID').size() == 2).all()
     assert (p.groupby('Game_ID')['IS_HOME'].sum() == 1).all()
-    playoffs = sum(str(g).zfill(10).startswith('004') for g in p['Game_ID'].unique())
-    assert playoffs == 84, f'expected 84 playoff games, kept {playoffs}'
 
 
 def test_model_features_are_present_and_complete():
@@ -174,7 +227,15 @@ def test_shuffled_labels_fall_to_chance():
 
 
 def test_swapping_the_teams_flips_the_matchup():
-    state = current_team_state(CSV)
+    check_swapping_the_teams_flips_the_matchup('2024-25')
+
+
+def test_2026_27_swapping_the_teams_flips_the_matchup():
+    check_swapping_the_teams_flips_the_matchup('2026-27')
+
+
+def check_swapping_the_teams_flips_the_matchup(season):
+    state = current_team_state(*SEASONS[season])
     a, b = state.index[0], state.index[1]
     forward = matchup_features(state.loc[a], state.loc[b])
     reverse = matchup_features(state.loc[b], state.loc[a])
@@ -186,9 +247,17 @@ def test_swapping_the_teams_flips_the_matchup():
 
 
 def test_live_state_includes_the_most_recent_game():
+    check_live_state_includes_the_most_recent_game('2024-25')
+
+
+def test_2026_27_live_state_includes_the_most_recent_game():
+    check_live_state_includes_the_most_recent_game('2026-27')
+
+
+def check_live_state_includes_the_most_recent_game(season):
     """Training rows stop one game short by design; a live prediction must not."""
-    state = current_team_state(CSV)
-    p = panel().sort_values(['GAME_DATE_REAL', 'Game_ID'])
+    state = current_team_state(*SEASONS[season])
+    p = panel(season).sort_values(['GAME_DATE_REAL', 'Game_ID'])
     team = state.index[0]
     played = p[p['Team_ID'] == team]
     assert abs(state.loc[team, 'PTS_r5'] - played['PTS'].tail(5).mean()) < 1e-8

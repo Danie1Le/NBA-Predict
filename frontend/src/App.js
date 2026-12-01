@@ -2,6 +2,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkHealth, describeError, getModels, getTeams, getTeamStats, predictGame } from './api';
 import HowItWorks from './components/HowItWorks';
+import LiveRecord from './components/LiveRecord';
 import LoadingSpinner from './components/LoadingSpinner';
 import ModelSelector from './components/ModelSelector';
 import PredictionResult from './components/PredictionResult';
@@ -9,6 +10,9 @@ import ServerStatus from './components/ServerStatus';
 import TeamSelector from './components/TeamSelector';
 import TeamStats from './components/TeamStats';
 import { matchupColors, TEAMS, withTeamMeta } from './teams';
+// Bundled at build time from live/live_record.json (scripts/bundleLiveRecord.js);
+// null until the daily run publishes its first Picks.
+import liveRecordSummary from './generated/liveRecord.json';
 
 // The backend trains these on the first prediction, so they're always offered.
 const DEFAULT_MODELS = ['xgb', 'rf', 'logreg'];
@@ -190,6 +194,7 @@ function App() {
     // On tablets and up everything fits one screen: the layout is capped to the
     // viewport height and the court and stats table flex to fill it. Phones
     // stack the two panels and scroll.
+    <>
     <div className="flex min-h-dvh flex-col justify-center">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 md:h-dvh md:max-h-[60rem] md:min-h-[38rem]">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:flex-nowrap">
@@ -203,6 +208,12 @@ function App() {
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <ServerStatus state={server} onRetry={() => setConnectAttempt((n) => n + 1)} />
+            <a
+              href="#live-record"
+              className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-label-2 transition-colors hover:bg-fill hover:text-label"
+            >
+              Live Record
+            </a>
             <HowItWorks />
           </div>
         </header>
@@ -296,6 +307,12 @@ function App() {
         </main>
       </div>
     </div>
+
+    {/* Below the one-screen dashboard; the README links here as /#live-record. */}
+    <div className="mx-auto w-full max-w-7xl px-4 pb-6 sm:px-6">
+      <LiveRecord summary={liveRecordSummary} />
+    </div>
+    </>
   );
 }
 

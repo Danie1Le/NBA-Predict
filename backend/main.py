@@ -9,13 +9,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 # Import our modular components
-from dataLoader import DataLoader
+from dataLoader import LIVE_DIR, DataLoader
+from frozenModel import PICKING_MODEL_PATH
 from predictionService import PredictionService
 from routes import create_routes
 
 
-def create_app() -> FastAPI:
-    """Create and configure the FastAPI application"""
+def create_app(picking_model_path=PICKING_MODEL_PATH, live_dir=LIVE_DIR) -> FastAPI:
+    """
+    Create and configure the FastAPI application.
+
+    picking_model_path is the committed, frozen logistic regression the API
+    serves; it is loaded at startup, never trained. live_dir holds the
+    committed 2026-27 team games the daily run keeps; team stats and
+    predictions use that form, or 2024-25's while it has none.
+    """
     
     # Initialize FastAPI app
     app = FastAPI(
@@ -34,7 +42,7 @@ def create_app() -> FastAPI:
     )
     
     # Initialize services
-    data_loader = DataLoader()
+    data_loader = DataLoader(picking_model_path, live_dir)
     prediction_service = PredictionService(data_loader)
     
     # Create and include routes
