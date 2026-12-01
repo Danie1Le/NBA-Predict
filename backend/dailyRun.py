@@ -424,6 +424,7 @@ def _write_all(files):
 
 
 def main(argv=None):
+    """Command line: one daily run against the real ESPN feed, printing its report."""
     ap = argparse.ArgumentParser(description='Run one daily run against the real ESPN feed.')
     ap.add_argument('--live-dir', default=str(LIVE_DIR),
                     help='live data folder (default: live/ at the repo root)')

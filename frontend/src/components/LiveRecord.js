@@ -149,6 +149,7 @@ const PickList = ({ title, picks, empty }) => (
   </div>
 );
 
+// The site's Live Record section, from the bundled summary; an empty state before the first Picks.
 const LiveRecord = ({ summary }) => {
   const records = summary?.model_versions ?? [];
   return (

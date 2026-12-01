@@ -78,6 +78,7 @@ class InconsistentBoxScore(Exception):
 
 @dataclass(frozen=True)
 class Team:
+    """An NBA team: ESPN's team id with the NBA id and abbreviation the model uses."""
     espn_id: str
     nba_id: int
     abbreviation: str
@@ -107,9 +108,11 @@ class EspnFeed:
     attempts, pause, timeout = 4, 5.0, 30
 
     def scoreboard(self, day):
+        """ESPN's scoreboard JSON for one US-Eastern day."""
         return self._get(SCOREBOARD_URL.format(day=day.strftime('%Y%m%d')))
 
     def summary(self, event_id):
+        """ESPN's summary JSON for one event, which holds its box score."""
         return self._get(SUMMARY_URL.format(event_id=event_id))
 
     def _get(self, url):
