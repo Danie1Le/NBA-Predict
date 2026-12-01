@@ -66,8 +66,9 @@ const Value = ({ stats, row, leads, color, align }) => {
 
 const describeForm = (season, through) => {
   if (!season) return 'Stats appear after the first daily run publishes 2026–27 form.';
-  if (!through) return `No ${season} games recorded yet.`;
-  return `${season} season, through ${formatDate(through)}.`;
+  const years = season.replace('-', '–');
+  if (!through) return `No ${years} games recorded yet.`;
+  return `${years} season, through ${formatDate(through)}.`;
 };
 
 /** The two teams' records and averages side by side, from the published form (away, home: stats or null). */
