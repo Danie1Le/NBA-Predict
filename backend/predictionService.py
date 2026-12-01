@@ -19,7 +19,7 @@ class PredictionService:
         Build one feature row for a matchup that hasn't been played.
 
         Both teams' current form and ratings come from liveForm.team_form,
-        each team's state after their most recent game: the same 2026-27 form
+        each team's state after their most recent game: the same current-season form
         the daily run's Picks use, or 2024-25's while there is none. Rest is
         left equal, so a Prediction differs from that day's Pick only in rest
         and back-to-back.

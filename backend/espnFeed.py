@@ -24,9 +24,6 @@ from liveFiles import parse_utc
 
 EASTERN = ZoneInfo('America/New_York')
 
-# The season the Live Record covers. ESPN labels a season by the year it ends.
-SEASON_YEAR = 2027
-
 SCOREBOARD_URL = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates={day}'
 SUMMARY_URL = 'https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event={event_id}'
 
@@ -194,8 +191,11 @@ def _team(competitor, counts, where):
     return None
 
 
-def parse_scoreboard(payload, slate):
-    """The games on one day's scoreboard. Raises FeedError if the shape is off."""
+def parse_scoreboard(payload, slate, season):
+    """
+    The games on one day's scoreboard. A game ESPN puts in a season other than
+    season (a liveFiles.Season) doesn't count. Raises FeedError if the shape is off.
+    """
     where = f'scoreboard {slate:%Y%m%d}'
     events = _get(payload, 'events', kind=list, where=where)
     games = []
@@ -208,7 +208,7 @@ def parse_scoreboard(payload, slate):
         detail = _get(event, 'status', 'type').get('detail') or ''
         year = _get(event, 'season', 'year', kind=int, where=here)
         season_type = _season_type(event, competition, here)
-        if year != SEASON_YEAR and season_type in COUNTING_SEASON_TYPES:
+        if year != season.end_year and season_type in COUNTING_SEASON_TYPES:
             season_type = f'season-{year}'
 
         sides = {}

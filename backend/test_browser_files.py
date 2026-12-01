@@ -20,12 +20,15 @@ import pandas as pd
 from browserFiles import PARITY_FIXTURE, form_file, model_file, parity_fixture
 from featureEngineering import MODEL_FEATURES, matchup_features
 from frozenModel import load_picking_model, model_version
-from liveFiles import FORM_FILE, MODEL_FILE, TEAM_GAMES_FILE
+from liveFiles import FORM_FILE, MODEL_FILE, Season
 from liveForm import TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_state
-from test_daily_run import STARTING_TEAM_GAMES, morning_feed, run, starting_live_folder
+from test_daily_run import (STARTING_TEAM_GAMES, TEAM_GAMES_FILE, morning_feed, run,
+                            starting_live_folder)
 from test_live_form import read_rows
 
 warnings.filterwarnings('ignore')
+# The season of the test team games.
+SEASON = Season(2027)
 
 for _stream in (sys.stdout, sys.stderr):
     if hasattr(_stream, 'reconfigure'):
@@ -64,8 +67,8 @@ def test_published_model_and_form_reproduce_the_python_prediction():
 
     for through in (None, '2026-10-21'):
         games = starting_team_games(through)
-        form = form_file(games)
-        state, _ = team_state(games)
+        form = form_file(games, SEASON)
+        state, _ = team_state(games, SEASON)
         ids = [int(t) for t in form['teams']]
         assert len(ids) == 30
         worst = 0.0
@@ -82,14 +85,14 @@ def test_published_model_and_form_reproduce_the_python_prediction():
 
 def test_published_form_carries_its_season_and_date():
     rows = read_rows(STARTING_TEAM_GAMES)
-    form = form_file(starting_team_games())
+    form = form_file(starting_team_games(), SEASON)
 
     assert form['season'] == '2026-27'
     assert form['through'] == max(r['GAME_DATE_REAL'] for r in rows) == '2026-11-28'
 
 
 def test_with_no_team_games_every_team_has_empty_form_and_a_1500_elo():
-    form = form_file(starting_team_games('2000-01-01'))
+    form = form_file(starting_team_games('2000-01-01'), SEASON)
 
     assert form['through'] is None
     assert len(form['teams']) == 30

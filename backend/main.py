@@ -15,14 +15,15 @@ from predictionService import PredictionService
 from routes import create_routes
 
 
-def create_app(picking_model_path=PICKING_MODEL_PATH, live_dir=LIVE_DIR) -> FastAPI:
+def create_app(picking_model_path=PICKING_MODEL_PATH, live_dir=LIVE_DIR, clock=None) -> FastAPI:
     """
     Create and configure the FastAPI application.
 
     picking_model_path is the committed, frozen logistic regression the API
     serves; it is loaded at startup, never trained. live_dir holds the
-    committed 2026-27 team games the daily run keeps; team stats and
-    predictions use that form, or 2024-25's while it has none.
+    committed team games the daily run keeps; team stats and predictions use
+    this season's form (the season of clock(), default now), or 2024-25's
+    while live/ has none.
     """
     
     # Initialize FastAPI app
@@ -42,7 +43,7 @@ def create_app(picking_model_path=PICKING_MODEL_PATH, live_dir=LIVE_DIR) -> Fast
     )
     
     # Initialize services
-    data_loader = DataLoader(picking_model_path, live_dir)
+    data_loader = DataLoader(picking_model_path, live_dir, clock)
     prediction_service = PredictionService(data_loader)
     
     # Create and include routes

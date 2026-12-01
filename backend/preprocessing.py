@@ -47,7 +47,7 @@ def load_team_games(csv_path, start_date='2024-10-15'):
     Dropping those duplicates is what keeps the playoff games in the dataset.
 
     csv_path may also be a DataFrame already in the export's columns, such as
-    the 2026-27 team games the daily run keeps.
+    one season's team games, as the daily run keeps them.
     """
     df = csv_path.copy() if isinstance(csv_path, pd.DataFrame) else pd.read_csv(csv_path)
     df['GAME_DATE_REAL'] = pd.to_datetime(df['GAME_DATE_REAL'])

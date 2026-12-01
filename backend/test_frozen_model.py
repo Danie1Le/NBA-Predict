@@ -11,6 +11,7 @@ import hashlib
 import sys
 import warnings
 
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -70,14 +71,15 @@ class api_for:
     dependencies (FastAPI's TestClient needs a matching httpx).
     """
 
-    def __init__(self, picking_model_path=None, live_dir=None):
+    def __init__(self, picking_model_path=None, live_dir=None, clock=None):
         from main import create_app
         from frozenModel import PICKING_MODEL_PATH
         # By default the live folder has no 2026-27 team games, so form is the
         # 2024-25 state these tests compare against, whatever live/ holds.
         if live_dir is None:
             live_dir = Path(__file__).resolve().parent / 'test_data' / 'no_live_games'
-        self.app = create_app(picking_model_path or PICKING_MODEL_PATH, live_dir=live_dir)
+        self.app = create_app(picking_model_path or PICKING_MODEL_PATH, live_dir=live_dir,
+                              clock=clock or (lambda: datetime(2026, 12, 1, 15, tzinfo=timezone.utc)))
 
     def __enter__(self):
         import asyncio

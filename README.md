@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/7615c711-5fcc-4f56-ab8f-921efd2773db
 The 20-second video shows the bot's commit of the Dec 1 Picks, the half-court for one game, Tonight's Picks, Why this pick, and the 2024-25 Backtest against the Home Baseline. If the player does not load, [open the video file](docs/media/brag.mp4).
 
 Halfcourt predicts NBA games from team-level form. The model is trained on the
-2024-25 season, and through 2026-27 it publishes a timestamped Pick for every
+2024-25 season, and each season it publishes a timestamped Pick for every
 game before Tip-off.
 
 In a 2024-25 Backtest (walk-forward) it is right 66.6% of the time, against
@@ -41,7 +41,7 @@ available up to that point.
 - Halfcourt, a static React site on GitHub Pages, has four sections: Tonight
   (today's Picks), Record (the Live Record against the Home Baseline), Matchup
   (any two teams, predicted in your browser by the frozen model from the
-  2026-27 form the daily run publishes, so there's no server to wake) and How
+  current form the daily run publishes, so there's no server to wake) and How
   it's tested (the 2024-25 Backtest and how to check a Pick).
 
 ## Dataset
@@ -76,9 +76,9 @@ NBA-Predict/
 │ ├── dataLoader.py           # loads data, models and current team state
 │ ├── predictionService.py    # builds a prediction from two teams' current form
 │ ├── routes.py / main.py     # FastAPI app (local use only; the site doesn't call it)
-│ ├── dailyRun.py             # the daily run: results, 2026-27 form, Picks, Live Record
+│ ├── dailyRun.py             # the daily run: results, this season's form, Picks, Live Record
 │ ├── espnFeed.py             # reads and checks ESPN's public JSON
-│ ├── liveForm.py             # each team's 2026-27 form, shared by Picks and Predictions
+│ ├── liveForm.py             # each team's form this season, shared by Picks and Predictions
 │ ├── liveRecord.py           # the Live Record summary, from the Picks and results files
 │ ├── browserFiles.py         # the model and form files the static site predicts from
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
@@ -147,7 +147,7 @@ run, and by hand. The build bundles these files that the daily run commits to
 - `live_record.json`: the Live Record summary;
 - `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
-- `form.json`: each team's 2026-27 form, as the matchup row's inputs.
+- `form.json`: each team's current-season form, as the matchup row's inputs.
 
 `backend/browserFiles.py` writes the last two from the same code the Python
 predictor uses. The browser builds the matchup row and runs the logistic
@@ -293,7 +293,7 @@ which only picks games the first run missed. You can also start it by hand from
 the Actions tab (Run workflow). Each run, in `.github/scripts/publish-picks.sh`:
 
 1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
-   API key) into `live/`: last night's results, the 2026-27 team games, today's
+   API key) into `live/`: last night's results, this season's team games, today's
    Picks and the Live Record summary;
 2. runs the append-only guard (`python backend/picksGuard.py check --base HEAD`)
    and fails without pushing if any existing Pick was changed. Pushes made with
