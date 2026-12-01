@@ -1,6 +1,10 @@
-import React from 'react';
+import { Check, X } from 'lucide-react';
+import React, { useState } from 'react';
 import { formatDate } from '../formatDate';
+import { findByAbbreviation, matchupColors } from '../teams';
+import { Placeholder } from './PageSection';
 import RunningAccuracy from './RunningAccuracy';
+import WhyThisPick from './WhyThisPick';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
 // shape in backend/liveRecord.py). This component only formats them.
@@ -9,13 +13,6 @@ const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/maste
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
-
-const tipOffTime = (utc) =>
-  `${new Date(utc).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: 'America/New_York',
-  })} ET`;
 
 // One cell of the figures strip. A missing value is a grey dash at label size.
 const Figure = ({ label, value, valueClass, children }) => (
@@ -65,81 +62,84 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
   );
 };
 
-const Contributions = ({ items }) => (
-  <ul className="mt-1 space-y-0.5 text-xs text-muted">
-    {items.map((item) => (
-      <li key={item.feature} className="flex justify-between gap-3">
-        <span className="truncate">{item.feature}</span>
-        <span className="shrink-0 tabular-nums">
-          {item.contribution >= 0 ? '+' : '−'}
-          {Math.abs(item.contribution).toFixed(2)} toward {item.team}
-        </span>
-      </li>
-    ))}
-  </ul>
-);
+// The chance the model gave the team it picked.
+const pickedChance = (pick) =>
+  pick.picked_winner === pick.home_team ? pick.home_win_prob : 1 - pick.home_win_prob;
 
-// Why a Void Pick is never scored, from the results file's STATUS.
-const VOID_REASONS = {
-  postponed: 'postponed',
-  canceled: 'canceled',
-  forfeit: 'forfeit',
-  no_result: 'no result',
-};
+const finalScore = ({ result }) =>
+  `${result.winner} ${Math.max(result.home_points, result.away_points)}–${Math.min(result.home_points, result.away_points)}`;
 
-const PickRow = ({ pick }) => {
-  const { result } = pick;
-  let outcome = null;
-  if (pick.void) {
-    outcome = (
-      <span className="text-muted">Void ({VOID_REASONS[pick.void_reason] ?? 'not played'})</span>
-    );
-  }
-  else if (result) {
-    outcome = (
-      <span className={result.correct ? 'font-medium text-ink' : 'text-negative'}>
-        {pick.away_team} {result.away_points}, {pick.home_team} {result.home_points}:{' '}
-        {result.correct ? 'correct' : 'wrong'}
-      </span>
-    );
-  }
+// The latest Scored Games' Picks, newest first, each marked right or wrong.
+// Choosing one shows its stored Contributions in Why this pick beside the table.
+const RecentPicks = ({ picks }) => {
+  const [chosenId, setChosenId] = useState(null);
+  if (!picks.length) return <Placeholder>No scored Picks yet.</Placeholder>;
 
+  const chosen = picks.find((pick) => pick.game_id === chosenId) ?? picks[0];
+  const awayTeam = findByAbbreviation(chosen.away_team);
+  const homeTeam = findByAbbreviation(chosen.home_team);
+  const chosenGame = `${chosen.away_team} at ${chosen.home_team}, ${formatDate(chosen.slate)}`;
   return (
-    <li className="rounded-control bg-raised/60 p-3 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-        <span className="font-medium">
-          {pick.away_team} at {pick.home_team}
-        </span>
-        <span className="text-xs text-muted">
-          {formatDate(pick.slate)}, tip-off {tipOffTime(pick.tip_off_utc)}
-        </span>
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
+        <table className="w-full text-left text-body">
+          <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>
+          <thead className="text-small text-muted">
+            <tr>
+              <th className="hidden pr-3 font-normal sm:table-cell">Date</th>
+              <th className="pr-3 font-normal">Game</th>
+              <th className="pr-3 font-normal">Pick</th>
+              <th className="pr-3 font-normal">Final</th>
+              <th className="font-normal"><span className="sr-only">Result</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {picks.map((pick) => {
+              const selected = pick === chosen;
+              return (
+                // Real table rows keep their rules. taste-skill-ignore
+                <tr key={pick.game_id} className={`border-t border-rule ${selected ? 'bg-raised' : ''}`}>
+                  <td className="hidden pr-3 text-muted sm:table-cell">{formatDate(pick.slate)}</td>
+                  <td className="pr-3">
+                    <button
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setChosenId(pick.game_id)}
+                      className="min-h-11 whitespace-nowrap font-medium underline-offset-2 hover:underline"
+                    >
+                      {pick.away_team} at {pick.home_team}
+                    </button>
+                  </td>
+                  <td className="whitespace-nowrap pr-3">{pick.picked_winner} {percent(pickedChance(pick))}</td>
+                  <td className="whitespace-nowrap pr-3">{finalScore(pick)}</td>
+                  <td>
+                    {/* Spec #18's check and cross, drawn as icons since the inspector fails text marks as emoji. */}
+                    {pick.result.correct ? <Check aria-hidden="true" className="size-4" /> : <X aria-hidden="true" className="size-4" />}
+                    <span className="sr-only">{pick.result.correct ? 'right' : 'wrong'}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
-      <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
-        <span>
-          Pick: {pick.picked_winner}{' '}
-          <span className="text-muted">(home win {percent(pick.home_win_prob)})</span>
-        </span>
-        {outcome}
-      </div>
-      {pick.contributions?.length > 0 && <Contributions items={pick.contributions} />}
-    </li>
+
+      <WhyThisPick
+        contributions={chosen.contributions}
+        awayTeam={awayTeam}
+        homeTeam={homeTeam}
+        colors={matchupColors(awayTeam, homeTeam)}
+        // Contributions come from the inputs each Pick stored (ADR-0004); they are null
+        // when no committed model file has the Pick's Model Version (backend/liveRecord.py).
+        caption={
+          chosen.contributions
+            ? `${chosenGame}: from the inputs the Pick stored before Tip-off.`
+            : `${chosenGame}. No Contributions: no committed model file has this Pick's Model Version.`
+        }
+      />
+    </div>
   );
 };
-
-const PickList = ({ title, picks, empty }) => (
-  <div>
-    <h4 className="mb-2 text-sm font-medium text-muted">{title}</h4>
-    {picks.length ? (
-      <ul className="space-y-2">
-        {picks.map((pick) => (
-          <PickRow key={pick.game_id} pick={pick} />
-        ))}
-      </ul>
-    ) : (
-      <p className="text-sm text-muted">{empty}</p>
-    )}
-  </div>
-);
 
 // The site's Live Record section, from the bundled summary; an empty state before the first Picks.
 const LiveRecord = ({ summary }) => {
@@ -153,9 +153,9 @@ const LiveRecord = ({ summary }) => {
       <h3 id="live-record-heading" className="text-section font-medium">Live Record</h3>
 
       {records.length === 0 ? (
-        <p className="text-sm text-muted">
+        <Placeholder>
           The Live Record starts with the first published Picks.
-        </p>
+        </Placeholder>
       ) : (
         <>
           {records.map((record) => (
@@ -165,15 +165,8 @@ const LiveRecord = ({ summary }) => {
               homeBaselineProbability={summary.home_baseline_probability}
             />
           ))}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <PickList
-              title={`Picks for ${formatDate(summary.as_of)}`}
-              picks={summary.today}
-              empty="No Picks for this Slate."
-            />
-            <PickList title="Recent scored Picks" picks={summary.recent} empty="No scored Picks yet." />
-          </div>
-          <p className="text-sm text-muted">
+          <RecentPicks picks={summary.recent} />
+          <p className="text-body text-muted">
             Every Pick is committed before Tip-off and never edited.{' '}
             <a
               href={PICKS_HISTORY_URL}
