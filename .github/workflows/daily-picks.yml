@@ -1,6 +1,6 @@
 name: Daily Picks
 
-# Each morning: score last night's games, update 2026-27 form, publish today's
+# Each morning: score last night's games, update this season's form, publish today's
 # Picks and regenerate the Live Record, then commit live/ as github-actions[bot].
 # 13:00 UTC is 8am ET (EST); 15:30 UTC is the retry, which only picks games the
 # first run missed. Scheduled runs use the default branch (master). A manual
