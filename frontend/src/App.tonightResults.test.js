@@ -32,25 +32,27 @@ test('finished games show their final score, winner first, and whether the Pick 
   expect(lakers).toHaveTextContent('DEN at LALDEN 61.6%Final · LAL 118–112 wrong');
 });
 
-test('after the daily run published nothing, Tonight shows the latest Slate and says there are no games today', () => {
+test('after the daily run published nothing, Tonight shows the latest Slate and says no Picks were published today', () => {
   render(<App />);
 
-  expect(tonight()).toHaveTextContent('No games today. The next Picks publish from 8am ET on the next game day.');
-  expect(tonight()).not.toHaveTextContent("Today's Picks");
+  expect(tonight()).toHaveTextContent('No Picks published today. Picks publish from 8am ET on game days.');
+  expect(tonight()).not.toHaveTextContent('No games');
   expect(within(tonight()).getByRole('list', { name: 'Picks for Dec 4, 2026' })).toBeInTheDocument();
 });
 
 // A late run, the 15:30 UTC retry and the redeploy after it can each land
-// after 13:00, so a missing Slate means no games only from 16:00 UTC.
-test('the line says no games only from 16:00 UTC, after the retry run and its redeploy', () => {
+// after 13:00, so a missing Slate is called missing only from 16:00 UTC.
+// Before then the line holds on a day with no games too.
+test('the line says no Picks were published only from 16:00 UTC, after the retry run and its redeploy', () => {
   jest.setSystemTime(new Date('2026-12-05T15:59:59Z'));
   const { unmount } = render(<App />);
-  expect(tonight()).toHaveTextContent("Today's Picks publish from 8am ET.");
+  expect(tonight()).toHaveTextContent('Picks publish from 8am ET on game days.');
+  expect(tonight()).not.toHaveTextContent(/No games|published today/);
   unmount();
 
   jest.setSystemTime(new Date('2026-12-05T16:00:00Z'));
   render(<App />);
-  expect(tonight()).toHaveTextContent('No games today.');
+  expect(tonight()).toHaveTextContent('No Picks published today.');
 });
 
 test("the times Tonight relies on are the Daily Picks run's schedule", () => {

@@ -19,7 +19,7 @@ const VOID_LABELS = {
 // Pick the Live Record counts (scored) gets a right or wrong mark.
 const Status = ({ pick, now }) => {
   if (pick.void) return `${VOID_LABELS[pick.void_reason] ?? 'Not played'} · not scored`;
-  if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick) : 'Result after the morning run';
+  if (!pick.result) return now < new Date(pick.tip_off_utc) ? tipOff(pick) : 'Result after the next daily run';
   if (!pick.scored) return `Final · ${finalScore(pick)} · not counted`;
   return (
     <span className="inline-flex items-center gap-1">
@@ -58,25 +58,26 @@ const OFFSEASON_AFTER_DAYS = 14;
 
 // What Tonight says when the latest Slate isn't today's, judged by the
 // viewer's clock against the summary (which is dated by its own data, not by
-// the day it was made). Null when today's Picks are out.
+// the day it was made). Null when today's Picks are out. The page can't tell a
+// day with no games from a late or failed run, so each line holds for both.
 const noSlateLine = (summary, now) => {
+  if (!summary?.as_of) return 'Picks begin with the first daily run.';
   const today = now.toLocaleDateString('en-CA', { timeZone: ET }); // 2026-12-05
-  if (summary?.as_of === today) return null;
-  const playoffs = summary?.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
+  if (summary.as_of === today) return null;
+  const playoffs = summary.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
   if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
-    return "The season is over, so the Live Record above is final. Picks start again with next season's first game.";
+    return 'The season is over, so the Live Record above is final. Picks pause for the offseason.';
   }
   // The Daily Picks run starts at 13:00 UTC, 8am ET in winter and 9am in
   // summer, and retries at 15:30 (.github/workflows/daily-picks.yml). Runs start
-  // late and the site redeploys after each, so only from 16:00 UTC does a
-  // missing Slate mean no games.
+  // late and the site redeploys after each, so only from 16:00 UTC is a
+  // missing Slate called missing.
   const hour = new Date(`${today}T13:00:00Z`)
     .toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
   // shortcut: the next Slate's date isn't in the Picks or results, so a day
   // with no games names the next publish instead; add the date if the summary gains it.
-  return now < new Date(`${today}T16:00:00Z`)
-    ? `Today's Picks publish from ${hour} ET.`
-    : `No games today. The next Picks publish from ${hour} ET on the next game day.`;
+  const publish = `Picks publish from ${hour} ET on game days.`;
+  return now < new Date(`${today}T16:00:00Z`) ? publish : `No Picks published today. ${publish}`;
 };
 
 /**

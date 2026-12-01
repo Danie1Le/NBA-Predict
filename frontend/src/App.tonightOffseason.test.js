@@ -35,9 +35,10 @@ test('in the offseason, Tonight shows the final Slate and says the Live Record i
   render(<App />);
 
   expect(tonight()).toHaveTextContent(
-    "The season is over, so the Live Record above is final. Picks start again with next season's first game.",
+    'The season is over, so the Live Record above is final. Picks pause for the offseason.',
   );
-  expect(tonight()).not.toHaveTextContent(/Today's Picks|No games today/);
+  // The pipeline is pinned to one season (#45), so nothing promises a restart.
+  expect(tonight()).not.toHaveTextContent(/publish|next season|again/);
   const [game] = within(within(tonight()).getByRole('list', { name: 'Picks for Jun 18, 2027' })).getAllByRole('listitem');
   expect(game).toHaveTextContent('NYK at BOSBOS 62.3%Final · BOS 119–112 right');
 });
@@ -45,7 +46,7 @@ test('in the offseason, Tonight shows the final Slate and says the Live Record i
 test('a playoff Slate becomes the season\'s last after two weeks with no other', () => {
   jest.useFakeTimers().setSystemTime(new Date('2027-07-02T18:00:00Z'));
   const { unmount } = render(<App />);
-  expect(tonight()).toHaveTextContent('No games today.');
+  expect(tonight()).toHaveTextContent('No Picks published today.');
   unmount();
 
   jest.setSystemTime(new Date('2027-07-03T18:00:00Z'));
@@ -57,6 +58,6 @@ test('between playoff games in summer time, the 13:00 UTC run is 9am ET', () => 
   jest.useFakeTimers().setSystemTime(new Date('2027-06-20T12:00:00Z'));
   render(<App />);
 
-  expect(tonight()).toHaveTextContent("Today's Picks publish from 9am ET.");
+  expect(tonight()).toHaveTextContent('Picks publish from 9am ET on game days.');
   expect(tonight()).not.toHaveTextContent('season is over');
 });

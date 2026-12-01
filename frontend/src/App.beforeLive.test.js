@@ -34,11 +34,17 @@ test('before live/ exists the page renders, saying when the predictor, its Contr
   container.remove();
 });
 
-test("before the first Picks, Tonight says when today's Picks publish, with no Slate to show", () => {
-  jest.useFakeTimers().setSystemTime(new Date('2026-12-01T12:00:00Z'));
-  render(<App />);
-  const tonight = screen.getByRole('region', { name: 'Tonight' });
+// Morning or afternoon, a game day or not: with no summary the page knows
+// nothing about today, so it only says when Picks begin.
+test.each(['2026-12-01T12:00:00Z', '2026-12-01T18:00:00Z'])(
+  'before the first Picks, Tonight says they begin with the first daily run, with no Slate to show (%s)',
+  (time) => {
+    jest.useFakeTimers().setSystemTime(new Date(time));
+    render(<App />);
+    const tonight = screen.getByRole('region', { name: 'Tonight' });
 
-  expect(tonight).toHaveTextContent("Today's Picks publish from 8am ET.");
-  expect(within(tonight).queryByRole('list')).not.toBeInTheDocument();
-});
+    expect(tonight).toHaveTextContent('Picks begin with the first daily run.');
+    expect(tonight).not.toHaveTextContent(/No games|published today|publish from/);
+    expect(within(tonight).queryByRole('list')).not.toBeInTheDocument();
+  },
+);
