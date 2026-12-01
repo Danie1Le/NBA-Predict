@@ -218,7 +218,7 @@ test("How it's tested says how to check the Picks, what the model can't see, and
   expect(checking).toHaveTextContent(/never edited or deleted/);
   expect(within(checking).getByRole('link', { name: /git history/ })).toHaveAttribute(
     'href',
-    'https://github.com/Danie1Le/NBA-Predict/commits/master',
+    'https://github.com/Danie1Le/NBA-Predict/commits/master/live/picks.csv',
   );
   expect(within(checking).getByRole('link', { name: /Actions logs/ })).toHaveAttribute(
     'href',
