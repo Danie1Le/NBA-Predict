@@ -23,34 +23,41 @@ def append_only_problems(old_text, new_text):
     """
     What breaks the append-only rule going from old_text to new_text, one
     message per problem; an empty list means the new version only appends.
-    Rows are compared as exact lines.
+    Rows are compared as exact lines. A game gets one Pick, so an appended row
+    for a game that already has one is a problem too.
     """
     old, new = old_text.splitlines(), new_text.splitlines()
     new_by_id = {}
-    for number, line in enumerate(new, 1):
-        new_by_id.setdefault(_game_id(line), (number, line))
+    for line in new:
+        new_by_id.setdefault(_game_id(line), line)
 
+    # Existing rows that are gone: edited if their game still has a row, else removed.
     problems = []
     for number, line in enumerate(old, 1):
-        if number <= len(new) and new[number - 1] == line:
-            continue
-        label = _label(number, line)
         if line in new:
             continue
-        match = new_by_id.get(_game_id(line))
-        if match:
-            problems.append(f'{label} was edited.\n  before: {line}\n  after:  {match[1]}')
+        label = _label(number, line)
+        after = new_by_id.get(_game_id(line))
+        if after is not None:
+            problems.append(f'{label} was edited.\n  before: {line}\n  after:  {after}')
         else:
             problems.append(f'{label} was removed.\n  was: {line}')
     if problems:
         return problems
 
-    # Every existing row is still there, so any difference is a reorder.
+    # Every existing row is still there, so any difference in them is a reorder.
     for number, (before, after) in enumerate(zip(old, new), 1):
         if before != after:
             return [f'Existing rows were reordered: {_label(number, before)} now holds '
                     f'the Pick for GAME_ID {_game_id(after)}.']
-    return []
+
+    first_line = {}
+    for number, line in enumerate(new, 1):
+        first_line.setdefault(_game_id(line), number)
+    return [f'{_label(number, line)} is a second Pick for that game '
+            f'(its first is on line {first_line[_game_id(line)]}).\n  added: {line}'
+            for number, line in enumerate(new[len(old):], len(old) + 1)
+            if first_line[_game_id(line)] != number]
 
 
 class PickCommit(NamedTuple):

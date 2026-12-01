@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from dailyRun import PICKS_FILE, RESULTS_FILE, daily_run
-from picksGuard import append_only_problems, commit_time_rule
+from picksGuard import GitHistoryError, append_only_problems, commit_time_rule
 from test_daily_run import (YESTERDAY, FakeFeed, morning_feed, read_live_record, read_rows,
                             slate_before_tip_off, starting_live_folder, utc)
 
@@ -67,10 +67,14 @@ def test_reordering_existing_picks_fails_and_names_them():
     assert '401910051' in problems[0] and '401910052' in problems[0], problems
 
 
-def test_appending_a_copy_of_an_existing_pick_is_not_a_reorder():
-    # Not a rewrite: every existing row keeps its line. (The commit-time rule
-    # judges each copy by the commit that added it.)
-    assert append_only_problems(picks_file(CLE, MEM), picks_file(CLE, MEM, CLE)) == []
+def test_appending_a_second_pick_for_a_picked_game_fails():
+    # A game gets one Pick. A second row for it, even an exact copy, would
+    # let a later call stand beside (or double) the first.
+    flipped = '401910054,2026-11-29T20:30:00Z,CLE,MIA,0.3,MIA'
+    for second in (CLE, flipped):
+        problems = append_only_problems(picks_file(CLE, MEM), picks_file(CLE, MEM, second))
+        assert len(problems) == 1, problems
+        assert 'second Pick' in problems[0] and '401910054' in problems[0], problems
 
 
 # ---------------------------------------------------------------- the commit-time rule
@@ -142,6 +146,40 @@ def test_a_pick_committed_after_tip_off_is_left_out_of_the_live_record():
     assert sorted(p['game_id'] for p in record['recent']) == on_time
     # The late game still has its final score; only its Pick goes unscored.
     assert results[late['GAME_ID']]['STATUS'] == 'final'
+
+
+def test_a_pick_never_committed_is_not_counted():
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = new_repo(tmp)
+        live = starting_live_folder(tmp)
+        commit_all(repo, '2026-27 team games through 2026-11-28', '2026-11-28T15:00:00Z')
+        daily_run(lambda: utc('2026-11-29T15:00:00'),
+                  FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}), live)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=commit_time_rule(live / PICKS_FILE))
+        record = read_live_record(live)
+    [version] = record['model_versions']
+    assert version['scored_games'] == 0
+    assert record['recent'] == []
+
+
+def test_commit_times_refuse_a_shallow_clone():
+    """A shallow clone blames every line on its newest commit, so it must not be trusted."""
+    with tempfile.TemporaryDirectory() as tmp:
+        origin = Path(tmp) / 'origin'
+        origin.mkdir()
+        new_repo(origin)
+        (origin / 'picks.csv').write_text(picks_file(CLE), encoding='utf-8')
+        commit_all(origin, 'First Pick', '2026-11-29T15:00:00Z')
+        (origin / 'picks.csv').write_text(picks_file(CLE, MEM), encoding='utf-8')
+        commit_all(origin, 'Second Pick', '2026-11-29T15:30:00Z')
+        git(tmp, 'clone', '-q', '--depth', '1', origin.as_uri(), 'shallow')
+        try:
+            commit_time_rule(Path(tmp) / 'shallow' / 'picks.csv')
+        except GitHistoryError as exc:
+            assert 'shallow' in str(exc), exc
+        else:
+            raise AssertionError('a shallow clone was trusted for commit times')
 
 
 if __name__ == '__main__':
