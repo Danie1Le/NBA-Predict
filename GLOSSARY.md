@@ -19,7 +19,7 @@ The scheduled start time of a game. A Pick counts only if it was published befor
 _Avoid_: Game time, start
 
 **Void Pick**:
-A Pick for a game that was postponed. It is left in the record but never scored. The rescheduled game gets a new Pick.
+A Pick for a game that was postponed, canceled or forfeited, or that still has no result 7 days after its Tip-off. It is left in the record but never scored. A rescheduled game gets a new Pick.
 _Avoid_: Cancelled pick, deleted pick
 
 **Model Version**:

@@ -24,6 +24,10 @@ class PredictionResponse(BaseModel):
     model_used: str
     # Set only for the frozen logistic regression, the model that makes Picks.
     model_version: Optional[str] = None
+    # Which season's form the Prediction uses ('2026-27', or '2024-25' while
+    # no 2026-27 team games are committed) and the date of its latest game.
+    form_season: str
+    form_through: str
 
 
 class TeamInfo(BaseModel):
@@ -60,3 +64,8 @@ class TeamStats(BaseModel):
     # Last 10 games
     last_10_wins: int
     last_10_games: int
+
+    # Which season these numbers come from ('2026-27', or '2024-25' while no
+    # 2026-27 team games are committed) and the date of its latest game.
+    form_season: str
+    form_through: str

@@ -5,3 +5,6 @@
 # compares bytes. Keep them (and the recorded fixtures) LF on every platform.
 live/** text eol=lf
 backend/test_data/** text eol=lf
+
+# Shell scripts run on Linux runners; CRLF would break them.
+*.sh text eol=lf

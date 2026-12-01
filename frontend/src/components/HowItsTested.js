@@ -2,7 +2,7 @@ import React from 'react';
 import { SOURCE_URL } from './TopBar';
 
 // The 2024-25 Backtest, as published in the README. It's bundled with the
-// page, so this section reads the same whether or not the API is up.
+// page, so this section is static: no runtime data and no network calls.
 const BACKTEST = [
   {
     model: 'Shipped model',
