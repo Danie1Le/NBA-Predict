@@ -1,13 +1,15 @@
 import { ArrowLeftRight } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkHealth, describeError, getModels, getTeams, getTeamStats, predictGame } from './api';
-import HowItWorks from './components/HowItWorks';
+import HowItsTested from './components/HowItsTested';
 import LoadingSpinner from './components/LoadingSpinner';
 import ModelSelector from './components/ModelSelector';
+import PageSection, { Placeholder } from './components/PageSection';
 import PredictionResult from './components/PredictionResult';
 import ServerStatus from './components/ServerStatus';
 import TeamSelector from './components/TeamSelector';
 import TeamStats from './components/TeamStats';
+import TopBar, { SOURCE_URL } from './components/TopBar';
 import { matchupColors, TEAMS, withTeamMeta } from './teams';
 
 // The backend trains these on the first prediction, so they're always offered.
@@ -187,114 +189,122 @@ function App() {
   else if (server === 'offline') predictLabel = 'Server unavailable';
 
   return (
-    // On tablets and up everything fits one screen: the layout is capped to the
-    // viewport height and the court and stats table flex to fill it. Phones
-    // stack the two panels and scroll.
-    <div className="flex min-h-dvh flex-col justify-center">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:px-6 md:h-dvh md:max-h-[60rem] md:min-h-[38rem]">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 md:flex-nowrap">
-          <div className="min-w-0 md:flex md:flex-1 md:items-baseline md:gap-3">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight md:shrink-0 md:whitespace-nowrap">
-              NBA Game Predictor
-            </h1>
-            <p className="text-sm text-label-2 md:min-w-0 md:truncate">
-              Each team's chance to win any 2024–25 matchup, from machine learning models.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <ServerStatus state={server} onRetry={() => setConnectAttempt((n) => n + 1)} />
-            <HowItWorks />
-          </div>
-        </header>
+    <div className="min-h-dvh">
+      <TopBar />
 
-        <main className="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
-          <section
-            aria-labelledby="matchup-heading"
-            className="flex min-h-0 flex-col gap-4 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-separator sm:p-5"
-          >
-            <h2 id="matchup-heading" className="sr-only">Matchup</h2>
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-12 pt-8 sm:px-6">
+        <PageSection id="tonight" title="Tonight">
+          <Placeholder>Tonight's Picks, each published before Tip-off, will be listed here.</Placeholder>
+        </PageSection>
 
-            <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-              <TeamSelector
-                id="away-team"
-                label="Away"
-                teams={teams}
-                selectedTeam={awayTeam}
-                otherTeam={homeTeam}
-                otherLabel="Home"
-                color={colors.away}
-                onTeamSelect={setAwayId}
-              />
-              <button
-                type="button"
-                onClick={swapTeams}
-                aria-label="Swap home and away teams"
-                title="Swap home and away"
-                className="mx-auto flex size-11 items-center justify-center rounded-full text-label-2 transition-colors hover:bg-fill hover:text-label"
-              >
-                <ArrowLeftRight
-                  aria-hidden="true"
-                  className="size-5 rotate-90 sm:rotate-0 md:rotate-90 lg:rotate-0"
+        <PageSection id="record" title="Record">
+          <Placeholder>The Live Record, every Scored Game against the Home Baseline, will be shown here.</Placeholder>
+        </PageSection>
+
+        <PageSection
+          id="matchup"
+          title="Matchup"
+          subline="Each team's chance to win any 2024–25 matchup, from machine learning models."
+          aside={<ServerStatus state={server} onRetry={() => setConnectAttempt((n) => n + 1)} />}
+        >
+          {/* On tablets and up the court and the stats table flex to fill a
+              block about one screen high. Phones stack the two cards. */}
+          <div className="grid grid-cols-1 gap-3 md:h-[calc(100dvh-8rem)] md:max-h-[45rem] md:min-h-[34rem] md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]">
+            <div className="flex min-h-0 flex-col gap-4 rounded-card border border-border bg-surface p-4 sm:p-5">
+              <div className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                <TeamSelector
+                  id="away-team"
+                  label="Away"
+                  teams={teams}
+                  selectedTeam={awayTeam}
+                  otherTeam={homeTeam}
+                  otherLabel="Home"
+                  color={colors.away}
+                  onTeamSelect={setAwayId}
                 />
-              </button>
-              <TeamSelector
-                id="home-team"
-                label="Home"
-                teams={teams}
-                selectedTeam={homeTeam}
-                otherTeam={awayTeam}
-                otherLabel="Away"
-                color={colors.home}
-                onTeamSelect={setHomeId}
+                <button
+                  type="button"
+                  onClick={swapTeams}
+                  aria-label="Swap home and away teams"
+                  title="Swap home and away"
+                  className="mx-auto flex size-11 items-center justify-center rounded-control text-muted transition-colors hover:bg-raised hover:text-ink"
+                >
+                  <ArrowLeftRight
+                    aria-hidden="true"
+                    className="size-5 rotate-90 sm:rotate-0 md:rotate-90 lg:rotate-0"
+                  />
+                </button>
+                <TeamSelector
+                  id="home-team"
+                  label="Home"
+                  teams={teams}
+                  selectedTeam={homeTeam}
+                  otherTeam={awayTeam}
+                  otherLabel="Away"
+                  color={colors.home}
+                  onTeamSelect={setHomeId}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 items-end gap-3 xl:grid-cols-[minmax(0,1fr)_11rem]">
+                <ModelSelector
+                  models={models}
+                  selectedModel={model}
+                  recommendedModel={recommendedModel}
+                  onModelSelect={handleModelSelect}
+                />
+                <button
+                  type="button"
+                  onClick={() => predict(model)}
+                  disabled={!serverReady || pending}
+                  aria-busy={pending}
+                  className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-control px-4 font-medium transition-colors
+                              ${serverReady
+                                ? 'bg-accent text-on-accent hover:bg-accent/85 disabled:cursor-progress'
+                                : 'cursor-not-allowed bg-raised text-muted'}`}
+                >
+                  {(pending || server === 'waking') && <LoadingSpinner />}
+                  {predictLabel}
+                </button>
+              </div>
+
+              <PredictionResult
+                awayTeam={awayTeam}
+                homeTeam={homeTeam}
+                colors={colors}
+                result={result ?? heldResult}
+                requestedModel={model}
+                stale={pending}
+                error={predictError?.key === resultKey ? predictError.message : null}
+                onRetry={() => predict(model)}
               />
             </div>
 
-            <div className="grid grid-cols-1 items-end gap-3 xl:grid-cols-[minmax(0,1fr)_11rem]">
-              <ModelSelector
-                models={models}
-                selectedModel={model}
-                recommendedModel={recommendedModel}
-                onModelSelect={handleModelSelect}
-              />
-              <button
-                type="button"
-                onClick={() => predict(model)}
-                disabled={!serverReady || pending}
-                aria-busy={pending}
-                className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-4 font-semibold
-                            transition-[background-color,color,transform] active:scale-[0.99] disabled:active:scale-100
-                            ${serverReady
-                              ? 'bg-tint text-on-tint hover:bg-tint/90 disabled:cursor-progress'
-                              : 'bg-fill text-label-2 cursor-not-allowed'}`}
-              >
-                {(pending || server === 'waking') && <LoadingSpinner />}
-                {predictLabel}
-              </button>
-            </div>
-
-            <PredictionResult
+            <TeamStats
               awayTeam={awayTeam}
               homeTeam={homeTeam}
               colors={colors}
-              result={result ?? heldResult}
-              requestedModel={model}
-              stale={pending}
-              error={predictError?.key === resultKey ? predictError.message : null}
-              onRetry={() => predict(model)}
+              awayState={teamStats[awayId]}
+              homeState={teamStats[homeId]}
+              serverReady={serverReady}
+              onRetry={loadStats}
             />
-          </section>
+          </div>
+        </PageSection>
 
-          <TeamStats
-            awayTeam={awayTeam}
-            homeTeam={homeTeam}
-            colors={colors}
-            awayState={teamStats[awayId]}
-            homeState={teamStats[homeId]}
-            serverReady={serverReady}
-            onRetry={loadStats}
-          />
-        </main>
-      </div>
+        <PageSection id="how-its-tested" title="How it's tested">
+          <HowItsTested />
+        </PageSection>
+      </main>
+
+      <footer className="mx-auto w-full max-w-7xl px-4 pb-8 text-small text-muted sm:px-6">
+        <p>
+          Not affiliated with the NBA.{' '}
+          <a href={SOURCE_URL} className="text-ink underline underline-offset-2">
+            Source on GitHub
+          </a>
+        </p>
+      </footer>
     </div>
   );
 }

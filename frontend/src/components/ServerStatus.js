@@ -6,7 +6,7 @@ import LoadingSpinner from './LoadingSpinner';
 const ServerStatus = ({ state, onRetry }) => {
   if (state === 'waking') {
     return (
-      <div role="status" className="flex min-h-[36px] items-center gap-2 rounded-full bg-fill px-3 text-sm text-label-2">
+      <div role="status" className="flex min-h-[36px] items-center gap-2 rounded-control bg-raised px-3 text-body text-muted">
         <LoadingSpinner className="size-4 shrink-0" />
         Server starting, up to a minute
       </div>
@@ -15,13 +15,13 @@ const ServerStatus = ({ state, onRetry }) => {
 
   if (state === 'offline') {
     return (
-      <div role="alert" className="flex items-center gap-1 rounded-full bg-danger/10 pl-3 text-sm text-label">
-        <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-danger" />
+      <div role="alert" className="flex items-center gap-1 rounded-control bg-raised pl-3 text-body text-ink">
+        <AlertCircle aria-hidden="true" className="size-4 shrink-0 text-negative" />
         <span className="ml-1">Server unreachable</span>
         <button
           type="button"
           onClick={onRetry}
-          className="min-h-[44px] rounded-full px-3 font-semibold text-tint transition-colors hover:bg-tint/10"
+          className="min-h-[44px] rounded-control px-3 font-medium text-ink underline underline-offset-2"
         >
           Try again
         </button>

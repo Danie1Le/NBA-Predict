@@ -52,11 +52,11 @@ const Dot = ({ color }) => (
 
 const Value = ({ stats, row, leads, color, align }) => {
   if (!stats) {
-    return <span className="text-label-3">–</span>;
+    return <span className="text-muted">–</span>;
   }
   return (
     <span className={`inline-flex items-center gap-2 whitespace-nowrap ${align === 'right' ? 'flex-row-reverse' : ''}`}>
-      <span className={`tabular-nums ${leads ? 'font-semibold text-label' : 'text-label-2'}`}>{row.display(stats)}</span>
+      <span className={`tabular-nums ${leads ? 'font-medium text-ink' : 'text-muted'}`}>{row.display(stats)}</span>
       {leads && <Dot color={color} />}
       {leads && <span className="sr-only">(leads)</span>}
     </span>
@@ -67,9 +67,9 @@ const StatusNote = ({ team, state, serverReady, onRetry }) => {
   if (!serverReady) return null;
   if (state?.status === 'error') {
     return (
-      <p className="mt-2 text-sm text-label-2">
+      <p className="mt-2 text-body text-muted">
         Stats for the {team.nickname} didn't load.{' '}
-        <button type="button" onClick={onRetry} className="font-medium text-tint underline-offset-2 hover:underline">
+        <button type="button" onClick={onRetry} className="font-medium text-ink underline underline-offset-2">
           Try again
         </button>
       </p>
@@ -87,12 +87,12 @@ const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverRea
     <section
       aria-labelledby="head-to-head-heading"
       aria-busy={loading}
-      className="flex min-h-0 flex-col rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-separator sm:p-5"
+      className="flex min-h-0 flex-col rounded-card border border-border bg-surface p-4 sm:p-5"
     >
-      <h2 id="head-to-head-heading" className="text-lg font-semibold leading-tight tracking-tight">
+      <h3 id="head-to-head-heading" className="text-section font-medium">
         Head to head
-      </h2>
-      <p className="mt-0.5 text-[0.8125rem] text-label-2">
+      </h3>
+      <p className="text-small text-muted">
         {serverReady
           ? "From the model's 2024–25 dataset, not every game."
           : 'Stats load once the prediction server is ready.'}
@@ -105,7 +105,7 @@ const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverRea
 
       {/* The table stretches to fill the card; only the stat rows grow. */}
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto">
-        <table className="h-full w-full table-fixed text-[0.875rem]">
+        <table className="h-full w-full table-fixed text-body">
           <caption className="sr-only">
             {awayTeam.name} (away) compared with {homeTeam.name} (home)
           </caption>
@@ -115,8 +115,8 @@ const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverRea
             <col />
           </colgroup>
           <thead>
-            <tr className="h-8 border-b border-separator">
-              <th scope="col" className="px-3 text-right font-semibold">
+            <tr className="h-8 border-b border-rule">
+              <th scope="col" className="px-3 text-right font-medium">
                 <span className="inline-flex items-center gap-2">
                   <Dot color={colors.away} />
                   {awayTeam.abbreviation}
@@ -125,7 +125,7 @@ const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverRea
               <th scope="col">
                 <span className="sr-only">Stat</span>
               </th>
-              <th scope="col" className="px-3 text-left font-semibold">
+              <th scope="col" className="px-3 text-left font-medium">
                 <span className="inline-flex items-center gap-2">
                   {homeTeam.abbreviation}
                   <Dot color={colors.home} />
@@ -135,19 +135,19 @@ const TeamStats = ({ awayTeam, homeTeam, colors, awayState, homeState, serverRea
           </thead>
           {GROUPS.map((group) => (
             <tbody key={group.title}>
-              <tr className="h-6">
-                <th colSpan={3} scope="colgroup" className="rounded-md bg-fill/70 px-3 text-center text-xs font-semibold text-label-2">
+              <tr className="h-8">
+                <th colSpan={3} scope="colgroup" className="px-3 pt-2 text-center text-small font-medium text-muted">
                   {group.title}
                 </th>
               </tr>
               {group.rows.map((row) => {
                 const leader = leaderOf(row, away, home);
                 return (
-                  <tr key={row.label} className="border-t border-separator first:border-t-0">
+                  <tr key={row.label} className="border-t border-rule first:border-t-0" /* taste-skill-ignore: a real table row rule */>
                     <td className="px-3 py-0.5 text-right">
                       <Value stats={away} row={row} leads={leader === 'away'} color={colors.away} align="right" />
                     </td>
-                    <th scope="row" className="px-1 py-0.5 text-center font-normal text-label-2">
+                    <th scope="row" className="px-1 py-0.5 text-center font-normal text-muted">
                       {row.label}
                     </th>
                     <td className="px-3 py-0.5 text-left">
