@@ -17,8 +17,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from dailyRun import PICKS_FILE, RESULTS_FILE, daily_run
-from picksGuard import (GitHistoryError, append_only_problems, commit_time_rule, main,
-                        pick_commits)
+from picksGuard import (GitHistoryError, PickCommit, append_only_problems, commit_time_rule,
+                        main, pick_commits)
 from test_daily_run import (YESTERDAY, FakeFeed, morning_feed, read_live_record, read_rows,
                             slate_before_tip_off, starting_live_folder, utc)
 
@@ -215,6 +215,16 @@ def test_a_backdated_human_commit_does_not_count():
         with tempfile.TemporaryDirectory() as tmp:
             assert not counted_in_repo(tmp, CLE, '2026-11-29T15:01:00Z',
                                        author=author, committer=committer), (author, committer)
+
+
+def test_a_pick_commit_must_name_who_made_it():
+    """No identity defaults to the bot, so a forgotten one can't pass the bot-only check."""
+    row = dict(zip(HEADER.split(','), CLE.split(',')))
+    try:
+        PickCommit(row, 'a' * 40, utc('2026-11-29T15:01:00'))
+    except TypeError:
+        return
+    raise AssertionError('PickCommit accepted a Pick with no author or committer')
 
 
 def test_a_commit_dated_before_its_pick_was_published_does_not_count():

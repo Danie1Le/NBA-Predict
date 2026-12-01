@@ -76,8 +76,8 @@ class PickCommit(NamedTuple):
     row: dict            # the Pick row as read from the file, every value a string
     commit: str          # full commit hash
     committed_utc: datetime
-    author: tuple = BOT      # (name, email) of the commit's author
-    committer: tuple = BOT   # (name, email) of the commit's committer
+    author: tuple        # (name, email) of the commit's author
+    committer: tuple     # (name, email) of the commit's committer
 
     @property
     def why_not_counted(self):
