@@ -66,7 +66,7 @@ const distance = (a, b) => {
 
 // Two fills clash when they're close in OKLab, or are both saturated shades
 // of the same hue (navy next to royal blue reads as "one team").
-const clashes = (a, b) => {
+export const clashes = (a, b) => {
   const [, a1, b1] = oklab(a);
   const [, a2, b2] = oklab(b);
   const bothSaturated = Math.hypot(a1, b1) > 0.06 && Math.hypot(a2, b2) > 0.06;
@@ -83,7 +83,7 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
-const contrast = (a, b) => {
+export const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
@@ -121,17 +121,34 @@ const pickColors = (awayColors, homeColors) => {
   return { away: alternate, home: homeColor };
 };
 
+// The dark card leaves little room between 3:1 against it and a clash with the
+// other team (mid greys, blues and greens all land close together), so when the
+// away team has no colour that clears the home team's, the home team gives way
+// to its next colour too.
+const pickDarkColors = (awayColors, homeColors) => {
+  const picks = homeColors.map((home) => pickColors(awayColors, [home]));
+  return picks.find(({ away, home }) => !clashes(away, home)) ?? picks[0];
+};
+
 /**
  * The two teams' court fills, with the clash handling applied twice: once for
  * the light page, and once (`dark`) over the colours as the dark card should try them.
  */
 export const matchupColors = (away, home) => ({
   ...pickColors(away.colors, home.colors),
-  dark: pickColors(legibleOnDark(away.colors), legibleOnDark(home.colors)),
+  dark: pickDarkColors(legibleOnDark(away.colors), legibleOnDark(home.colors)),
 });
-
-/** Style for a `team-fill` element: the light fill, and the one dark mode swaps in (index.css). */
-export const teamFill = (colors, side) => ({ '--fill': colors[side], '--fill-dark': colors.dark[side] });
 
 // Court lines use white on dark fills and black on light ones.
 export const inkFor = (hex) => (contrast(hex, '#FFFFFF') >= 3 ? '#FFFFFF' : '#000000');
+
+/**
+ * Style for a `team-fill` element: the light fill and the one dark mode swaps
+ * in (index.css), each with the line colour that reads on it (`--line*`).
+ */
+export const teamFill = (colors, side) => ({
+  '--fill': colors[side],
+  '--fill-dark': colors.dark[side],
+  '--line': inkFor(colors[side]),
+  '--line-dark': inkFor(colors.dark[side]),
+});

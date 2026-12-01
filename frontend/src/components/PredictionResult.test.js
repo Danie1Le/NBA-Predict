@@ -18,3 +18,13 @@ test('on the dark card the Bulls court is not drawn in near-black', () => {
   expect(away.style.getPropertyValue('--fill')).toBe('#000000');
   expect(away.style.getPropertyValue('--fill-dark')).not.toBe('#000000');
 });
+
+test('the court lines take their colour from the fill shown, light or dark', () => {
+  // Denver's navy needs white lines on the light page; its yellow dark fill needs black ones.
+  const nuggets = matchupColors(findByAbbreviation('NYK'), findByAbbreviation('DEN'));
+  const home = render(<Court colors={nuggets} homeWinProbability={0.5} />).container.querySelector('.court-layer');
+  expect(home.style.getPropertyValue('--fill')).toBe('#0E2240');
+  expect(home.style.getPropertyValue('--line')).toBe('#FFFFFF');
+  expect(home.style.getPropertyValue('--fill-dark')).toBe('#FEC524');
+  expect(home.style.getPropertyValue('--line-dark')).toBe('#000000');
+});
