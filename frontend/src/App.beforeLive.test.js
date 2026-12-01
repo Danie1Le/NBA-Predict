@@ -1,3 +1,4 @@
+import { render, screen, within } from '@testing-library/react';
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -9,6 +10,8 @@ jest.mock('./generated/form.json', () => null, { virtual: true });
 jest.mock('./generated/liveRecord.json', () => null, { virtual: true });
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => jest.useRealTimers());
 
 test('before live/ exists the page renders, saying when the predictor, its Contributions and the Live Record start', () => {
   window.matchMedia = () => ({ matches: true });
@@ -30,3 +33,18 @@ test('before live/ exists the page renders, saying when the predictor, its Contr
   act(() => root.unmount());
   container.remove();
 });
+
+// Morning or afternoon, a game day or not: with no summary the page knows
+// nothing about today, so it only says when Picks begin.
+test.each(['2026-12-01T12:00:00Z', '2026-12-01T18:00:00Z'])(
+  'before the first Picks, Tonight says they begin with the first daily run, with no Slate to show (%s)',
+  (time) => {
+    jest.useFakeTimers().setSystemTime(new Date(time));
+    render(<App />);
+    const tonight = screen.getByRole('region', { name: 'Tonight' });
+
+    expect(tonight).toHaveTextContent('Picks begin with the first daily run.');
+    expect(tonight).not.toHaveTextContent(/No games|published today|publish from/);
+    expect(within(tonight).queryByRole('list')).not.toBeInTheDocument();
+  },
+);
