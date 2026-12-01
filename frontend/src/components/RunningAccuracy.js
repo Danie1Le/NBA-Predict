@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { formatDate } from '../formatDate';
 
 const dayNumber = (isoDate) => Date.parse(`${isoDate}T00:00:00Z`) / 86400000;
@@ -26,7 +26,6 @@ const LABEL_GAP = 12;
  * it says so, and with none it draws nothing.
  */
 const RunningAccuracy = ({ points }) => {
-  const id = useId();
   if (points.length === 0) return null;
   if (points.length === 1) {
     return <p className="text-small text-muted">The running-accuracy line starts after a second scored date.</p>;
@@ -45,6 +44,11 @@ const RunningAccuracy = ({ points }) => {
     { key: 'home_baseline_accuracy', label: 'Home Baseline', stroke: 'rgb(var(--muted))', className: 'text-muted' },
   ].map((s) => ({ ...s, end: y(latest[s.key]) }));
   const [model, baseline] = series;
+  const percent = (value) => `${Math.round(value * 100)}%`;
+  const games = `${latest.scored_games} Scored Game${latest.scored_games === 1 ? '' : 's'}`;
+  const summary =
+    `Running accuracy from ${formatDate(points[0].date)} to ${formatDate(latest.date)}: ` +
+    `Model ${percent(latest.accuracy)}, Home Baseline ${percent(latest.home_baseline_accuracy)}, over ${games}.`;
   const overlap = LABEL_GAP - Math.abs(model.end - baseline.end);
   if (overlap > 0) {
     const [upper, lower] = model.end <= baseline.end ? [model, baseline] : [baseline, model];
@@ -53,10 +57,9 @@ const RunningAccuracy = ({ points }) => {
   }
 
   return (
-    <figure aria-labelledby={id} className="flex flex-col gap-2">
-      <figcaption id={id} className="text-body text-muted">
-        Running accuracy
-      </figcaption>
+    // role="img" makes the ticks, series names and dates presentational, so a screen reader reads only this summary.
+    <figure role="img" aria-label={summary} className="flex flex-col gap-2">
+      <figcaption className="text-body text-muted">Running accuracy</figcaption>
       {/* The margins hold the y-scale on the left and the series labels on the right. */}
       <div className="ml-10 mr-28 flex flex-col gap-2">
         <div className="relative h-48">
@@ -72,7 +75,6 @@ const RunningAccuracy = ({ points }) => {
           <svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            aria-hidden="true"
             className="absolute inset-0 size-full overflow-visible"
           >
             {ticks.map((tick) => (

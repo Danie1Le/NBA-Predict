@@ -36,3 +36,19 @@ test('series labels that would overlap are pushed apart', () => {
   const top = (label) => parseFloat(screen.getByText(label).style.top);
   expect(Math.abs(top('Model') - top('Home Baseline'))).toBeGreaterThanOrEqual(12);
 });
+
+test('one summary names the date range, the latest accuracies and the Scored Games', () => {
+  render(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8), point('2026-12-09', 0.6, 0.5, 40)]} />);
+
+  expect(screen.getByRole('img')).toHaveAccessibleName(
+    'Running accuracy from Dec 2, 2026 to Dec 9, 2026: Model 60%, Home Baseline 50%, over 40 Scored Games.',
+  );
+});
+
+test('with fewer than two scored dates there is no chart to describe', () => {
+  const { rerender } = render(<RunningAccuracy points={[]} />);
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+
+  rerender(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+});
