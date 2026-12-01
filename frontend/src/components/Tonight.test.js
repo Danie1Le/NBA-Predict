@@ -10,7 +10,7 @@ test('a final Pick the Live Record does not count shows its score, says so, and 
   render(<Tonight summary={slate(finals.map((p) => (p.home_team === 'MIA' ? { ...p, scored: false } : p)))} />);
 
   const [miami, boston] = within(screen.getByRole('list', { name: 'Picks for Dec 4, 2026' })).getAllByRole('listitem');
-  expect(miami).toHaveTextContent('Final · MIA 104–99 · not counted (published after Tip-off)');
+  expect(miami).toHaveTextContent(/Final · MIA 104–99 · not counted$/);
   expect(miami).not.toHaveTextContent(/right|wrong/);
   expect(miami.querySelector('svg')).toBeNull(); // no check or cross icon
   expect(boston).toHaveTextContent('Final · BOS 121–109 right');
