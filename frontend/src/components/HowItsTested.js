@@ -28,7 +28,7 @@ const Part = ({ id, title, className = '', children }) => (
 const numberCell = 'py-2.5 pl-3 text-right align-top';
 
 const Backtest = () => (
-  <Part id="backtest-heading" title="2024-25 Backtest" className="lg:col-span-2">
+  <Part id="backtest-heading" title="2024-25 Backtest" className="lg:row-span-2">
     <p className="max-w-prose">
       The 2024-25 season replayed in date order. The season is split into six blocks and every Prediction comes from a
       model trained only on games played before it.
@@ -81,9 +81,10 @@ const Backtest = () => (
 );
 
 // The proof, inline: the Backtest, how to audit the Picks, and the model's
-// blind spots. It replaces the old "How it works" popup.
+// blind spots. It replaces the old "How it works" popup. From desktop width the
+// Backtest sits beside the other two, each card at its own height.
 const HowItsTested = () => (
-  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+  <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
     <Backtest />
 
     <Part id="timestamps-heading" title="How Picks are timestamped">

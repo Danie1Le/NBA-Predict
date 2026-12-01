@@ -70,7 +70,7 @@ const RecentPicks = ({ picks }) => {
   if (!picks.length) return <Placeholder>No scored Picks yet.</Placeholder>;
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
         <table className="w-full text-left text-body">
           <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>

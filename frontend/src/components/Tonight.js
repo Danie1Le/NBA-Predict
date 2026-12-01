@@ -2,7 +2,7 @@ import React from 'react';
 import { formatDate } from '../formatDate';
 import { finalScore, percent, pickedChance, pickTeams, tipOff, useChosenPick } from '../picks';
 import { Placeholder } from './PageSection';
-import PredictionResult, { Court } from './PredictionResult';
+import PredictionResult, { Court, CourtLayout } from './PredictionResult';
 import ResultMark from './ResultMark';
 import { PickWhyThisPick } from './WhyThisPick';
 
@@ -28,9 +28,8 @@ const Status = ({ pick, now }) => {
   );
 };
 
-// One game, a button that shows its court: two lines (teams and Pick, then
-// status and court bar), and one line on a desktop, where the list beside the
-// court is wide enough.
+// One game, a button that shows its court, in two lines: teams and Pick, then
+// status and court bar.
 const PickRow = ({ pick, now, selected, onSelect }) => (
   <li>
     <button
@@ -38,12 +37,12 @@ const PickRow = ({ pick, now, selected, onSelect }) => (
       aria-pressed={selected}
       onClick={onSelect}
       className={`grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2 py-2 text-left
-                  hover:bg-raised lg:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_6rem] ${selected ? 'bg-raised' : ''}`}
+                  hover:bg-raised ${selected ? 'bg-raised' : ''}`}
     >
       <span className="truncate font-medium">{pick.away_team} at {pick.home_team}</span>
       <span className="text-right">{pick.picked_winner} {percent(pickedChance(pick))}</span>
       <span className="truncate text-muted"><Status pick={pick} now={now} /></span>
-      <span aria-hidden="true" className="w-16 lg:w-full">
+      <span aria-hidden="true" className="w-16">
         <Court colors={pickTeams(pick).colors} homeWinProbability={pick.home_win_prob} slim />
       </span>
     </button>
@@ -96,30 +95,26 @@ const Tonight = ({ summary }) => {
   return (
     <>
       {line && <p className="text-body">{line}</p>}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5">
-          <h3 id="tonight-slate" className="pb-2 text-section font-medium">Picks for {formatDate(summary.as_of)}</h3>
-          <ul aria-labelledby="tonight-slate" className="-mx-2 text-body">
-            {picks.map((pick) => (
-              <PickRow
-                key={pick.game_id}
-                pick={pick}
-                now={now}
-                selected={pick === chosen}
-                onSelect={() => choose(pick)}
-              />
-            ))}
-          </ul>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          {/* The court sizes itself to its card's height from tablet width up (index.css). */}
-          <div className="flex flex-col rounded-card border border-border bg-surface p-4 sm:p-5 md:h-[26rem]">
-            <PredictionResult {...pickTeams(chosen)} homeWinProbability={chosen.home_win_prob} />
+      <CourtLayout
+        first={
+          <div className="rounded-card border border-border bg-surface p-4 sm:p-5">
+            <h3 id="tonight-slate" className="pb-2 text-section font-medium">Picks for {formatDate(summary.as_of)}</h3>
+            <ul aria-labelledby="tonight-slate" className="-mx-2 text-body">
+              {picks.map((pick) => (
+                <PickRow
+                  key={pick.game_id}
+                  pick={pick}
+                  now={now}
+                  selected={pick === chosen}
+                  onSelect={() => choose(pick)}
+                />
+              ))}
+            </ul>
           </div>
-          <PickWhyThisPick pick={chosen} />
-        </div>
-      </div>
+        }
+        court={<PredictionResult {...pickTeams(chosen)} homeWinProbability={chosen.home_win_prob} />}
+        why={<PickWhyThisPick pick={chosen} />}
+      />
     </>
   );
 };

@@ -117,32 +117,44 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
   const homeFavored = predicted ? homeWinProbability >= 0.5 : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="court-fit">
-        <div className="court-frame">
-          <div className="mb-3 flex items-end justify-between gap-4">
-            <TeamFigure team={awayTeam} pct={shownAway} favored={homeFavored === false} align="left" />
-            <TeamFigure team={homeTeam} pct={shownHome} favored={homeFavored === true} align="right" />
-          </div>
+    <div>
+      <div className="mb-3 flex items-end justify-between gap-4">
+        <TeamFigure team={awayTeam} pct={shownAway} favored={homeFavored === false} align="left" />
+        <TeamFigure team={homeTeam} pct={shownHome} favored={homeFavored === true} align="right" />
+      </div>
 
-          <Court colors={colors} homeWinProbability={homeWinProbability} />
-        </div>
+      <Court colors={colors} homeWinProbability={homeWinProbability} />
 
-        <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">
-          {predicted ? (
-            <p className="text-ink">
-              {summarize(homeWinProbability, homeFavored ? homeTeam : awayTeam, homeFavored,
-                homeFavored ? homePct : 100 - homePct)}
-            </p>
-          ) : (
-            <p className="text-muted">
-              The predictor starts with the first daily run, which publishes each team's 2026–27 form.
-            </p>
-          )}
-        </div>
+      <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">
+        {predicted ? (
+          <p className="text-ink">
+            {summarize(homeWinProbability, homeFavored ? homeTeam : awayTeam, homeFavored,
+              homeFavored ? homePct : 100 - homePct)}
+          </p>
+        ) : (
+          <p className="text-muted">
+            The predictor starts with the first daily run, which publishes each team's 2026–27 form.
+          </p>
+        )}
       </div>
     </div>
   );
 };
+
+/**
+ * Tonight's and the Matchup's layout. From desktop width the court's card sits
+ * on the right, beside a column of `first` (the Slate, or the team choice) over
+ * `why` (Why this pick), so the court stays on the first screen and neither
+ * column leaves a hole. Narrower screens stack first, court, why.
+ */
+export const CourtLayout = ({ first, court, why }) => (
+  <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:grid-rows-[auto_1fr]">
+    <div className="lg:col-start-1 lg:row-start-1">{first}</div>
+    <div className="self-start rounded-card border border-border bg-surface p-4 sm:p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+      {court}
+    </div>
+    <div className="lg:col-start-1 lg:row-start-2">{why}</div>
+  </div>
+);
 
 export default PredictionResult;
