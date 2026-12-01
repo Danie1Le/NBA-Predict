@@ -30,7 +30,7 @@ test('the Record shows each figure from the summary, each next to its Home Basel
     'Accuracy65.2%95% confidence interval 44.9%–81.2%Home Baseline 52.2%, always picking home',
   );
   expect(figure('Brier score')).toBe(
-    'Brier score0.221Lower is better. Home Baseline 0.250, giving home 54.1% every game',
+    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54.1% for home every game, the 2024–25 home-win rate set before Picks began',
   );
   expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
   expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
