@@ -21,6 +21,7 @@ test('before live/ exists the page renders, saying when the predictor, its Contr
   expect(text).toContain('The predictor starts with the first daily run');
   expect(text).toContain('Contributions appear with the first daily run');
   expect(text).toContain('The Live Record starts with the first published Picks');
+  expect(text).toContain('Live Record: starts with the first published Picks.');
   // No prediction yet: the Matchup shows no percentages (How it's tested's Backtest does).
   expect(container.querySelector('#matchup').textContent).not.toMatch(/\d%/);
   expect(container.querySelector('#away-team').value).toBe('1610612754'); // IND

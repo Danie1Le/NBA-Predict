@@ -1,7 +1,7 @@
 import { ArrowLeftRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import HowItsTested from './components/HowItsTested';
-import LiveRecord from './components/LiveRecord';
+import LiveRecord, { LiveRecordHeadline } from './components/LiveRecord';
 import PageSection, { Placeholder } from './components/PageSection';
 import PredictionResult from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
@@ -77,6 +77,8 @@ function App() {
       <TopBar />
 
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-12 pt-8 sm:px-6">
+        <LiveRecordHeadline summary={liveRecordSummary} />
+
         <PageSection id="tonight" title="Tonight">
           <Placeholder>Tonight's Picks, each published before Tip-off, will be listed here.</Placeholder>
         </PageSection>
