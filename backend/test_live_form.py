@@ -42,7 +42,9 @@ def expected_team_stats(rows, team_id):
     games = {}
     for r in rows:
         if r['Team_ID'] == str(team_id):
-            games.setdefault(r['Game_ID'], r)   # the 2024-25 export repeats playoff rows
+            # The 2024-25 export repeats playoff rows, with and without the
+            # Game_ID's leading zeros.
+            games.setdefault(int(r['Game_ID']), r)
     games = sorted(games.values(), key=lambda r: r['GAME_DATE_REAL'], reverse=True)
 
     def mean(rs, col):
@@ -122,6 +124,70 @@ def test_a_prediction_matches_the_daily_runs_pick_apart_from_rest():
         assert body['form_through'] == latest == '2026-11-29'
     # Rest must actually differ somewhere, or this would not show it is the only gap.
     assert rested >= 3, rested
+
+
+def test_with_no_2026_27_team_games_the_api_serves_2024_25_form_and_says_so():
+    """
+    Before the bot's first run live/ holds nothing; a header-only or unreadable
+    team-games file is no better. Each still serves every team, from 2024-25.
+    """
+    rows = read_rows(TRAINING_CSV)
+    with tempfile.TemporaryDirectory() as tmp:
+        empty = Path(tmp) / 'empty'
+        empty.mkdir()
+        header_only = Path(tmp) / 'header_only'
+        header_only.mkdir()
+        (header_only / TEAM_GAMES_FILE).write_text(
+            STARTING_TEAM_GAMES.read_text(encoding='utf-8').splitlines()[0] + '\n',
+            encoding='utf-8')
+        unreadable = Path(tmp) / 'unreadable'
+        unreadable.mkdir()
+        (unreadable / TEAM_GAMES_FILE).write_text('not,the,columns\n1,2,3\n', encoding='utf-8')
+
+        for live in (empty, header_only, unreadable):
+            with _api(live_dir=live) as client:
+                teams = client.get('/teams')
+                stats = {t: client.get(f'/team-stats/{t}') for t in TEAMS}
+                body = client.post('/predict', json={'home_team_id': TEAMS[0],
+                                                     'away_team_id': TEAMS[1],
+                                                     'model_type': 'logreg'})
+            assert len(teams) == 30
+            for team_id, served in stats.items():
+                assert_stats_match(served, expected_team_stats(rows, team_id), (live.name, team_id))
+                assert served['form_season'] == '2024-25'
+                assert served['form_through'] == max(r['GAME_DATE_REAL'] for r in rows)
+            assert body['form_season'] == '2024-25', live.name
+            assert 0 < body['home_win_probability'] < 1
+
+
+def test_a_team_with_no_2026_27_games_yet_is_still_served():
+    """
+    Early in the season a team may have no committed games. Its stats are
+    zeros, and a Prediction treats it as its Pick would: a 1500 Elo and no form.
+    """
+    rows = read_rows(STARTING_TEAM_GAMES)
+    bos = '1610612738'
+    with tempfile.TemporaryDirectory() as tmp:
+        live = Path(tmp)
+        with open(STARTING_TEAM_GAMES, newline='', encoding='utf-8') as f:
+            header = f.readline()
+        bos_games = {r['Game_ID'] for r in rows if r['Team_ID'] == bos}
+        kept = [r for r in rows if r['Game_ID'] not in bos_games]
+        with open(live / TEAM_GAMES_FILE, 'w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=header.strip().split(','), lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(kept)
+        with _api(live_dir=live) as client:
+            stats = client.get(f'/team-stats/{bos}')
+            body = client.post('/predict', json={'home_team_id': int(bos),
+                                                 'away_team_id': TEAMS[1],
+                                                 'model_type': 'logreg'})
+
+    assert stats['season_games'] == stats['last_5_games'] == stats['last_10_games'] == 0
+    assert stats['season_wins'] == 0 and stats['season_pts'] == 0.0
+    assert stats['form_season'] == '2026-27'
+    assert body['form_season'] == '2026-27'
+    assert 0 < body['home_win_probability'] < 1
 
 
 if __name__ == '__main__':
