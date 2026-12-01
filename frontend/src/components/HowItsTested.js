@@ -5,6 +5,7 @@ import { PICKS_HISTORY_URL, SOURCE_URL } from './TopBar';
 // the page (no runtime data or network calls). readme.test.js holds the README's
 // table to the same file (#31).
 import BACKTEST from '../backtest.json';
+import { publishHour } from '../picks';
 
 // A value the row doesn't have is a grey dash, never a zero.
 const Figure = ({ value }) => (value == null ? <span className="text-muted">–</span> : value);
@@ -90,10 +91,10 @@ const HowItsTested = () => (
 
     <Part id="timestamps-heading" title="How Picks are timestamped">
       <p>
-        Every morning at 8am ET a scheduled GitHub Action makes a Pick for each game on the Slate and commits it to
-        the repo. A Pick counts toward the Live Record only if the commit that added it reached GitHub before its
-        Tip-off. Picks are only ever appended, never edited or deleted: a check in CI and in the bot's own job fails
-        on any change to an existing row, and the main branch can't be force-pushed.
+        Every morning at {publishHour(new Date())} ET the daily run makes a Pick for each game on the Slate and
+        commits it to the repo. A Pick counts toward the Live Record only if the commit that added it reached GitHub
+        before its Tip-off. Picks are only ever appended, never edited or deleted: a check in CI and in the daily run
+        itself fails on any change to an existing row, and the main branch can't be force-pushed.
       </p>
       <p>To check a Pick yourself:</p>
       <ol className="list-decimal space-y-1 pl-5">
@@ -102,7 +103,7 @@ const HowItsTested = () => (
           and compare its time with the game's Tip-off.
         </li>
         <li>
-          Open that morning's run in the <TextLink href={`${SOURCE_URL}/actions`}>Actions logs</TextLink> to see the
+          Open that morning's daily run in the <TextLink href={`${SOURCE_URL}/actions`}>Actions logs</TextLink> to see the
           Pick made and pushed.
         </li>
         <li>Hash the committed model file and match it to the Model Version stamped on the Pick.</li>
@@ -111,7 +112,7 @@ const HowItsTested = () => (
 
     <Part id="limits-heading" title="What the model can't see">
       <p>
-        The model sees team results only: Elo ratings, form over the last 5 and 10 games, season record, rest and home
+        The model sees team results only: Elo ratings, form over the last 10 games, season win rate, rest and home
         court. It can't see injuries, lineups, trades or who is resting, so a Pick is a read on team strength and
         recent form, not on who plays that night.
       </p>

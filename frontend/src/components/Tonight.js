@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, gameName, percent, pickedChance, pickTeams, tipOff, useChosenPick } from '../picks';
+import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, slateDate, tipOff, useChosenPick } from '../picks';
 import { Card, Placeholder } from './PageSection';
 import PredictionResult, { Court, CourtLayout } from './PredictionResult';
 import ResultMark from './ResultMark';
@@ -52,7 +52,6 @@ const PickRow = ({ pick, now, selected, onSelect }) => (
   </li>
 );
 
-const ET = 'America/New_York';
 const DAY = 24 * 60 * 60 * 1000;
 // The playoffs' longest break, before the Finals, is about 10 days; a playoff
 // Slate older than this was the season's last.
@@ -64,21 +63,17 @@ const OFFSEASON_AFTER_DAYS = 14;
 // day with no games from a late or failed run, so each line holds for both.
 const noSlateLine = (summary, now) => {
   if (!summary?.as_of) return 'Picks begin with the first daily run.';
-  const today = now.toLocaleDateString('en-CA', { timeZone: ET }); // 2026-12-05
+  const today = slateDate(now);
   if (summary.as_of === today) return null;
   const playoffs = summary.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
   if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
     return 'The season is over, so the Live Record above is final. Picks pause for the offseason.';
   }
-  // The Daily Picks run starts at 13:00 UTC, 8am ET in winter and 9am in
-  // summer, and retries at 15:30 (.github/workflows/daily-picks.yml). Runs start
-  // late and the site redeploys after each, so only from 16:00 UTC is a
-  // missing Slate called missing.
-  const hour = new Date(`${today}T13:00:00Z`)
-    .toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
+  // Runs start late and the site redeploys after each, so only from 16:00 UTC,
+  // after the 15:30 retry, is a missing Slate called missing.
   // shortcut: the next Slate's date isn't in the Picks or results, so a day
   // with no games names the next publish instead; add the date if the summary gains it.
-  const publish = `Picks publish from ${hour} ET on game days.`;
+  const publish = `Picks publish from ${publishHour(now)} ET on game days.`;
   return now < new Date(`${today}T16:00:00Z`) ? publish : `No Picks published today. ${publish}`;
 };
 

@@ -120,8 +120,7 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
                     "ensemble": "Ensemble (All Models) - Best Performance"
                 },
                 "status": "Traditional models available - will train on first prediction",
-                "deep_learning_available": False,
-                "recommended_model": "xgb"
+                "deep_learning_available": False
             }
         
         available = data_loader.model_cache.get_available_models()
@@ -139,8 +138,7 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
                     "ensemble": "Ensemble (All Models) - Best Performance"
                 },
                 "status": "All models available - instant predictions!",
-                "deep_learning_available": True,
-                "recommended_model": "ensemble"
+                "deep_learning_available": True
             }
         else:
             return {
@@ -154,8 +152,7 @@ def create_routes(data_loader: DataLoader, prediction_service: PredictionService
                     "ensemble": "Ensemble (All Models) - Best Performance"
                 },
                 "status": "Traditional models available - will train on first prediction",
-                "deep_learning_available": False,
-                "recommended_model": "xgb"
+                "deep_learning_available": False
             }
     
     @router.post("/models/upgrade")
