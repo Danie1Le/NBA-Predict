@@ -12,7 +12,7 @@ test('the Live Record headline sits under the page title, before the first secti
   render(<App />);
 
   const headline = screen.getByText((_, el) => el.tagName === 'P' && el.textContent.startsWith('Live Record:'));
-  expect(headline).toHaveTextContent('Live Record: 65.2% on 23 Scored Games vs 52.2% for the Home Baseline');
+  expect(headline).toHaveTextContent('Live Record: 65% on 23 Scored Games vs 52% for the Home Baseline');
   // It follows the title and comes before Tonight, so it's on the first screen.
   const title = screen.getByRole('heading', { level: 1 });
   const tonight = screen.getByRole('heading', { level: 2, name: 'Tonight' });
@@ -28,10 +28,10 @@ test('the Record shows each figure from the summary, each next to its Home Basel
   render(<App />);
 
   expect(figure('Accuracy')).toBe(
-    'Accuracy65.2%95% confidence interval 44.9%–81.2%Home Baseline 52.2%, always picking home',
+    'Accuracy65%95% confidence interval 45%–81%Home Baseline 52%, always picking home',
   );
   expect(figure('Brier score')).toBe(
-    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54.1% for home every game, the 2024–25 home-win rate set before Picks began',
+    'Brier score0.221Lower is better. Home Baseline 0.250, a fixed 54% for home every game, the 2024–25 home-win rate set before Picks began',
   );
   expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
   expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
@@ -79,9 +79,9 @@ test('recent scored Picks are listed newest first, each marked right or wrong', 
   within(table).getAllByRole('columnheader').forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
   // The Pick's probability is the picked team's: DEN at LAL had LAL at 38.4% to win at home.
   expect(rows.map(cellsOf)).toEqual([
-    ['Dec 4, 2026', 'DEN at LAL', 'DEN 61.6%', 'LAL 118–112', 'wrong'],
-    ['Dec 4, 2026', 'NYK at BOS', 'BOS 62.3%', 'BOS 121–109', 'right'],
-    ['Dec 4, 2026', 'CHI at MIA', 'MIA 57.1%', 'MIA 104–99', 'right'],
+    ['Dec 4, 2026', 'DEN at LAL', 'DEN 62%', 'LAL 118–112', 'wrong'],
+    ['Dec 4, 2026', 'NYK at BOS', 'BOS 62%', 'BOS 121–109', 'right'],
+    ['Dec 4, 2026', 'CHI at MIA', 'MIA 57%', 'MIA 104–99', 'right'],
   ]);
   // Each mark is drawn as a check or a cross beside its words.
   rows.forEach((row) => expect(within(row).getAllByRole('cell').at(-1).querySelector('svg')).not.toBeNull());

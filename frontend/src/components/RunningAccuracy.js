@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
+import { percent } from '../picks';
 
 const dayNumber = (isoDate) => Date.parse(`${isoDate}T00:00:00Z`) / 86400000;
 
@@ -44,7 +45,6 @@ const RunningAccuracy = ({ points }) => {
     { key: 'home_baseline_accuracy', label: 'Home Baseline', stroke: 'rgb(var(--muted))', className: 'text-muted' },
   ].map((s) => ({ ...s, end: y(latest[s.key]) }));
   const [model, baseline] = series;
-  const percent = (value) => `${Math.round(value * 100)}%`;
   const games = `${latest.scored_games} Scored Game${latest.scored_games === 1 ? '' : 's'}`;
   const summary =
     `Running accuracy from ${formatDate(points[0].date)} to ${formatDate(latest.date)}: ` +
@@ -69,7 +69,7 @@ const RunningAccuracy = ({ points }) => {
               className="absolute -left-10 w-8 -translate-y-1/2 text-right text-small text-muted"
               style={{ top: `${y(tick)}%` }}
             >
-              {Math.round(tick * 100)}%
+              {percent(tick)}
             </span>
           ))}
           <svg

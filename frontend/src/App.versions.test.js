@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import App from './App';
 
 // The Live Record after a Model Version change: the fixture's version, then a
-// newer one with its own figures (3 of 4 right, 75.0% against 50.0%).
+// newer one with its own figures (3 of 4 right, 75% against 50%).
 jest.mock(
   './generated/liveRecord.json',
   () => {
@@ -35,19 +35,19 @@ test('each Model Version has its own named card of figures, oldest first', () =>
   const [first, second] = groups;
 
   expect(first).toHaveAccessibleName(/^Model Version 3f9a1c0e7b2d\s*, as of Dec 5, 2026$/);
-  expect(first).toHaveTextContent('65.2%');
+  expect(first).toHaveTextContent('65%');
   expect(first).toHaveTextContent('15 right, since Dec 2, 2026');
-  expect(first).not.toHaveTextContent('75.0%');
+  expect(first).not.toHaveTextContent('75%');
 
   expect(second).toHaveAccessibleName(/^Model Version 9c1d5e7a2b4f\s*, as of Dec 9, 2026$/);
-  expect(second).toHaveTextContent('75.0%');
+  expect(second).toHaveTextContent('75%');
   expect(second).toHaveTextContent('3 right, since Dec 6, 2026');
-  expect(second).not.toHaveTextContent('65.2%');
+  expect(second).not.toHaveTextContent('65%');
 });
 
 test('the headline reports the latest Model Version only', () => {
   render(<App />);
 
   const headline = screen.getByText((_, el) => el.tagName === 'P' && el.textContent.startsWith('Live Record:'));
-  expect(headline).toHaveTextContent('Live Record: 75.0% on 4 Scored Games vs 50.0% for the Home Baseline');
+  expect(headline).toHaveTextContent('Live Record: 75% on 4 Scored Games vs 50% for the Home Baseline');
 });
