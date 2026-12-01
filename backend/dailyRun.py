@@ -1,30 +1,38 @@
 """
-The daily run: bring 2026-27 form up to date from ESPN, then publish a Pick for
-every eligible game on today's Slate that has none yet and hasn't tipped off.
+The daily run: score last night's games, bring 2026-27 form up to date from
+ESPN, publish a Pick for every eligible game on today's Slate that has none yet
+and hasn't tipped off, then regenerate the Live Record summary.
 
     cd backend && python dailyRun.py            # real ESPN feed, current UTC time
 
 One run:
-1. Reads the committed Picks and 2026-27 team games from the live data folder.
+1. Reads the committed Picks, results and 2026-27 team games from the live
+   data folder.
 2. Fetches every Slate from the day after the latest recorded game (at the
    latest, yesterday) through today. Normally that is yesterday and today; after
    a missed day it catches up, and with no team games yet it starts from the
    beginning of the season.
-3. Maps each finished game's team box scores into the 2024-25 training column
-   names and appends them to the team games.
+3. Records each counting game's final score or postponement in the results
+   file (a postponed game's Pick becomes a Void Pick), then maps each finished
+   game's team box scores into the 2024-25 training column names and appends
+   them to the team games.
 4. Rebuilds team state with the existing preprocessing on 2026-27 games only,
    so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
+6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
+   from the Picks and results files alone.
 
 Every response is fetched and checked before anything is written, so a
 malformed feed fails the run and leaves every file as it was. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
-never rewritten: new rows are appended to the files' existing bytes.
+never rewritten: new rows are appended to the files' existing bytes. Only the
+summary is rewritten, and it is the same for the same files and day.
 """
 
 import argparse
 import csv
 import io
+import json
 import math
 import os
 import tempfile
@@ -38,12 +46,15 @@ import pandas as pd
 from espnFeed import EASTERN, EspnFeed, parse_box_score, parse_scoreboard
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
+from liveRecord import every_pick_counts, live_record
 from preprocessing import ELO_START, HISTORY_COLS, current_team_state
 
 BACKEND_DIR = Path(__file__).resolve().parent
 LIVE_DIR = BACKEND_DIR.parent / 'live'
 TEAM_GAMES_FILE = 'team_games_2026_27.csv'
 PICKS_FILE = 'picks.csv'
+RESULTS_FILE = 'results.csv'
+LIVE_RECORD_FILE = 'live_record.json'
 
 # With no team games recorded yet, form is built from this Slate on. It is
 # before the 2026-27 opener; preseason games in between are skipped.
@@ -68,25 +79,34 @@ PICK_COLUMNS = [
     'HOME_GAMES_PLAYED', 'HOME_LATEST_GAME', 'AWAY_GAMES_PLAYED', 'AWAY_LATEST_GAME',
 ] + MODEL_FEATURES
 
+# One row per game outcome: a final score or a postponement. HOME_WON is 1 or 0;
+# points and HOME_WON are blank for a postponed game.
+RESULT_COLUMNS = ['GAME_ID', 'STATUS', 'HOME_POINTS', 'AWAY_POINTS', 'HOME_WON']
+
 REST_CAP = 7  # as in preprocessing.add_pre_game_history
 
 
-def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH):
+def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
+              counted=every_pick_counts):
     """
     One morning cycle. clock() returns the current time (timezone-aware); feed
-    has scoreboard(day) and summary(event_id) returning ESPN JSON. Returns a
-    short report of what changed. Raises FeedError, writing nothing, if any
-    response is malformed.
+    has scoreboard(day) and summary(event_id) returning ESPN JSON. counted(pick
+    row) decides which Picks the Live Record may score: the seam for the
+    commit-time rule. Returns a short report of what changed. Raises FeedError,
+    writing nothing, if any response is malformed.
     """
     now = clock().astimezone(timezone.utc)
     today = now.astimezone(EASTERN).date()
     live = Path(live_dir)
     team_games_path, picks_path = live / TEAM_GAMES_FILE, live / PICKS_FILE
+    results_path = live / RESULTS_FILE
 
     team_games_text = _read_text(team_games_path)
     picks_text = _read_text(picks_path)
+    results_text = _read_text(results_path)
     team_games = _read_csv(team_games_text, TEAM_GAMES_COLUMNS, team_games_path)
     picks = _read_csv(picks_text, PICK_COLUMNS, picks_path)
+    results = _read_csv(results_text, RESULT_COLUMNS, results_path)
 
     # 1. Fetch and check every response before touching any file.
     slates = _slates_to_fetch(team_games, today)
@@ -104,7 +124,9 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH):
         else:
             box_scores[game.event_id] = (game, box)
 
-    # 2. Append the finished games to the 2026-27 team games.
+    # 2. Record last night's outcomes, then append the finished games to the
+    #    2026-27 team games.
+    new_results = _result_rows(results, games)
     new_team_rows = _team_game_rows(team_games, list(box_scores.values()), now)
     team_games = pd.concat([team_games, pd.DataFrame(new_team_rows, columns=TEAM_GAMES_COLUMNS)
                             .astype(str)], ignore_index=True)
@@ -125,15 +147,27 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH):
         for game in eligible:
             new_picks.append(_pick_row(game, state, latest, played, model, version, now))
 
-    # 5. Write. Existing bytes are kept and new rows appended after them.
-    _write_all([(team_games_path, team_games_text, TEAM_GAMES_COLUMNS, new_team_rows),
-                (picks_path, picks_text, PICK_COLUMNS, new_picks)])
+    # 5. Regenerate the Live Record from the files as they will be written.
+    picks_after = _appended(picks_text, PICK_COLUMNS, new_picks)
+    results_after = _appended(results_text, RESULT_COLUMNS, new_results)
+    summary = live_record(
+        _read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
+        _read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
+        today, _committed_models(model_path), counted)
+    summary_text = json.dumps(summary, indent=2) + '\n'
+
+    # 6. Write. Existing bytes are kept and new rows appended after them.
+    _write_all([(team_games_path, _appended(team_games_text, TEAM_GAMES_COLUMNS, new_team_rows)),
+                (picks_path, picks_after),
+                (results_path, results_after),
+                (live / LIVE_RECORD_FILE, summary_text)])
 
     return {
         'today': today.isoformat(),
         'slates_fetched': [d.isoformat() for d in slates],
         'team_games_added': len(new_team_rows) // 2,
         'missing_box_scores': missing,
+        'results_added': [r['GAME_ID'] for r in new_results],
         'picks_added': [p['GAME_ID'] for p in new_picks],
     }
 
@@ -161,6 +195,33 @@ def _slates_to_fetch(team_games, today):
     else:
         start = min(yesterday, SEASON_FIRST_SLATE)
     return [start + timedelta(days=i) for i in range((today - start).days + 1)]
+
+
+# ---------------------------------------------------------------- results
+
+def _result_rows(results, games):
+    """A row for each counting game newly seen final or postponed."""
+    known = set(results['GAME_ID'])
+    rows = {}
+    for game in sorted(games, key=lambda g: (g.slate, g.tip_off, g.event_id)):
+        if not game.counts or game.event_id in known or game.event_id in rows:
+            continue
+        if game.status == 'final':
+            rows[game.event_id] = {
+                'GAME_ID': game.event_id, 'STATUS': 'final',
+                'HOME_POINTS': game.home_score, 'AWAY_POINTS': game.away_score,
+                'HOME_WON': int(game.home_score > game.away_score)}
+        elif game.status == 'postponed':
+            rows[game.event_id] = {
+                'GAME_ID': game.event_id, 'STATUS': 'postponed',
+                'HOME_POINTS': '', 'AWAY_POINTS': '', 'HOME_WON': ''}
+    return list(rows.values())
+
+
+def _committed_models(model_path):
+    """Model Version -> model, for every committed model file beside the picking model."""
+    paths = {Path(model_path)} | set(Path(model_path).parent.glob('*.pkl'))
+    return {model_version(p): load_picking_model(p) for p in sorted(paths) if p.exists()}
 
 
 # ---------------------------------------------------------------- team games
@@ -316,6 +377,8 @@ def _cell(value):
 
 def _appended(existing, columns, rows):
     """The file's existing text with the new rows after it; no row is ever rewritten."""
+    if not rows:
+        return existing
     out = io.StringIO()
     writer = csv.writer(out, lineterminator='\n')
     if not existing.strip():
@@ -328,21 +391,22 @@ def _appended(existing, columns, rows):
     return existing + out.getvalue()
 
 
-def _write_all(appends):
+def _write_all(files):
     """
     Stage every changed file next to its target, then swap them all in, so a
-    failure while writing leaves the folder as it was.
+    failure while writing leaves the folder as it was. A file whose text is
+    unchanged is left alone.
     """
     staged = []
     try:
-        for path, existing, columns, rows in appends:
-            if not rows:
+        for path, text in files:
+            if _read_text(path) == text:
                 continue
             path.parent.mkdir(parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f'.{path.name}.')
             staged.append((tmp, path))
             with os.fdopen(fd, 'w', encoding='utf-8', newline='') as f:
-                f.write(_appended(existing, columns, rows))
+                f.write(text)
         for tmp, path in staged:
             os.replace(tmp, path)
     finally:

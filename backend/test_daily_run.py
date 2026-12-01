@@ -28,7 +28,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dailyRun import PICKS_FILE, TEAM_GAMES_FILE, daily_run
+from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE,
+                      TEAM_GAMES_FILE, daily_run)
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
 
@@ -404,6 +405,65 @@ def test_a_missing_box_score_still_gets_a_pick_that_records_its_form():
     # LAL still played last night, so it is still on a back-to-back.
     hou_rest = min(7, (date(2026, 11, 30) - _last_game_before('1610612745', fixture_rows())).days)
     assert float(lal['D_B2B']) == (hou_rest == 1) - 1
+
+
+# ---------------------------------------------------------------- scoring and the Live Record
+
+def slate_before_tip_off(day):
+    """A recorded Slate as it looked that morning: every game scheduled, scores 0."""
+    board = recorded(f'scoreboard_{day}.json')
+    scheduled = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
+        'id': '1', 'name': 'STATUS_SCHEDULED', 'state': 'pre', 'completed': False,
+        'description': 'Scheduled', 'detail': 'Scheduled', 'shortDetail': 'Scheduled'}}
+    for event in board['events']:
+        event['status'] = copy.deepcopy(scheduled)
+        competition = event['competitions'][0]
+        competition['status'] = copy.deepcopy(scheduled)
+        for competitor in competition['competitors']:
+            competitor['score'] = '0'
+            competitor.pop('winner', None)
+    return board
+
+
+def read_live_record(live):
+    with open(Path(live) / LIVE_RECORD_FILE, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def test_last_nights_picks_are_scored_before_todays_are_picked():
+    """
+    The morning of 2026-11-29 picks that night's ten games; the next morning
+    scores them from the recorded finals and picks 2026-11-30's seven.
+    Scores read by hand from scoreboard_20261129.json.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        assert not (live / RESULTS_FILE).exists() or not read_rows(live / RESULTS_FILE)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
+        record = read_live_record(live)
+
+    assert sorted(results) == YESTERDAY
+    cle = results['401910054']   # MIA 124 @ CLE 119
+    assert (cle['STATUS'], cle['HOME_POINTS'], cle['AWAY_POINTS'], cle['HOME_WON']) == \
+        ('final', '119', '124', '0')
+    sas = results['401910052']   # BOS 105 @ SA 126
+    assert (sas['STATUS'], sas['HOME_POINTS'], sas['AWAY_POINTS'], sas['HOME_WON']) == \
+        ('final', '126', '105', '1')
+
+    assert record['as_of'] == '2026-11-30'
+    [version] = record['model_versions']
+    assert version['model_version'] == committed_model_sha256()
+    assert version['scored_games'] == 10
+    assert [p['game_id'] for p in record['today']] == TODAY
+    assert all(p['result'] is None for p in record['today'])
+    assert sorted(p['game_id'] for p in record['recent']) == YESTERDAY
+    mia = next(p for p in record['recent'] if p['game_id'] == '401910054')
+    assert mia['result']['home_points'] == 119 and mia['result']['away_points'] == 124
+    assert mia['result']['winner'] == 'MIA'
+    assert mia['result']['correct'] == (mia['picked_winner'] == 'MIA')
 
 
 def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
