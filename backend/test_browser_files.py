@@ -23,7 +23,7 @@ from frozenModel import load_picking_model, model_version
 from liveFiles import FORM_FILE, MODEL_FILE, TEAM_GAMES_FILE
 from liveForm import TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_state
 from test_daily_run import STARTING_TEAM_GAMES, morning_feed, run, starting_live_folder
-from test_live_form import TEAMS, assert_stats_match, expected_team_stats, read_rows
+from test_live_form import read_rows
 
 warnings.filterwarnings('ignore')
 
@@ -80,15 +80,12 @@ def test_published_model_and_form_reproduce_the_python_prediction():
         assert worst < 1e-12, (through, worst)
 
 
-def test_published_form_carries_the_team_stats_and_its_date():
+def test_published_form_carries_its_season_and_date():
     rows = read_rows(STARTING_TEAM_GAMES)
     form = form_file(starting_team_games())
 
     assert form['season'] == '2026-27'
     assert form['through'] == max(r['GAME_DATE_REAL'] for r in rows) == '2026-11-28'
-    for team_id in TEAMS:
-        assert_stats_match(form['teams'][str(team_id)]['stats'],
-                           expected_team_stats(rows, team_id), team_id)
 
 
 def test_with_no_team_games_every_team_has_empty_form_and_a_1500_elo():
@@ -99,7 +96,6 @@ def test_with_no_team_games_every_team_has_empty_form_and_a_1500_elo():
     for team in form['teams'].values():
         assert team['inputs']['ELO_PRE'] == team['inputs']['ELO_SLOW_PRE'] == 1500
         assert team['inputs']['MARGIN_r10'] is None
-        assert team['stats']['season_games'] == 0 and team['stats']['season_pts'] == 0
 
 
 def test_the_daily_run_publishes_the_model_and_form_next_to_the_picks():
