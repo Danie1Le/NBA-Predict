@@ -27,7 +27,9 @@ One run:
    so it needs the repository's full git history.
 
 Every response is fetched and checked before anything is written, so a
-malformed feed fails the run and leaves every file as it was. Running again on
+malformed feed fails the run and leaves every file as it was. A box score that
+is well-formed but doesn't add up (shooting that doesn't match the score) is
+one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
 summary is rewritten, and it is the same for the same files and day.
@@ -47,7 +49,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from espnFeed import EASTERN, EspnFeed, parse_box_score, parse_scoreboard, parse_tip_off
+from espnFeed import (EASTERN, EspnFeed, InconsistentBoxScore, parse_box_score,
+                      parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
 from liveRecord import every_pick_counts, live_record
@@ -127,7 +130,12 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
                       key=lambda g: (g.slate, g.tip_off, g.event_id))
     box_scores, missing = {}, []
     for game in finished:
-        box = parse_box_score(feed.summary(game.event_id), game)
+        try:
+            box = parse_box_score(feed.summary(game.event_id), game)
+        except InconsistentBoxScore as exc:
+            # One game's bad numbers: leave its box score out, as if missing.
+            print(f'WARNING: box score left out as missing: {exc}')
+            box = None
         if box is None:
             missing.append(game.event_id)
         else:

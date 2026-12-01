@@ -17,11 +17,13 @@ the test and says so.
 import copy
 import csv
 import hashlib
+import io
 import json
 import pickle
 import sys
 import tempfile
 import warnings
+from contextlib import redirect_stdout
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -425,6 +427,43 @@ def test_a_missing_box_score_still_gets_a_pick_that_records_its_form():
     # LAL still played last night, so it is still on a back-to-back.
     hou_rest = min(7, (date(2026, 11, 30) - _last_game_before('1610612745', fixture_rows())).days)
     assert float(lal['D_B2B']) == (hou_rest == 1) - 1
+
+
+def test_a_box_score_that_does_not_add_up_is_treated_as_missing():
+    """
+    LAL @ MEM on 2026-11-29 (401910051) is served with one more field goal for
+    each team than ESPN recorded, so shooting no longer adds up to the score.
+    That game's box score is left out with a warning; the run goes on, and
+    the next run's catch-up moves past that Slate rather than retrying it.
+    """
+    summary = recorded('summary_401910051.json')
+    for team in summary['boxscore']['teams']:
+        for stat in team['statistics']:
+            if stat['name'] == 'fieldGoalsMade-fieldGoalsAttempted':
+                made, attempted = stat['displayValue'].split('-')
+                stat['displayValue'] = f'{int(made) + 1}-{attempted}'
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            report = run(live, '2026-11-30T15:00:00', morning_feed(**{'401910051': summary}))
+        picks = read_rows(live / PICKS_FILE)
+        results = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        recorded_games = {r['Game_ID'] for r in read_rows(live / TEAM_GAMES_FILE)}
+        later = run(live, '2026-12-01T15:00:00', FakeFeed())
+
+    assert report['missing_box_scores'] == ['401910051']
+    assert 'WARNING' in printed.getvalue() and '401910051' in printed.getvalue(), \
+        printed.getvalue()
+    assert '401910051' not in recorded_games
+    assert len(recorded_games & set(YESTERDAY)) == 9
+    assert '401910051' in results, 'the final score is still recorded'
+    assert [p['GAME_ID'] for p in picks] == TODAY
+    lal = next(p for p in picks if p['AWAY_TEAM'] == 'LAL')   # LAL @ HOU tonight
+    lal_rows = [r for r in fixture_rows() if r['Team_ID'] == '1610612747']
+    assert int(lal['AWAY_GAMES_PLAYED']) == len(lal_rows)
+    assert '2026-11-29' not in later['slates_fetched'], later['slates_fetched']
 
 
 # ---------------------------------------------------------------- scoring and the Live Record

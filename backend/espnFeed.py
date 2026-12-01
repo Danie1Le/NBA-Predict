@@ -58,6 +58,14 @@ class FeedError(Exception):
     """An ESPN response did not have the shape the daily run relies on."""
 
 
+class InconsistentBoxScore(Exception):
+    """
+    A well-formed box score whose numbers contradict each other, such as
+    shooting that doesn't add up to the score. That is one game's bad data, not
+    a changed feed, so the daily run treats the box score as missing.
+    """
+
+
 @dataclass(frozen=True)
 class Team:
     espn_id: str
@@ -249,7 +257,8 @@ def parse_box_score(payload, game):
     Each team's box score for a final game, keyed by 'home' and 'away', in
     training column names (shooting, rebounds, assists, steals, blocks,
     turnovers, fouls, points). Returns None when ESPN has no box score for the
-    game; raises FeedError when it claims one that is malformed.
+    game; raises FeedError when it claims one that is malformed, and
+    InconsistentBoxScore when it is well-formed but its numbers disagree.
     """
     where = f'summary {game.event_id}'
     header = _get(payload, 'header', 'competitions', 0, kind=dict, where=where)
@@ -289,7 +298,7 @@ def parse_box_score(payload, game):
             row[column] = _int(stats[name], here)
         row['PTS'] = scores[side]
         if 2 * row['FGM'] + row['FG3M'] + row['FTM'] != row['PTS']:
-            raise FeedError(f'{here}: shooting adds up to '
+            raise InconsistentBoxScore(f'{here}: shooting adds up to '
                             f'{2 * row["FGM"] + row["FG3M"] + row["FTM"]}, score is {row["PTS"]}')
         out[side] = row
     return out
