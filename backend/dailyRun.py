@@ -62,6 +62,7 @@ from liveForm import (SEASON_FIRST_SLATE, TEAM_GAMES_COLUMNS, read_csv, read_tex
                       team_state)
 from liveRecord import every_pick_counts, live_record
 from picksGuard import commit_time_rule
+from preprocessing import REST_CAP
 
 
 # One row per Pick, never rewritten. The 12 model inputs are stored exactly as
@@ -85,8 +86,6 @@ RESULT_COLUMNS = ['GAME_ID', 'STATUS', 'HOME_POINTS', 'AWAY_POINTS', 'HOME_WON']
 # Pick, and its Slate is no longer refetched.
 RESULT_CUTOFF = timedelta(days=7)
 NO_RESULT = 'no_result'
-
-REST_CAP = 7  # as in preprocessing.add_pre_game_history
 
 # A Pick is published only for a game at least this far from Tip-off, so the
 # commit still lands before Tip-off if the push has to be retried.
