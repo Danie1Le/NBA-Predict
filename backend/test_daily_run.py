@@ -621,6 +621,51 @@ def test_the_running_accuracy_has_a_point_per_scored_date():
         [('2026-11-29', 2)]
 
 
+def _logit(p):
+    return float(np.log(p / (1 - p)))
+
+
+def test_listed_picks_carry_their_top_five_contributions():
+    """
+    The committed model is the oracle: an input's Contribution is how far the
+    Pick's log-odds move when that input alone is set to its training mean
+    (a standardized value of 0), all from the values the Pick stored.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+        stored = {p['GAME_ID']: p for p in read_rows(live / PICKS_FILE)}
+    with open(Path(__file__).resolve().parent / 'frozen' / 'logreg-2024-25.pkl', 'rb') as f:
+        model = pickle.load(f)
+    means = model.steps[1][1].mean_
+
+    listed = record['today'] + record['recent']
+    assert len(record['today']) == 7 and len(record['recent']) == 8
+    for pick in listed:
+        if pick['model_version'] == NEWER:   # no committed file has this version
+            assert pick['contributions'] is None
+            continue
+        row = stored[pick['game_id']]
+        x = np.array([[float(row[f]) for f in MODEL_FEATURES]])
+        base = _logit(model.predict_proba(x)[0, 1])
+        moves = {}
+        for i, name in enumerate(MODEL_FEATURES):
+            at_mean = x.copy()
+            at_mean[0, i] = means[i]
+            moves[name] = base - _logit(model.predict_proba(at_mean)[0, 1])
+        top = sorted(moves, key=lambda n: -abs(moves[n]))[:5]
+
+        given = pick['contributions']
+        assert [c['feature'] for c in given] == top, (pick['game_id'], given, moves)
+        for c in given:
+            assert abs(c['contribution'] - moves[c['feature']]) < 1e-9
+            assert c['feature_value'] == float(row[c['feature']])
+            home = c['contribution'] > 0
+            assert c['toward'] == ('home' if home else 'away')
+            assert c['team'] == (pick['home_team'] if home else pick['away_team'])
+
+
 def test_deleting_the_summary_and_rerunning_reproduces_it():
     """The second run sees an empty feed, so the summary can only come from the files."""
     with tempfile.TemporaryDirectory() as tmp:
