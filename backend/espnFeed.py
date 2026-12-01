@@ -104,9 +104,7 @@ class Game:
 
 class EspnFeed:
     """The real feed. Retries a failed request a few times, then raises."""
-
-    def __init__(self, attempts=4, pause=5.0, timeout=30):
-        self.attempts, self.pause, self.timeout = attempts, pause, timeout
+    attempts, pause, timeout = 4, 5.0, 30
 
     def scoreboard(self, day):
         return self._get(SCOREBOARD_URL.format(day=day.strftime('%Y%m%d')))
@@ -154,7 +152,7 @@ def _int(text, where):
         raise FeedError(f'{where}: {text!r} is not a whole number') from None
 
 
-def parse_tip_off(text, where=''):
+def parse_tip_off(text, where):
     """ESPN writes '2026-11-25T22:00Z' (no seconds). FeedError naming where if it's off."""
     try:
         return parse_utc(text)

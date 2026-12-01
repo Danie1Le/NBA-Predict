@@ -92,8 +92,7 @@ NO_RESULT = 'no_result'
 PUBLISH_MARGIN = timedelta(minutes=10)
 
 
-def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
-              counted=every_pick_counts):
+def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     """
     One morning cycle. clock() returns the current time (timezone-aware); feed
     has scoreboard(day) and summary(event_id) returning ESPN JSON. counted(pick
@@ -155,7 +154,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
                       key=lambda g: (g.tip_off, g.event_id))
     new_picks = []
     if eligible:
-        model, version = load_picking_model(model_path), model_version(model_path)
+        model, version = load_picking_model(), model_version()
         for game in eligible:
             new_picks.append(_pick_row(game, state, latest, played, model, version, now))
 
@@ -165,7 +164,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, model_path=PICKING_MODEL_PATH,
     summary = live_record(
         read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
         read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
-        _committed_models(model_path), counted)
+        _committed_models(), counted)
     summary_text = json.dumps(summary, indent=2, allow_nan=False) + '\n'
 
     # 6. Write. Existing bytes are kept and new rows appended after them.
@@ -245,10 +244,10 @@ def _void_result(game_id, status):
             'HOME_POINTS': '', 'AWAY_POINTS': '', 'HOME_WON': ''}
 
 
-def _committed_models(model_path):
+def _committed_models():
     """Model Version -> model, for every committed model file beside the picking model."""
-    paths = {Path(model_path)} | set(Path(model_path).parent.glob('*.pkl'))
-    return {model_version(p): load_picking_model(p) for p in sorted(paths) if p.exists()}
+    paths = sorted(PICKING_MODEL_PATH.parent.glob('*.pkl'))
+    return {model_version(p): load_picking_model(p) for p in paths}
 
 
 # ---------------------------------------------------------------- team games

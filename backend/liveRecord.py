@@ -219,11 +219,11 @@ def _mean(values):
     return sum(values) / len(values) if values else None
 
 
-def _wilson(successes, n, z=Z_95):
+def _wilson(successes, n):
     """The Wilson score interval: it stays inside [0, 1] at small samples."""
     if not n:
         return None
-    p = successes / n
+    p, z = successes / n, Z_95
     denominator = 1 + z * z / n
     centre = (p + z * z / (2 * n)) / denominator
     half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denominator
