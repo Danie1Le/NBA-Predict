@@ -17,8 +17,10 @@ import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
+
+from liveFiles import parse_utc
 
 EASTERN = ZoneInfo('America/New_York')
 
@@ -48,7 +50,15 @@ STATUSES = {
     'STATUS_IN_PROGRESS': 'in_progress',
     'STATUS_FINAL': 'final',
     'STATUS_POSTPONED': 'postponed',
+    # Not yet seen on the feed (explore notes), but ESPN's names for a game
+    # that is over without being played. Both spellings of canceled are used.
+    'STATUS_CANCELED': 'canceled',
+    'STATUS_CANCELLED': 'canceled',
+    'STATUS_FORFEIT': 'forfeit',
 }
+
+# Statuses of a game that is over without being played: its Pick is a Void Pick.
+UNPLAYED_STATUSES = {'postponed', 'canceled', 'forfeit'}
 
 # Season types whose games count. Preseason (1) and All-Star do not.
 COUNTING_SEASON_TYPES = {'regular-season', 'nba-cup', 'play-in', 'playoffs'}
@@ -58,8 +68,17 @@ class FeedError(Exception):
     """An ESPN response did not have the shape the daily run relies on."""
 
 
+class InconsistentBoxScore(Exception):
+    """
+    A well-formed box score whose numbers contradict each other, such as
+    shooting that doesn't add up to the score. That is one game's bad data, not
+    a changed feed, so the daily run treats the box score as missing.
+    """
+
+
 @dataclass(frozen=True)
 class Team:
+    """An NBA team: ESPN's team id with the NBA id and abbreviation the model uses."""
     espn_id: str
     nba_id: int
     abbreviation: str
@@ -71,7 +90,7 @@ class Game:
     event_id: str
     tip_off: datetime          # scheduled start, UTC
     slate: date                # the US-Eastern day the game belongs to
-    status: str                # scheduled, in_progress, final, postponed or ESPN's raw name
+    status: str                # a STATUSES value, or ESPN's raw name for any other
     season_type: str           # regular-season, nba-cup, play-in, playoffs, preseason, all-star
     home: Team                 # None for games that don't count (their teams may not be NBA teams)
     away: Team
@@ -86,14 +105,14 @@ class Game:
 
 class EspnFeed:
     """The real feed. Retries a failed request a few times, then raises."""
-
-    def __init__(self, attempts=4, pause=5.0, timeout=30):
-        self.attempts, self.pause, self.timeout = attempts, pause, timeout
+    attempts, pause, timeout = 4, 5.0, 30
 
     def scoreboard(self, day):
+        """ESPN's scoreboard JSON for one US-Eastern day."""
         return self._get(SCOREBOARD_URL.format(day=day.strftime('%Y%m%d')))
 
     def summary(self, event_id):
+        """ESPN's summary JSON for one event, which holds its box score."""
         return self._get(SUMMARY_URL.format(event_id=event_id))
 
     def _get(self, url):
@@ -136,15 +155,12 @@ def _int(text, where):
         raise FeedError(f'{where}: {text!r} is not a whole number') from None
 
 
-def parse_tip_off(text, where=''):
-    """ESPN writes '2026-11-25T22:00Z' (no seconds)."""
+def parse_tip_off(text, where):
+    """ESPN writes '2026-11-25T22:00Z' (no seconds). FeedError naming where if it's off."""
     try:
-        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
-    except (AttributeError, ValueError):
-        raise FeedError(f'{where}: bad date {text!r}') from None
-    if parsed.tzinfo is None:
-        raise FeedError(f'{where}: date {text!r} has no time zone')
-    return parsed.astimezone(timezone.utc)
+        return parse_utc(text)
+    except ValueError as exc:
+        raise FeedError(f'{where}: bad date: {exc}') from None
 
 
 def _season_type(event, competition, where):
@@ -249,7 +265,8 @@ def parse_box_score(payload, game):
     Each team's box score for a final game, keyed by 'home' and 'away', in
     training column names (shooting, rebounds, assists, steals, blocks,
     turnovers, fouls, points). Returns None when ESPN has no box score for the
-    game; raises FeedError when it claims one that is malformed.
+    game; raises FeedError when it claims one that is malformed, and
+    InconsistentBoxScore when it is well-formed but its numbers disagree.
     """
     where = f'summary {game.event_id}'
     header = _get(payload, 'header', 'competitions', 0, kind=dict, where=where)
@@ -289,7 +306,7 @@ def parse_box_score(payload, game):
             row[column] = _int(stats[name], here)
         row['PTS'] = scores[side]
         if 2 * row['FGM'] + row['FG3M'] + row['FTM'] != row['PTS']:
-            raise FeedError(f'{here}: shooting adds up to '
+            raise InconsistentBoxScore(f'{here}: shooting adds up to '
                             f'{2 * row["FGM"] + row["FG3M"] + row["FTM"]}, score is {row["PTS"]}')
         out[side] = row
     return out

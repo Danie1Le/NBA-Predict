@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml?query=branch%3Amaster)
 
-**Live demo:** https://nba-predict.vercel.app
+**Live demo:** https://danie1le.github.io/NBA-Predict/
+
+**Live Record:** https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
 
 A machine learning project that predicts the outcome of NBA games based on team-level performance statistics during the 2024–2025 season.
 
@@ -27,7 +29,8 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
   to `master`, not by convention.
 - **Honest reporting**: Accuracy is quoted against the Home Baseline (always pick the home team), with
   calibration and a stated ceiling.
-- **Interactive demo**: React front end over a FastAPI backend to predict outcomes between two teams.
+- **Interactive demo**: a static React site on GitHub Pages. The frozen model predicts any matchup in your
+  browser from 2026-27 form the daily run publishes, so there's no server to wake.
 
 ---
 
@@ -46,7 +49,7 @@ The goal is **not** to predict future seasons (since rosters change), but to mod
 - **Python 3.11**
 - **Pandas**, **NumPy** for data manipulation
 - **Scikit-learn**, **XGBoost** for modeling
-- **React** + **FastAPI** for the web interface
+- **React** for the web interface, on GitHub Pages (**FastAPI** for local use)
 
 ---
 
@@ -66,15 +69,22 @@ NBA-Predict/
 │ ├── modelCache.py           # serves the frozen model, trains the others for switching
 │ ├── dataLoader.py           # loads data, models and current team state
 │ ├── predictionService.py    # builds a prediction from two teams' current form
-│ ├── routes.py / main.py     # FastAPI app
+│ ├── routes.py / main.py     # FastAPI app (local use only; the site doesn't call it)
+│ ├── browserFiles.py         # the model and form files the static site predicts from
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
 │ ├── test_leakage.py         # guards against the model seeing the future
-│ └── test_frozen_model.py    # the committed model matches a fresh train and its hash
+│ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
+│ ├── picksGuard.py           # append-only guard and commit times for Picks
+│ ├── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
+│ └── test_publish_picks.py   # the bot commits, skips empty runs, merges (never rebases)
 │
-├── frontend/                 # React app
+├── frontend/                 # React app; src/matchup.js runs the frozen model in the browser
 │ └── src/components/
 │
-├── .github/workflows/ci.yml  # leakage tests + frontend build on every PR and push to master
+├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
+├── .github/workflows/daily-picks.yml  # 13:00 + 15:30 UTC: daily run, guard, bot commit of live/
+├── .github/workflows/pages.yml  # builds the static site and deploys it to GitHub Pages
+├── .github/scripts/publish-picks.sh  # the job's run, check, commit and push step
 ├── docs/adr/                 # architecture decision records
 ├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
 ├── README.md
@@ -91,17 +101,18 @@ NBA-Predict/
    pip install -r backend/requirements.txt
    ```
 
-2. **Run the backend:**
-   ```
-   cd backend
-   python main.py
-   ```
-
-3. **Launch the frontend:**
+2. **Launch the site** (it bundles whatever is in `live/` and needs no backend):
    ```bash
    cd frontend
    npm install
    npm start
+   ```
+
+3. **Optional: run the FastAPI backend locally** (the site doesn't use it; it serves
+   the other models for experiments):
+   ```
+   cd backend
+   python main.py
    ```
 
 4. **Run the tests** (the same ones CI runs):
@@ -109,6 +120,29 @@ NBA-Predict/
    cd backend
    python test_leakage.py
    ```
+
+---
+
+## 🌐 Deployment
+
+The site is a static build on **GitHub Pages** (`docs/adr/0005`), with no server
+behind it. `.github/workflows/pages.yml` builds `frontend/` with the base path
+`/NBA-Predict` and deploys it on every push to `master`, after every Daily Picks
+run, and by hand. The build bundles the files the daily run commits to `live/`:
+
+- `live_record.json`: the Live Record summary;
+- `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
+  imputer's medians, the scaler's mean and scale, coefficients, intercept);
+- `form.json`: each team's 2026-27 form, as the matchup row's inputs and the
+  team-stats numbers.
+
+`backend/browserFiles.py` writes the last two from the same code the Python
+predictor uses. The browser builds the matchup row and runs the logistic
+regression itself (`frontend/src/matchup.js`), and a test checks it matches the
+Python frozen model to 1e-9. The site makes no runtime requests to any server,
+ESPN or the GitHub API, and has no analytics, secrets or keys. Before the first
+Daily Picks run there is no `live/`, so the predictor, team stats and Live
+Record show empty states until the next deploy.
 
 ---
 
@@ -181,3 +215,108 @@ python frozenModel.py
 
 Regenerating it is not a refresh. Any new file is a new Model Version with
 its own Live Record, so never overwrite the file a live record is using.
+
+---
+
+## 🔎 Verifying Picks
+
+Every **Pick** is a row in `live/picks.csv`, committed to this repo's git
+history before its game's **Tip-off**. Picks are only ever appended: no row is
+edited, reordered or removed, and a game never gets a second Pick (see
+`docs/adr/0002`). A Pick counts toward the **Live Record** only if the commit
+that added its row:
+
+- was authored and committed by the scheduled job, `github-actions[bot]`
+  (anyone can set a commit's dates by hand, so a person's commit never counts);
+- is timestamped before Tip-off; and
+- is timestamped at or after the Pick's own `PUBLISHED_UTC` (a commit dated
+  before the Pick was made was backdated).
+
+GitHub keeps its own push log for just 90 days, so the commit timestamp
+decides, and the GitHub Actions run logs are backup evidence.
+
+The daily run only publishes a Pick for a game at least 10 minutes from
+Tip-off (`PUBLISH_MARGIN` in `backend/dailyRun.py`). That leaves the job time
+to retry a rejected push and still land the commit before Tip-off.
+
+Anyone can check this from a full clone (a shallow clone can't show when rows
+were added, and the guard refuses one):
+
+```bash
+git clone https://github.com/Danie1Le/NBA-Predict.git && cd NBA-Predict
+
+# Each Pick's commit, commit time (UTC) and whether it counts (and if not, why).
+python backend/picksGuard.py times
+
+# The same by hand: the commit that added each row...
+git blame -s live/picks.csv
+# ...and that commit's author, committer and committer time.
+git show -s --format='%H %an <%ae> | %cn <%ce> | %cI' <commit>
+
+# Every change ever made to the Picks file; each should only add lines.
+git log -p --format='%H %cI' -- live/picks.csv
+
+# The append-only check, between any earlier commit and now.
+python backend/picksGuard.py check --base <commit>
+```
+
+`picksGuard.py` needs only Python's standard library and git. The CI workflow
+runs the same check on every pull request (against the PR's base) and every
+push to `master` (against the commit before it), and fails on any edited,
+reordered or removed Pick. It then prints each Pick's commit time into the run
+log, so the
+[Actions run logs](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml)
+hold a second, independently timestamped copy of the evidence. To cross-check a
+Pick there, open a run from after the Pick's commit and find its `GAME_ID` in
+the "List each Pick's commit time" step.
+
+---
+
+## 🤖 How Picks get published
+
+`.github/workflows/daily-picks.yml` runs the daily run every morning at
+**13:00 UTC** (8am ET) and again at **15:30 UTC** as a retry, which only picks
+games the first run missed. It can also be started by hand from the Actions tab
+(**Run workflow**). Each run, in `.github/scripts/publish-picks.sh`:
+
+1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
+   API key) into `live/`: last night's results, the 2026-27 team games, today's
+   Picks and the Live Record summary;
+2. runs the append-only guard (`python backend/picksGuard.py check --base HEAD`)
+   and fails without pushing if any existing Pick was changed. Pushes made with
+   the workflow's own token don't trigger CI, so this is the check on the bot's
+   commits;
+3. commits `live/` as `github-actions[bot]`, only if something changed;
+4. pushes. If `master` moved meanwhile, it merges (`git pull --no-rebase`),
+   re-runs the guard against the new tip and pushes again, up to three tries.
+   It never rebases, because a rebase would give the Pick commit a new
+   committer time, and that time decides whether a Pick counts.
+
+Only one run goes at a time, and a run in progress is never cancelled. The job
+has `contents: write` and nothing else, and checks out the full history,
+because the commit-time rule reads `git blame`. Its log ends with every Pick's
+commit time, the same backup evidence CI prints.
+
+### `master` ruleset
+
+`master` is protected by a repository ruleset so the Picks history can't be
+rewritten. The bot pushes straight to `master`, so the ruleset doesn't require
+pull requests. Its settings (Settings → Rules → Rulesets):
+
+| Setting | Value |
+|---|---|
+| Name | `protect-master` |
+| Enforcement status | Active |
+| Target branches | `master` (the default branch) |
+| Bypass list | empty (nobody, not even admins, can bypass it) |
+| Restrict deletions | on |
+| Block force pushes | on |
+| Require a pull request before merging | off, so `github-actions[bot]` can push |
+| Every other rule | off |
+
+To check it from the command line:
+
+```bash
+gh api repos/Danie1Le/NBA-Predict/rulesets
+gh api repos/Danie1Le/NBA-Predict/rules/branches/master   # expect "deletion" and "non_fast_forward"
+```
