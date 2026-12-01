@@ -1,62 +1,65 @@
-# 🏀 Halfcourt: NBA Game Outcome Predictor
+# Halfcourt: NBA game outcome predictor
 
 [![CI](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Danie1Le/NBA-Predict/actions/workflows/ci.yml?query=branch%3Amaster)
 
-**Live demo:** https://danie1le.github.io/NBA-Predict/
+Live demo: https://danie1le.github.io/NBA-Predict/
 
-**Live Record:** https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
+Live Record: https://danie1le.github.io/NBA-Predict/#live-record (accuracy and Brier score of the daily 2026-27 Picks, next to the Home Baseline)
 
-A machine learning project that predicts the outcome of NBA games from team-level form. The model is trained on
-the 2024-25 season, and through 2026-27 it publishes a timestamped Pick for every game before Tip-off.
+[![Halfcourt launch video: the half-court for Pacers at Cavaliers, 40% to 60%](docs/media/brag.jpg)](docs/media/brag.mp4)
 
-**Headline number:** 66.6% accuracy in a **2024-25 Backtest** (walk-forward), against 54.1% for the Home
-Baseline. See [Model Performance](#-model-performance) for what that means and how to reproduce it.
+The 20-second video shows the bot's commit of the Dec 1 Picks, the half-court for one game, Tonight's Picks, Why this pick, and the 2024-25 Backtest against the Home Baseline.
 
----
+Halfcourt predicts NBA games from team-level form. The model is trained on the
+2024-25 season, and through 2026-27 it publishes a timestamped Pick for every
+game before Tip-off.
 
-## 📌 Overview
+In a 2024-25 Backtest (walk-forward) it is right 66.6% of the time, against
+54.1% for the Home Baseline. [Model performance](#model-performance) explains
+what that means and how to reproduce it.
 
-This project uses in-season NBA team data to train a classification model that predicts whether a team will win or lose a game. The dataset contains stats such as field goal percentage, assists, rebounds, and game results for each team and game throughout the season.
+## Overview
 
-The goal is **not** to predict future seasons (since rosters change), but to model how a team is performing over time and estimate the likely result of a game using stats **available up to that point**.
+The project trains a classification model on in-season NBA team data to predict
+whether a team wins or loses a game. The dataset has stats such as field goal
+percentage, assists, rebounds and the result for each team and game of the
+season.
 
----
+It doesn't try to predict future seasons, since rosters change. It models how a
+team is playing over time and estimates a game's likely result from stats
+available up to that point.
 
-## 🧠 Key Features
+## Features
 
-- **End-to-end ML pipeline**: Data cleaning, feature engineering, model training and evaluation.
-- **Time-aware validation**: Every feature uses only games played before the one being predicted, and every
-  train/test split is ordered by date. Enforced by tests that CI runs on every pull request and every push
-  to `master`, not by convention.
-- **Honest reporting**: Accuracy is quoted against the Home Baseline (always pick the home team), with
-  calibration and a stated ceiling.
-- **Interactive demo**: Halfcourt, a static React site on GitHub Pages, in four sections: Tonight (today's
-  Picks), Record (the Live Record against the Home Baseline), Matchup (any two teams, predicted in your browser
-  by the frozen model from the 2026-27 form the daily run publishes, so there's no server to wake) and How it's
-  tested (the 2024-25 Backtest and how to check a Pick).
+- An end-to-end ML pipeline: data cleaning, feature engineering, model training
+  and evaluation.
+- Time-aware validation. Every feature uses only games played before the one
+  being predicted, and every train/test split is ordered by date. Tests enforce
+  this, and CI runs them on every pull request and every push to `master`.
+- Accuracy is quoted against the Home Baseline (always pick the home team),
+  with calibration and a stated ceiling.
+- Halfcourt, a static React site on GitHub Pages, has four sections: Tonight
+  (today's Picks), Record (the Live Record against the Home Baseline), Matchup
+  (any two teams, predicted in your browser by the frozen model from the
+  2026-27 form the daily run publishes, so there's no server to wake) and How
+  it's tested (the 2024-25 Backtest and how to check a Pick).
 
----
+## Dataset
 
-## 📊 Dataset
-
-- Source: `Data/NBA_GAMES.csv`  
+- Source: `backend/Data/NBA_GAMES.csv`
 - Stats per game include:
   - `FG_PCT`, `FG3_PCT`, `FT_PCT` (shooting efficiency)
   - `AST`, `REB`, `MIN` (team activity)
   - `WL`, `W`, `L`, `W_PCT`, `MATCHUP`, `GAME_DATE`, etc.
 
----
+## Technologies
 
-## ⚙️ Technologies Used
+- Python 3.13
+- pandas and NumPy for data handling
+- scikit-learn and XGBoost for modeling
+- React for the site, on GitHub Pages (FastAPI for local use)
 
-- **Python 3.11**
-- **Pandas**, **NumPy** for data manipulation
-- **Scikit-learn**, **XGBoost** for modeling
-- **React** for the web interface, on GitHub Pages (**FastAPI** for local use)
-
----
-
-## 📁 Project Structure
+## Project structure
 ```
 NBA-Predict/
 │
@@ -73,68 +76,73 @@ NBA-Predict/
 │ ├── dataLoader.py           # loads data, models and current team state
 │ ├── predictionService.py    # builds a prediction from two teams' current form
 │ ├── routes.py / main.py     # FastAPI app (local use only; the site doesn't call it)
+│ ├── dailyRun.py             # the daily run: results, 2026-27 form, Picks, Live Record
+│ ├── espnFeed.py             # reads and checks ESPN's public JSON
+│ ├── liveForm.py             # each team's 2026-27 form, shared by Picks and Predictions
+│ ├── liveRecord.py           # the Live Record summary, from the Picks and results files
 │ ├── browserFiles.py         # the model and form files the static site predicts from
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
 │ ├── test_leakage.py         # guards against the model seeing the future
 │ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
 │ ├── picksGuard.py           # append-only guard and commit times for Picks
 │ ├── test_picks_guard.py     # edits, deletes and reorders fail; late Picks don't count
-│ └── test_publish_picks.py   # the bot commits, skips empty runs, merges (never rebases)
+│ ├── test_publish_picks.py   # the bot commits, skips empty runs, merges (never rebases)
+│ └── test_*.py               # the rest of the suite (pytest collects every one)
 │
 ├── frontend/                 # React app; src/matchup.js runs the frozen model in the browser
 │ └── src/components/
 │
+├── live/                     # the daily run's committed files: Picks, results, team games, summary
 ├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
 ├── .github/workflows/daily-picks.yml  # 13:00 + 15:30 UTC: daily run, guard, bot commit of live/
 ├── .github/workflows/pages.yml  # builds the static site and deploys it to GitHub Pages
 ├── .github/scripts/publish-picks.sh  # the job's run, check, commit and push step
 ├── docs/adr/                 # architecture decision records
+├── docs/media/               # the launch video and its poster
 ├── GLOSSARY.md               # domain terms: Pick, Backtest, Live Record, Home Baseline...
 ├── README.md
 ├── docker-compose.yml
 └── .gitignore
 ```
 
----
+## Quick start
 
-## 🚀 Quick Start
-
-1. **Install dependencies:**
+1. Install the dependencies:
    ```bash
    pip install -r backend/requirements.txt
    ```
 
-2. **Launch the site** (it bundles whatever is in `live/` and needs no backend):
+2. Launch the site. It bundles whatever is in `live/` and needs no backend:
    ```bash
    cd frontend
    npm install
    npm start
    ```
 
-3. **Optional: run the FastAPI backend locally** (the site doesn't use it; it serves
-   the other models for experiments):
+3. Optionally, run the FastAPI backend locally. The site doesn't use it; it
+   serves the other models for experiments:
    ```
    cd backend
    python main.py
    ```
 
-4. **Run the tests** (the same ones CI runs):
+4. Run the tests CI runs. pytest collects every `backend/test_*.py`, including
+   `test_leakage.py`, and `CI=true` makes `npm test` run once instead of
+   watching:
    ```bash
    cd backend
-   python test_leakage.py
    python -m pytest
    cd ../frontend
-   npm test
+   CI=true npm test
    ```
 
----
+## Deployment
 
-## 🌐 Deployment
-
-The site is a static build on **GitHub Pages** (`docs/adr/0005`), with no server
+The site is a static build on GitHub Pages (`docs/adr/0005`) with no server
 behind it. `.github/workflows/pages.yml` builds `frontend/` with the base path
 `/NBA-Predict` and deploys it on every push to `master`, after every Daily Picks
-run, and by hand. The build bundles the files the daily run commits to `live/`:
+run, and by hand. The build bundles these files that the daily run commits to
+`live/`:
 
 - `live_record.json`: the Live Record summary;
 - `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
@@ -145,21 +153,19 @@ run, and by hand. The build bundles the files the daily run commits to `live/`:
 predictor uses. The browser builds the matchup row and runs the logistic
 regression itself (`frontend/src/matchup.js`), and a test checks it matches the
 Python frozen model to 1e-9. The site makes no runtime requests to any server,
-ESPN or the GitHub API, and has no analytics, secrets or keys. Before the first
-Daily Picks run there is no `live/`, so the predictor and the Live Record
-show empty states until the next deploy.
+ESPN or the GitHub API, and has no analytics, secrets or keys. When one of these
+files is missing, as it was before the first Daily Picks run, the build bundles
+it as `null` and the page shows an empty state in its place.
 
----
+## Model performance
 
-## 📈 Model Performance
-
-These numbers are a **2024-25 Backtest**: the 2024-25 season replayed in date
-order by walk-forward validation. The season is split into six blocks, and every
-Prediction comes from a model trained only on games played earlier. It is not
-a live result: every game had already been played when the Backtest ran, so it
-shows how the method would have done had it been run through that season. A single random train/test split would let the model learn from
-games that happen after the ones it is scored on, so the numbers it produces
-are not meaningful.
+These numbers are a 2024-25 Backtest: the 2024-25 season replayed in date order
+by walk-forward validation. The season is split into six blocks, and every
+Prediction comes from a model trained only on games played earlier. Every game
+had already been played when the Backtest ran, so it is not a live result. It
+shows how the method would have done had it been run through that season. A
+single random train/test split would let the model learn from games played
+after the ones it is scored on, which makes its numbers meaningless.
 
 Reproduce with `cd backend && python evaluate.py`:
 
@@ -171,29 +177,31 @@ Reproduce with `cd backend && python evaluate.py`:
 | Elo rating alone | 66.1% | 0.717 | 0.615 |
 | Home Baseline (always pick the home team) | 54.1% | – | – |
 
-Accuracy by the confidence label the app shows: 74% on high-confidence calls
-(55% of games), 61% on medium, 53% on low. Predicted probabilities are
-calibrated — games it calls at 65% are won about 65% of the time.
-
-For context, that is close to the ceiling for this kind of model. If the
-predicted probabilities were exactly right, the best achievable accuracy would
-be 68.2%. Betting markets, which price in injuries and lineups, land near 70%.
-Any version of this project reporting much more than that is leaking.
-
 Logistic regression makes the Picks because, with about 1,000 training games,
-the tree models overfit.
+the tree models overfit. The site uses it alone for Picks and Predictions; there
+the random forest and XGBoost appear only in this table.
 
-**Features** — all strictly pre-game, one row per matchup:
-- Two Elo ratings: a fast one that reacts to margin of victory, a slow one that
-  tracks season-long strength
+Accuracy rises with the model's confidence. Where the two teams' chances differ
+by more than 30 points (55% of games, which the site calls "clear favorites"),
+it was right 74% of the time. Between 15 and 30 points ("favors") it was right
+61% of the time, and at 15 points or less ("a close game") 53%. The predicted
+probabilities are calibrated: games it calls at 65% are won about 65% of the
+time.
+
+That is close to the ceiling for this kind of model. If the predicted
+probabilities were exactly right, the best achievable accuracy would be 68.2%.
+Betting markets, which price in injuries and lineups, land near 70%. A version
+of this project reporting much more than that is leaking.
+
+The features are all strictly pre-game, one row per matchup:
+- Two Elo ratings: a fast one that reacts to margin of victory, and a slow one
+  that tracks season-long strength
 - Rolling form over the last 10 games: point margin, net rating, shooting
   efficiency (own and allowed), turnover rate, offensive rebound share
 - Season-to-date win rate
 - Rest days and back-to-back flags
 
----
-
-## 🧊 Frozen picking model (Model Version)
+## Frozen picking model (Model Version)
 
 The shipped logistic regression is trained once on every 2024-25 game, with the
 12 shipped features and settings, and committed as
@@ -202,9 +210,9 @@ gitignore lets through (see `docs/adr/0002`). scikit-learn is pinned to an
 exact version in `backend/requirements.txt` so the file loads the same way
 everywhere. The local API loads this file at startup instead of training it.
 The random forest and XGBoost are trained only for `evaluate.py` and the local
-API; the site and the Picks use the logistic regression alone.
+API.
 
-Its **Model Version** is the SHA-256 of the file, which anyone can check:
+Its Model Version is the SHA-256 of the file, which anyone can check:
 
 ```bash
 sha256sum backend/frozen/logreg-2024-25.pkl
@@ -221,18 +229,17 @@ cd backend
 python frozenModel.py
 ```
 
-Regenerating it is not a refresh. Any new file is a new Model Version with
-its own Live Record, so never overwrite the file a live record is using.
+A regenerated file is a new Model Version with its own Live Record, so never
+overwrite the file a Live Record is using.
 
----
+## Verifying Picks
 
-## 🔎 Verifying Picks
-
-Every **Pick** is a row in `live/picks.csv`, committed to this repo's git
-history before its game's **Tip-off**. Picks are only ever appended: no row is
-edited, reordered or removed, and a game never gets a second Pick (see
-`docs/adr/0002`). A Pick counts toward the **Live Record** only if the commit
-that added its row:
+Every Pick is a row in `live/picks.csv`, committed to this repo's git history
+before its game's Tip-off. Picks are only ever appended: no row is edited,
+reordered or removed, and a game never gets a second Pick (see
+`docs/adr/0002`). Each row also stores its `MODEL_VERSION`, which should match
+the `sha256sum` of the committed model file above. A Pick counts toward the
+Live Record only if the commit that added its row:
 
 - was authored and committed by the scheduled job, `github-actions[bot]`
   (anyone can set a commit's dates by hand, so a person's commit never counts);
@@ -240,15 +247,15 @@ that added its row:
 - is timestamped at or after the Pick's own `PUBLISHED_UTC` (a commit dated
   before the Pick was made was backdated).
 
-GitHub keeps its own push log for just 90 days, so the commit timestamp
+GitHub keeps its own push log for only 90 days, so the commit timestamp
 decides, and the GitHub Actions run logs are backup evidence.
 
 The daily run only publishes a Pick for a game at least 10 minutes from
 Tip-off (`PUBLISH_MARGIN` in `backend/dailyRun.py`). That leaves the job time
 to retry a rejected push and still land the commit before Tip-off.
 
-Anyone can check this from a full clone (a shallow clone can't show when rows
-were added, and the guard refuses one):
+Anyone can check this from a full clone. A shallow clone can't show when rows
+were added, and the guard refuses one:
 
 ```bash
 git clone https://github.com/Danie1Le/NBA-Predict.git && cd NBA-Predict
@@ -278,14 +285,12 @@ hold a second, independently timestamped copy of the evidence. To cross-check a
 Pick there, open a run from after the Pick's commit and find its `GAME_ID` in
 the "List each Pick's commit time" step.
 
----
+## How Picks get published
 
-## 🤖 How Picks get published
-
-`.github/workflows/daily-picks.yml` runs the daily run every morning at
-**13:00 UTC** (8am ET in winter, 9am in summer) and again at **15:30 UTC** as a retry, which only picks
-games the first run missed. It can also be started by hand from the Actions tab
-(**Run workflow**). Each run, in `.github/scripts/publish-picks.sh`:
+`.github/workflows/daily-picks.yml` starts the daily run every morning at
+13:00 UTC (8am ET in winter, 9am in summer) and again at 15:30 UTC as a retry,
+which only picks games the first run missed. You can also start it by hand from
+the Actions tab (Run workflow). Each run, in `.github/scripts/publish-picks.sh`:
 
 1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
    API key) into `live/`: last night's results, the 2026-27 team games, today's
@@ -307,7 +312,7 @@ commit time, the same backup evidence CI prints.
 
 ### `master` ruleset
 
-`master` is protected by a repository ruleset so the Picks history can't be
+A repository ruleset protects `master` so the Picks history can't be
 rewritten. The bot pushes straight to `master`, so the ruleset doesn't require
 pull requests. Its settings (Settings → Rules → Rulesets):
 
