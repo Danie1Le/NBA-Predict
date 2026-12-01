@@ -6,6 +6,16 @@ Standard library only, so picksGuard.py runs in CI without installing anything.
 """
 
 from datetime import datetime, timezone
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent
+LIVE_DIR = BACKEND_DIR.parent / 'live'
+
+# The files in the live data folder.
+TEAM_GAMES_FILE = 'team_games_2026_27.csv'
+PICKS_FILE = 'picks.csv'
+RESULTS_FILE = 'results.csv'
+LIVE_RECORD_FILE = 'live_record.json'
 
 
 def parse_utc(text):

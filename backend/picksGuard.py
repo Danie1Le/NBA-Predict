@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-from liveFiles import parse_utc
+from liveFiles import LIVE_DIR, PICKS_FILE, parse_utc
 
 
 def append_only_problems(old_text, new_text):
@@ -210,7 +210,7 @@ def _label(number, line):
 
 # ---------------------------------------------------------------- command line
 
-DEFAULT_PICKS = Path(__file__).resolve().parent.parent / 'live' / 'picks.csv'
+DEFAULT_PICKS = LIVE_DIR / PICKS_FILE
 
 
 def committed_text(picks_path, rev):

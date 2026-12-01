@@ -56,16 +56,12 @@ from espnFeed import (EASTERN, UNPLAYED_STATUSES, EspnFeed, InconsistentBoxScore
                       parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
+from liveFiles import (LIVE_DIR, LIVE_RECORD_FILE, PICKS_FILE, RESULTS_FILE,
+                       TEAM_GAMES_FILE)
 from liveRecord import every_pick_counts, live_record
 from picksGuard import commit_time_rule
 from preprocessing import ELO_START, HISTORY_COLS, current_team_state
 
-BACKEND_DIR = Path(__file__).resolve().parent
-LIVE_DIR = BACKEND_DIR.parent / 'live'
-TEAM_GAMES_FILE = 'team_games_2026_27.csv'
-PICKS_FILE = 'picks.csv'
-RESULTS_FILE = 'results.csv'
-LIVE_RECORD_FILE = 'live_record.json'
 
 # With no team games recorded yet, form is built from this Slate on. It is
 # before the 2026-27 opener; preseason games in between are skipped.
