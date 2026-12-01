@@ -5,8 +5,7 @@ Picks:
 
 - model.json: the frozen Model Version's parameters (feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
-- form.json: each team's 2026-27 form, as the matchup row's inputs and the
-  team-stats panel's numbers.
+- form.json: each team's 2026-27 form, as the matchup row's inputs.
 
 Both come from the same code the Python predictor uses (frozenModel, liveForm,
 featureEngineering), so they can't drift from it.
@@ -29,7 +28,7 @@ from featureEngineering import MATCHUP_INPUTS, MODEL_FEATURES
 from frozenModel import load_picking_model, model_version, top_contributions
 from liveFiles import BACKEND_DIR
 from liveForm import (LIVE_SEASON, TEAM_GAMES_COLUMNS, prediction_row, read_csv, team_form,
-                      team_panel, team_state, team_stats)
+                      team_state)
 
 NBA_TEAM_IDS = sorted(nba_id for nba_id, _ in ESPN_TEAMS.values())
 
@@ -63,7 +62,6 @@ def _number(value):
 def form_file(team_games):
     """Every team's form going into its next game, built from the 2026-27 team games."""
     state, latest = team_state(team_games)
-    panel = team_panel(team_games)
     return {
         'season': LIVE_SEASON,
         'through': max(latest.values()).isoformat() if latest else None,
@@ -71,7 +69,6 @@ def form_file(team_games):
             str(nba_id): {
                 'inputs': {c: _number(v) for c, v in
                            team_form(state, nba_id)[MATCHUP_INPUTS].items()},
-                'stats': team_stats(panel, nba_id),
             } for nba_id in NBA_TEAM_IDS
         },
     }

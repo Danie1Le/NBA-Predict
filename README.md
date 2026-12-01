@@ -133,16 +133,15 @@ run, and by hand. The build bundles the files the daily run commits to `live/`:
 - `live_record.json`: the Live Record summary;
 - `model.json`: the frozen Model Version's parameters (the Model Version, feature order, the
   imputer's medians, the scaler's mean and scale, coefficients, intercept);
-- `form.json`: each team's 2026-27 form, as the matchup row's inputs and the
-  team-stats numbers.
+- `form.json`: each team's 2026-27 form, as the matchup row's inputs.
 
 `backend/browserFiles.py` writes the last two from the same code the Python
 predictor uses. The browser builds the matchup row and runs the logistic
 regression itself (`frontend/src/matchup.js`), and a test checks it matches the
 Python frozen model to 1e-9. The site makes no runtime requests to any server,
 ESPN or the GitHub API, and has no analytics, secrets or keys. Before the first
-Daily Picks run there is no `live/`, so the predictor, team stats and Live
-Record show empty states until the next deploy.
+Daily Picks run there is no `live/`, so the predictor and the Live Record
+show empty states until the next deploy.
 
 ---
 

@@ -79,7 +79,7 @@ def team_panel(team_games):
 
 def team_stats(panel, team_id):
     """
-    The team-stats panel's numbers for one team, from preprocessing's per-team
+    One team's box-score numbers for the local API's /team-stats, from preprocessing's per-team
     rows: the season so far, then the last 5 and last 10 games. A team with no
     games gets zeros.
     """
