@@ -9,6 +9,7 @@ the daily run's seam for which Picks the Live Record may score.
 
 import io
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -315,6 +316,16 @@ def test_the_check_fails_loudly_on_an_unknown_base():
         picks = two_pick_repo(Path(tmp))
         code, text = guard('check', '--base', 'no-such-ref', '--picks', str(picks))
     assert code == 2, text
+
+
+def test_every_push_to_master_gets_its_own_ci_run():
+    """
+    GitHub drops a pending run when a newer one joins its concurrency group,
+    so pushes to master sharing a group could skip a push's append-only check.
+    """
+    ci = Path(__file__).resolve().parents[1] / '.github' / 'workflows' / 'ci.yml'
+    group = re.search(r'^  group: (.+)$', ci.read_text(encoding='utf-8'), re.M)
+    assert group and 'github.run_id' in group.group(1), group
 
 
 if __name__ == '__main__':

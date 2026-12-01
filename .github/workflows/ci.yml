@@ -8,10 +8,12 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request replaces its older run. Runs for pushes to
-# master are never cancelled: each one checks that push's Picks.
+# A newer push to a pull request replaces its older run. Each push to master
+# gets its own group, so its run is never cancelled or dropped while queued
+# (GitHub drops a pending run when a newer one joins its group): every push's
+# Picks are checked.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.event_name == 'pull_request' && format('ci-{0}', github.ref) || format('ci-push-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
