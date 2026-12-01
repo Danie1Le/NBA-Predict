@@ -62,8 +62,8 @@ const useCountUp = (target, duration = 700) => {
 // "an 82%", "an 11%", "a 64%"
 const withArticle = (pct) => `${/^(8|11|18)/.test(String(pct)) ? 'an' : 'a'} ${pct}%`;
 
-// How sure the model is, from the gap between the two teams' chances (the
-// thresholds the API's confidence labels use).
+// How sure the model is, from the gap between the two teams' chances: the
+// confidence labels' thresholds, whose accuracy backend/evaluate.py reports.
 const summarize = (homeWinProbability, favorite, favoriteIsHome, favoritePct) => {
   const gap = Math.abs(2 * homeWinProbability - 1);
   const venue = favoriteIsHome ? 'at home' : 'on the road';
@@ -120,9 +120,8 @@ const PredictionResult = ({ awayTeam, homeTeam, colors, homeWinProbability }) =>
         <div aria-live="polite" className="mt-3 min-h-[3.25rem] text-pretty md:text-balance md:text-center">
           {predicted ? (
             <p className="text-label">
-              {homeFavored
-                ? summarize(homeWinProbability, homeTeam, true, homePct)
-                : summarize(homeWinProbability, awayTeam, false, 100 - homePct)}
+              {summarize(homeWinProbability, homeFavored ? homeTeam : awayTeam, homeFavored,
+                homeFavored ? homePct : 100 - homePct)}
             </p>
           ) : (
             <p className="text-label-2">

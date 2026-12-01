@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatDate } from '../formatDate';
 
 // Every number here comes from the Live Record summary (live/live_record.json,
 // shape in backend/liveRecord.py). This component only formats them.
@@ -7,15 +8,6 @@ const PICKS_HISTORY_URL = 'https://github.com/Danie1Le/NBA-Predict/commits/maste
 
 const percent = (value) => `${(value * 100).toFixed(1)}%`;
 const brier = (value) => value.toFixed(3);
-
-/** An ISO date as 'Dec 2, 2026'. */
-export const slateDate = (isoDate) =>
-  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 const tipOffTime = (utc) =>
   `${new Date(utc).toLocaleTimeString('en-US', {
@@ -40,7 +32,7 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
         <span className="font-semibold text-label">
           {record.scored_games} Scored Game{record.scored_games === 1 ? '' : 's'}
         </span>{' '}
-        since {slateDate(record.start_date)}, as of {slateDate(record.as_of)}. Model Version{' '}
+        since {formatDate(record.start_date)}, as of {formatDate(record.as_of)}. Model Version{' '}
         <code title={record.model_version} className="rounded bg-fill px-1 py-0.5 text-xs">
           {record.model_version.slice(0, 12)}
         </code>
@@ -120,7 +112,7 @@ const PickRow = ({ pick }) => {
           {pick.away_team} at {pick.home_team}
         </span>
         <span className="text-xs text-label-2">
-          {slateDate(pick.slate)}, tip-off {tipOffTime(pick.tip_off_utc)}
+          {formatDate(pick.slate)}, tip-off {tipOffTime(pick.tip_off_utc)}
         </span>
       </div>
       <div className="mt-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
@@ -176,7 +168,7 @@ const LiveRecord = ({ summary }) => {
           ))}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <PickList
-              title={`Picks for ${slateDate(summary.as_of)}`}
+              title={`Picks for ${formatDate(summary.as_of)}`}
               picks={summary.today}
               empty="No Picks for this Slate."
             />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { slateDate } from './LiveRecord';
+import { formatDate } from '../formatDate';
 
 const pct = (value) => `${(value * 100).toFixed(1)}%`;
 const avg = (value) => value.toFixed(1);
@@ -67,7 +67,7 @@ const Value = ({ stats, row, leads, color, align }) => {
 const describeForm = (season, through) => {
   if (!season) return 'Stats appear after the first daily run publishes 2026–27 form.';
   if (!through) return `No ${season} games recorded yet.`;
-  return `${season} season, through ${slateDate(through)}.`;
+  return `${season} season, through ${formatDate(through)}.`;
 };
 
 /** The two teams' records and averages side by side, from the published form (away, home: stats or null). */
