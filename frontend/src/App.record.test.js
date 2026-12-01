@@ -76,6 +76,7 @@ test('recent scored Picks are listed newest first, each marked right or wrong', 
 
   const table = within(liveRecord()).getByRole('table', { name: 'Recent scored Picks' });
   const [, ...rows] = within(table).getAllByRole('row');
+  within(table).getAllByRole('columnheader').forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
   // The Pick's probability is the picked team's: DEN at LAL had LAL at 38.4% to win at home.
   expect(rows.map(cellsOf)).toEqual([
     ['Dec 4, 2026', 'DEN at LAL', 'DEN 61.6%', 'LAL 118–112', 'wrong'],

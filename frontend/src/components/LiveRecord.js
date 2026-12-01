@@ -88,11 +88,11 @@ const RecentPicks = ({ picks }) => {
           <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>
           <thead className="text-small text-muted">
             <tr>
-              <th className="hidden pr-3 font-normal sm:table-cell">Date</th>
-              <th className="pr-3 font-normal">Game</th>
-              <th className="pr-3 font-normal">Pick</th>
-              <th className="pr-3 font-normal">Final</th>
-              <th className="font-normal"><span className="sr-only">Result</span></th>
+              <th scope="col" className="hidden pr-3 font-normal sm:table-cell">Date</th>
+              <th scope="col" className="pr-3 font-normal">Game</th>
+              <th scope="col" className="pr-3 text-right font-normal">Pick</th>
+              <th scope="col" className="pr-3 text-right font-normal">Final</th>
+              <th scope="col" className="font-normal"><span className="sr-only">Result</span></th>
             </tr>
           </thead>
           <tbody>
@@ -112,8 +112,8 @@ const RecentPicks = ({ picks }) => {
                       {pick.away_team} at {pick.home_team}
                     </button>
                   </td>
-                  <td className="whitespace-nowrap pr-3">{pick.picked_winner} {percent(pickedChance(pick))}</td>
-                  <td className="whitespace-nowrap pr-3">{finalScore(pick)}</td>
+                  <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
+                  <td className="whitespace-nowrap pr-3 text-right">{finalScore(pick)}</td>
                   <td>
                     {/* Spec #18's check and cross, drawn as icons since the inspector fails text marks as emoji. */}
                     {pick.result.correct ? <Check aria-hidden="true" className="size-4" /> : <X aria-hidden="true" className="size-4" />}
