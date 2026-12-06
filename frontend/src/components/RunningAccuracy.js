@@ -21,7 +21,8 @@ const LABEL_GAP = 12;
 
 /**
  * The Live Record's running accuracy, one point per scored date: the model in
- * ink against the Home Baseline in grey, on a time axis with a y-scale.
+ * ink against the Home Baseline in grey and dashed, so the two read apart in
+ * both themes, on a time axis with a y-scale.
  * Lines are SVG stretched to the plot; every label is HTML so it stays
  * readable at any width. A line needs two scored dates; before the second
  * it says so, and with none it draws nothing.
@@ -42,7 +43,7 @@ const RunningAccuracy = ({ points }) => {
 
   const series = [
     { key: 'accuracy', label: 'Model', stroke: 'rgb(var(--ink))', className: 'text-ink' },
-    { key: 'home_baseline_accuracy', label: 'Home Baseline', stroke: 'rgb(var(--muted))', className: 'text-muted' },
+    { key: 'home_baseline_accuracy', label: 'Home Baseline', stroke: 'rgb(var(--muted))', dash: '6 4', className: 'text-muted' },
   ].map((s) => ({ ...s, end: y(latest[s.key]) }));
   const [model, baseline] = series;
   const summary =
@@ -93,6 +94,7 @@ const RunningAccuracy = ({ points }) => {
                 points={line(s.key)}
                 fill="none"
                 stroke={s.stroke}
+                strokeDasharray={s.dash}
                 strokeWidth="2"
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
