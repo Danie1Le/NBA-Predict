@@ -52,3 +52,11 @@ test('with fewer than two scored dates there is no chart to describe', () => {
   rerender(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
   expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
+
+test('the Home Baseline line is dashed and the Model line is solid, so they read apart without colour', () => {
+  const { container } = render(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8), point('2026-12-09', 0.6, 0.5, 40)]} />);
+
+  const [model, baseline] = container.querySelectorAll('polyline');
+  expect(model).not.toHaveAttribute('stroke-dasharray');
+  expect(baseline).toHaveAttribute('stroke-dasharray', '6 4');
+});

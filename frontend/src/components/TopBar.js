@@ -24,7 +24,7 @@ const TopBar = () => (
     <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-3 lg:flex-none">
       <a href="#tonight" className="flex w-fit shrink-0 items-center gap-2 rounded-control text-ink">
         <HalfcourtMark className="size-6" />
-        <h1 className="text-section font-semibold">Halfcourt</h1>
+        <h1 className="text-section font-medium">Halfcourt</h1>
       </a>
       <p className="min-w-0 text-small text-muted md:truncate">NBA win probabilities, picked before tip-off</p>
     </div>

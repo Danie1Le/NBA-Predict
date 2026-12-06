@@ -92,7 +92,7 @@ const Tonight = ({ summary }) => {
 
   return (
     <>
-      {line && <p className="text-body text-muted">{line}</p>}
+      {line && <p className="text-body">{line}</p>}
       <CourtLayout
         first={
           <Card>
