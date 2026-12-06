@@ -109,7 +109,10 @@ const RecentPicks = ({ picks }) => {
         </table>
       </Card>
 
-      <PickWhyThisPick pick={chosen} />
+      {/* Beside a long list, the explanation stays in view while the rows scroll. */}
+      <div className="lg:sticky lg:top-4 lg:self-start">
+        <PickWhyThisPick pick={chosen} />
+      </div>
     </div>
   );
 };

@@ -28,7 +28,7 @@ const TeamSelector = ({ id, label, teams, selectedTeam, otherTeam, otherLabel, f
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-body text-muted">
+      <label htmlFor={id} className="mb-2 block text-body text-muted">
         {label}
       </label>
       <div className="relative">

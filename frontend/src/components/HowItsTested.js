@@ -27,7 +27,7 @@ const Part = ({ id, title, className = '', children }) => (
   </Card>
 );
 
-const numberCell = 'py-2.5 pl-3 text-right align-top';
+const numberCell = 'py-3 pl-3 text-right align-top';
 
 const Backtest = () => (
   <Part id="backtest-heading" title="2024-25 Backtest" className="lg:row-span-2">
@@ -55,7 +55,7 @@ const Backtest = () => (
       <tbody>
         {BACKTEST.map((row) => (
           <tr key={row.model} className="border-b border-rule last:border-0" /* taste-skill-ignore: a real table row rule */>
-            <th scope="row" className="py-2.5 pr-3 align-top font-normal">
+            <th scope="row" className="py-3 pr-3 align-top font-normal">
               <span className={row.shipped ? 'font-medium' : undefined}>{row.model}</span>
               <span className="block">{row.detail}</span>
             </th>
