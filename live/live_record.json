@@ -6,17 +6,17 @@
       "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
       "start_date": "2026-12-01",
       "as_of": "2026-12-16",
-      "scored_games": 73,
-      "correct": 41,
-      "accuracy": 0.5616438356164384,
+      "scored_games": 74,
+      "correct": 42,
+      "accuracy": 0.5675675675675675,
       "accuracy_ci95": [
-        0.447577763251736,
-        0.6695465097400233
+        0.4541274325981889,
+        0.6743388134293266
       ],
-      "brier": 0.24140919608549863,
+      "brier": 0.24102812352697817,
       "home_baseline": {
-        "accuracy": 0.4931506849315068,
-        "brier": 0.25224264383561645
+        "accuracy": 0.4864864864864865,
+        "brier": 0.2527891081081081
       },
       "running_accuracy": [
         {
@@ -93,9 +93,9 @@
         },
         {
           "date": "2026-12-15",
-          "scored_games": 73,
-          "accuracy": 0.5616438356164384,
-          "home_baseline_accuracy": 0.4931506849315068
+          "scored_games": 74,
+          "accuracy": 0.5675675675675675,
+          "home_baseline_accuracy": 0.4864864864864865
         }
       ]
     }
@@ -792,6 +792,64 @@
     }
   ],
   "recent": [
+    {
+      "game_id": "401910116",
+      "slate": "2026-12-15",
+      "tip_off_utc": "2026-12-16T04:00:00Z",
+      "published_utc": "2026-12-15T10:29:33Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "POR",
+      "away_team": "DEN",
+      "home_win_prob": 0.4617464962021723,
+      "picked_winner": "DEN",
+      "void": false,
+      "void_reason": null,
+      "result": {
+        "home_points": 111,
+        "away_points": 120,
+        "winner": "DEN",
+        "correct": true
+      },
+      "contributions": [
+        {
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": -0.07658680095407833,
+          "contribution": -0.3404939682926392,
+          "toward": "away",
+          "team": "DEN"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": 0.10828727279920092,
+          "contribution": -0.2243060751049335,
+          "toward": "away",
+          "team": "DEN"
+        },
+        {
+          "feature": "D_EFG_r10",
+          "feature_value": -0.05140852649265182,
+          "contribution": 0.11203936117832144,
+          "toward": "home",
+          "team": "POR"
+        },
+        {
+          "feature": "D_TOV_RATE_r10",
+          "feature_value": 0.02367962194719439,
+          "contribution": -0.10098149345484064,
+          "toward": "away",
+          "team": "DEN"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 44.40916272829054,
+          "contribution": 0.07926598076518224,
+          "toward": "home",
+          "team": "POR"
+        }
+      ],
+      "scored": true
+    },
     {
       "game_id": "401910115",
       "slate": "2026-12-15",
@@ -1890,64 +1948,6 @@
           "contribution": 0.03817315754160186,
           "toward": "home",
           "team": "POR"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910096",
-      "slate": "2026-12-12",
-      "tip_off_utc": "2026-12-13T02:30:00Z",
-      "published_utc": "2026-12-12T06:18:22Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "UTA",
-      "away_team": "DEN",
-      "home_win_prob": 0.39824455983666623,
-      "picked_winner": "DEN",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 123,
-        "away_points": 137,
-        "winner": "DEN",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.5309908821685688,
-          "contribution": -0.27736315802533323,
-          "toward": "away",
-          "team": "DEN"
-        },
-        {
-          "feature": "D_OPP_EFG_r10",
-          "feature_value": -0.06170268081796271,
-          "contribution": -0.27418138598782293,
-          "toward": "away",
-          "team": "DEN"
-        },
-        {
-          "feature": "D_TOV_RATE_r10",
-          "feature_value": 0.04620467921085067,
-          "contribution": -0.19563184995122188,
-          "toward": "away",
-          "team": "DEN"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": 4.219778869971478,
-          "contribution": 0.10260302434912395,
-          "toward": "home",
-          "team": "UTA"
-        },
-        {
-          "feature": "D_OREB_PCT_r10",
-          "feature_value": 0.028507281187404393,
-          "contribution": -0.0569901768350825,
-          "toward": "away",
-          "team": "DEN"
         }
       ],
       "scored": true
