@@ -1013,7 +1013,9 @@ def test_each_model_versions_scored_games_are_split_by_confidence():
 def test_the_confidence_labels_change_past_gaps_of_30_and_15_points():
     """The edges the 2024-25 Backtest's 74% / 61% / 53% were measured with (README)."""
     labels = {0.651: 'High', 0.649: 'Medium', 0.576: 'Medium', 0.574: 'Low', 0.5: 'Low',
-              0.426: 'Low', 0.424: 'Medium', 0.351: 'Medium', 0.349: 'High'}
+              0.426: 'Low', 0.424: 'Medium', 0.351: 'Medium', 0.349: 'High',
+              # At the edges as floats round them; PredictionResult.test.js has the same.
+              0.65: 'High', 0.35: 'High', 0.575: 'Low', 0.425: 'Low'}
     assert {p: confidence_label(p) for p in labels} == labels
 
 
