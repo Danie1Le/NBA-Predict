@@ -25,7 +25,8 @@ One run:
    names and appends them to the team games.
 4. Rebuilds team state with the existing preprocessing on this season's games
    only, so Elo starts at 1500.
-5. Appends one Pick per eligible game, made by the frozen Model Version.
+5. Appends one Pick per eligible game, made by the frozen Model Version. A
+   game waits for a later run while either team's game last night isn't over.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
    from the Picks and results files and today's check, and rebuilds what the static
    site's predictor reads (model.json and form.json, see browserFiles.py):
@@ -175,6 +176,15 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
                        and g.status == 'scheduled' and g.tip_off - now >= PUBLISH_MARGIN
                        and g.event_id not in picked}.values(),
                       key=lambda g: (g.tip_off, g.event_id))
+    # A run after midnight ET can find last night's late game still on. Its teams'
+    # rest isn't known yet and a Pick can't be corrected, so theirs wait for a
+    # later run. Only last night counts, so a suspended game can't block them for long.
+    still_on = {team.nba_id for g in games for team in (g.home, g.away)
+                if g.counts and g.slate == today - timedelta(days=1)
+                and g.status != 'final' and g.status not in UNPLAYED_STATUSES}
+    for game in [g for g in eligible if still_on & {g.home.nba_id, g.away.nba_id}]:
+        print(f"WARNING: no Pick yet for event {game.event_id}: a team's last game isn't over")
+        eligible.remove(game)
     model, version = load_picking_model(), model_version()
     new_picks = [_pick_row(game, state, latest, played, model, version, now)
                  for game in eligible]
