@@ -24,7 +24,7 @@ concurrency:
 jobs:
   # Most Daily Picks runs push nothing, so after one, deploy only if the live site
   # wasn't built from master's tip (#62). That also repairs a deploy that failed or
-  # was dropped. If the check fails, it deploys.
+  # was dropped. If the check step fails, it deploys.
   check:
     name: Check whether the live site is current
     runs-on: ubuntu-latest
