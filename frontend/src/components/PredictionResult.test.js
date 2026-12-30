@@ -18,6 +18,7 @@ test.each([
   [0.651, 'clear favorites'], [0.349, 'clear favorites'],
   [0.649, 'The model favors'], [0.351, 'The model favors'], [0.576, 'The model favors'], [0.424, 'The model favors'],
   [0.574, 'a close game'], [0.426, 'a close game'],
+  [0.65, 'clear favorites'], [0.35, 'clear favorites'], [0.575, 'a close game'], [0.425, 'a close game'],
 ])('a home chance of %s reads as "%s"', (homeWinProbability, words) => {
   const [awayTeam, homeTeam] = ['CHI', 'MIA'].map(findByAbbreviation);
   const { container } = render(
