@@ -40,8 +40,8 @@ export const slateDate = (now) => now.toLocaleDateString('en-CA', { timeZone: ET
 
 /**
  * The hour the daily run publishes Picks on the US-Eastern day of `now`, in
- * ET: '8am' in winter, '9am' in summer. The run starts at 13:00 UTC and
- * retries at 15:30 (.github/workflows/daily-picks.yml).
+ * ET: '8am' in winter, '9am' in summer, from 13:00 UTC. The run is tried
+ * hourly from 11:07 UTC (.github/workflows/daily-picks.yml); #63 replaces this copy.
  */
 export const publishHour = (now) => {
   return new Date(`${slateDate(now)}T13:00:00Z`)

@@ -1,15 +1,18 @@
 name: Daily Picks
 
-# Each morning: score last night's games, update this season's form, publish today's
-# Picks and regenerate the Live Record, then commit live/ as github-actions[bot].
-# 13:00 UTC is 8am ET (EST); 15:30 UTC is the retry, which only picks games the
-# first run missed. Scheduled runs use the default branch (master). A manual
-# run dispatched on any other branch is skipped: Picks are committed to master
-# only (publish-picks.sh refuses another branch too).
+# Score last night's games, update this season's form, publish today's Picks
+# and regenerate the Live Record, then commit live/ as github-actions[bot].
+# GitHub often starts scheduled runs hours late or skips them, so the run is
+# tried at minute 7 of every hour from 11:00 to 03:59 UTC: 6am ET (7am in
+# summer) to past the last late Tip-off (#61). The run works on the Slate of
+# the Eastern date, so 00:07-03:07 UTC is still the evening before. A run only
+# picks games that have no Pick and are 10+ minutes from Tip-off, so extra runs
+# change nothing. Scheduled runs use the default branch (master). A manual run
+# dispatched on any other branch is skipped: Picks are committed to master only
+# (publish-picks.sh refuses another branch too).
 on:
   schedule:
-    - cron: '0 13 * * *'
-    - cron: '30 15 * * *'
+    - cron: '7 0-3,11-23 * * *'
   workflow_dispatch:
 
 # Writes live/ and pushes it. Nothing else.

@@ -1,7 +1,7 @@
 """
-The GitHub Pages deploy workflow (.github/workflows/pages.yml, docs/adr/0005):
-when it runs and what it may do. Run: python test_pages_workflow.py (also works
-under pytest)
+The GitHub Pages deploy workflow (.github/workflows/pages.yml, docs/adr/0005)
+and the Daily Picks workflow it follows: when they run and what they may do.
+Run: python test_pages_workflow.py (also works under pytest)
 """
 
 import sys
@@ -29,6 +29,19 @@ def test_it_deploys_on_a_push_to_master_after_daily_picks_and_by_hand():
     assert pages['on']['workflow_run'] == {
         'workflows': [daily['name']], 'types': ['completed'], 'branches': ['master']}
     assert set(pages['on']) == {'push', 'workflow_run', 'workflow_dispatch'}
+
+
+def test_daily_picks_runs_hourly_through_the_game_day_one_run_at_a_time():
+    """
+    #61: tried at minute 7 of every hour from 11:00 to 03:59 UTC (6am ET to
+    the last late Tip-off), so the next try catches a run GitHub delays or
+    skips. One run at a time, and a run in progress is never cancelled.
+    """
+    _, daily = load('daily-picks.yml')
+
+    assert daily['on']['schedule'] == [{'cron': '7 0-3,11-23 * * *'}]
+    assert 'workflow_dispatch' in daily['on']
+    assert daily['concurrency'] == {'group': 'daily-picks', 'cancel-in-progress': False}
 
 
 def test_it_has_least_privilege_and_no_secrets():
