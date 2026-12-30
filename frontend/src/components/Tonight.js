@@ -70,7 +70,7 @@ const noSlateLine = (summary, now) => {
     return 'The season is over, so the Live Record above is final. Picks pause for the offseason.';
   }
   // Runs start late and the site redeploys after each, so only from 16:00 UTC,
-  // after the 15:30 retry, is a missing Slate called missing.
+  // after several hourly tries, is a missing Slate called missing.
   // shortcut: the next Slate's date isn't in the Picks or results, so a day
   // with no games names the next publish instead; add the date if the summary gains it.
   const publish = `Picks publish from ${publishHour(now)} ET on game days.`;

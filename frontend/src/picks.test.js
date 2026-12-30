@@ -5,7 +5,7 @@ test('a Slate date is the US-Eastern date, which turns over at 05:00 UTC in wint
   expect(slateDate(new Date('2026-12-06T05:00:00Z'))).toBe('2026-12-06');
 });
 
-// 13:00 UTC is inside the hourly run window (App.tonightResults.test.js holds that to the cron).
+// 13:00 UTC is inside the hourly run window (backend/test_pages_workflow.py pins the cron).
 test('the daily run publishes at 8am ET in standard time and 9am in daylight time', () => {
   expect(publishHour(new Date('2026-12-05T20:00:00Z'))).toBe('8am');
   expect(publishHour(new Date('2027-06-05T20:00:00Z'))).toBe('9am');

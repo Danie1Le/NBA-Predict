@@ -255,7 +255,7 @@ def test_a_game_at_or_past_tip_off_gets_no_pick():
     assert [p['GAME_ID'] for p in picks] == ['401910067']
 
 
-def test_a_run_before_04_00_utc_works_on_the_previous_eastern_evenings_slate():
+def test_a_run_from_00_00_to_03_59_utc_works_on_the_previous_eastern_evenings_slate():
     """
     The hourly schedule (#61) runs until 03:07 UTC, which is still the evening
     before in ET. At 02:07 UTC on Dec 1 (9:07 PM ET on Nov 30) the Slate is
