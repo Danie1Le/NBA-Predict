@@ -199,7 +199,7 @@ def parse_scoreboard(payload, slate, season, today):
     season (a liveFiles.Season) doesn't count. Raises FeedError if the shape is off.
 
     On today's Slate, one event that can't be read is skipped with a warning if
-    another counting game can be: it only costs its own Pick (#71). More than
+    another game to be played can be: it only costs its own Pick (#71). More than
     one looks like a changed feed. A past one leaves its teams' rest unknown,
     which would put wrong inputs in a Pick for good, so both still raise.
     """
@@ -212,7 +212,8 @@ def parse_scoreboard(payload, slate, season, today):
         except FeedError as exc:
             errors.append(exc)
     if errors:
-        if slate != today or len(errors) > 1 or not any(g.counts for g in games):
+        playable = [g for g in games if g.counts and g.status not in UNPLAYED_STATUSES]
+        if slate != today or len(errors) > 1 or not playable:
             raise errors[0]
         print(f'WARNING: skipped an event that cannot be read: {errors[0]}')
     return games

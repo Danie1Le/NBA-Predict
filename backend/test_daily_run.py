@@ -1327,9 +1327,17 @@ def test_any_other_unreadable_event_fails_the_run_and_writes_nothing():
     """
     only = today_before_tip_off()
     only['events'] = only['events'][:1]
+    postponed = today_before_tip_off()
+    postponed['events'] = postponed['events'][:2]
+    postponed['events'][1]['status']['type']['name'] = 'STATUS_POSTPONED'
+    preseason = today_before_tip_off()
+    preseason['events'] = preseason['events'][:2]
+    preseason['events'][1]['season']['type'] = 1
     boards = {
         'two today': {'20261130': garbled(today_before_tip_off(), without_scores, *TODAY[:2])},
         'the only one today': {'20261130': garbled(only, without_scores, *TODAY)},
+        'the only one not postponed': {'20261130': garbled(postponed, without_scores, TODAY[0])},
+        'the only one that counts': {'20261130': garbled(preseason, without_scores, TODAY[0])},
         'one last night': {
             '20261130': today_before_tip_off(),
             '20261129': garbled(recorded('scoreboard_20261129.json'), without_scores, '401910060')},
