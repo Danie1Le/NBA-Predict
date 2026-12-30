@@ -1,7 +1,7 @@
 """
 The Live Record summary, derived only from the committed Picks and results
 files (and the committed model files, for Contributions). The daily run
-regenerates it every morning as live/live_record.json.
+regenerates it as live/live_record.json.
 
 Shape (dates are US-Eastern Slate dates, times are UTC):
 

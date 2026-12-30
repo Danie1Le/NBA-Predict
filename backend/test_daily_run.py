@@ -255,6 +255,27 @@ def test_a_game_at_or_past_tip_off_gets_no_pick():
     assert [p['GAME_ID'] for p in picks] == ['401910067']
 
 
+def test_a_run_from_00_00_to_03_59_utc_works_on_the_previous_eastern_evenings_slate():
+    """
+    The hourly schedule (#61) runs until 03:07 UTC, which is still the evening
+    before in ET. At 02:07 UTC on Dec 1 (9:07 PM ET on Nov 30) the Slate is
+    Nov 30: its 10:00 PM game is picked, and none of Dec 1's games, though
+    they are recorded and scheduled. At 03:59:59 UTC the Slate is still Nov 30.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        report = run(live, '2026-12-01T02:07:00')
+        picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
+    assert report['today'] == '2026-11-30'
+    assert '2026-12-01' not in report['slates_fetched'], report['slates_fetched']
+    assert picks == ['401910067'], picks
+
+    with tempfile.TemporaryDirectory() as tmp:
+        report = run(starting_live_folder(tmp), '2026-12-01T03:59:59')
+    assert report['today'] == '2026-11-30'
+    assert report['picks_added'] == []
+
+
 def test_a_game_tipping_off_within_the_publish_margin_gets_no_pick():
     """
     A Pick is published only for a game at least 10 minutes from Tip-off, so a
@@ -276,24 +297,42 @@ def test_a_game_tipping_off_within_the_publish_margin_gets_no_pick():
 
 
 def test_a_second_run_only_adds_picks_for_games_without_one():
+    """
+    Hourly runs on one Slate (#61): the 11:07 UTC run picks the five games
+    ESPN lists, the 12:07 run adds the two listed late, and later runs that
+    day, one at 01:07 UTC with games in progress included, change nothing.
+    That run knows ESPN's names for a break in play, so it warns about nothing.
+    """
     early = today_before_tip_off()
     early['events'] = early['events'][:5]   # ESPN listed two games late
+    evening = recorded('scoreboard_20261130.json')   # four games in progress
+    playing = [e for e in evening['events']
+               if e['status']['type']['name'] == 'STATUS_IN_PROGRESS']
+    for event, name in zip(playing, ('STATUS_HALFTIME', 'STATUS_END_PERIOD')):
+        event['status']['type']['name'] = name
+        event['competitions'][0]['status']['type']['name'] = name
+    printed = io.StringIO()
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
-        run(live, '2026-11-30T13:00:00', morning_feed(early))
+        run(live, '2026-11-30T11:07:00', morning_feed(early))
         first = file_bytes(live)
-        run(live, '2026-11-30T15:30:00', morning_feed())
+        run(live, '2026-11-30T12:07:00', morning_feed())
         second = file_bytes(live)
-        run(live, '2026-11-30T16:00:00', morning_feed())
+        run(live, '2026-11-30T13:07:00', morning_feed())
         third = file_bytes(live)
+        with redirect_stdout(printed):
+            run(live, '2026-12-01T01:07:00', FakeFeed(scoreboards={'20261130': evening}))
+        night = file_bytes(live)
         picks = read_rows(live / PICKS_FILE)
 
     assert second[PICKS_FILE].startswith(first[PICKS_FILE]), 'an existing Pick row changed'
     assert [p['GAME_ID'] for p in picks] == TODAY
-    assert [p['PUBLISHED_UTC'] for p in picks] == ['2026-11-30T13:00:00Z'] * 5 + \
-        ['2026-11-30T15:30:00Z'] * 2
+    assert [p['PUBLISHED_UTC'] for p in picks] == ['2026-11-30T11:07:00Z'] * 5 + \
+        ['2026-11-30T12:07:00Z'] * 2
     assert second[TEAM_GAMES_FILE] == first[TEAM_GAMES_FILE], 'yesterday was added twice'
     assert third == second, 'a run with nothing new changed a file'
+    assert night == second, 'a run during the games changed a file'
+    assert 'WARNING' not in printed.getvalue(), printed.getvalue()
 
 
 def test_a_game_postponed_before_tip_off_gets_no_pick():
