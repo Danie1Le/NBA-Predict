@@ -83,6 +83,7 @@ NBA-Predict/
 │ ├── liveForm.py             # each team's form this season, shared by Picks and Predictions
 │ ├── liveRecord.py           # the Live Record summary, from the Picks and results files
 │ ├── browserFiles.py         # the model and form files the static site predicts from
+│ ├── confidence.py           # High, Medium, Low: the bands accuracy is split by
 │ ├── evaluate.py             # walk-forward validation, reproduces the numbers
 │ ├── test_leakage.py         # guards against the model seeing the future
 │ ├── test_frozen_model.py    # the committed model matches a fresh train and its hash
@@ -189,6 +190,10 @@ it was right 74% of the time. Between 15 and 30 points ("favors") it was right
 61% of the time, and at 15 points or less ("a close game") 53%. The predicted
 probabilities are calibrated: games it calls at 65% are won about 65% of the
 time.
+
+The Record shows the Live Record's accuracy for the same three bands beside
+these Backtest figures, each with its number of games. `backend/confidence.py`
+holds the 30- and 15-point edges for both.
 
 That is close to the ceiling for this kind of model. If the predicted
 probabilities were exactly right, the best achievable accuracy would be 68.2%.

@@ -64,8 +64,8 @@ const useCountUp = (target, duration = 700) => {
 // "an 82%", "an 11%", "a 64%"
 const withArticle = (pct) => `${/^(8|11|18)/.test(String(pct)) ? 'an' : 'a'} ${pct}%`;
 
-// How sure the model is, from the gap between the two teams' chances: the
-// confidence labels' thresholds, whose accuracy backend/evaluate.py reports.
+// How sure the model is, from the gap between the two teams' chances. The edges
+// are backend/confidence.py's, which the Record's accuracy by confidence uses.
 const summarize = (homeWinProbability, favorite, favoriteIsHome, favoritePct) => {
   const gap = Math.abs(2 * homeWinProbability - 1);
   const venue = favoriteIsHome ? 'at home' : 'on the road';

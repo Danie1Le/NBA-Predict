@@ -1,0 +1,5 @@
+[
+  { "confidence": "High", "scored_games": 427, "correct": 317 },
+  { "confidence": "Medium", "scored_games": 176, "correct": 107 },
+  { "confidence": "Low", "scored_games": 166, "correct": 88 }
+]
