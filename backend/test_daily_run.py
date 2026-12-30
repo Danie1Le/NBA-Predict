@@ -768,6 +768,8 @@ def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked
         [version] = summary['model_versions']
         assert version['scored_games'] == 9
         assert '401910052' not in [p['game_id'] for p in summary['recent']]
+    # Never played, so it is neither covered nor missed.
+    assert after_postponement['coverage'] == {'games': 9, 'with_pick': 9, 'not_counted': 0}
     assert '401910152' in [p['game_id'] for p in record['today']]
 
 
@@ -1015,6 +1017,52 @@ def test_a_pick_the_record_may_not_count_is_left_unscored():
     frozen = record['model_versions'][0]
     assert (frozen['scored_games'], frozen['correct']) == (5, 5)
     assert '401910054' not in [p['game_id'] for p in record['recent']]
+
+
+# ---------------------------------------------------------------- games with no Pick (#64)
+
+def test_the_summary_counts_the_games_over_since_picks_began_and_those_with_a_pick():
+    """
+    HAND_PICKS has Picks for 2026-11-28's game and 7 of 2026-11-29's ten, so 8
+    of 11 games had one. Two results from before the first Pick, and
+    2026-11-30's seven games still to be played, are not among them. One of the
+    three missed games (401910055) has no box score, so only its result is known.
+    """
+    no_box_score = recorded('summary_401910055.json')
+    no_box_score['header']['competitions'][0].update(boxscoreAvailable=False, boxscoreSource='none')
+    for team in no_box_score['boxscore']['teams']:
+        team['statistics'] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        results = live / RESULTS_FILE
+        header, first_picked = results.read_text(encoding='utf-8').splitlines()
+        results.write_text('\n'.join([header, '401899998,final,99,98,1', '401899999,final,90,98,0',
+                                      first_picked]) + '\n', encoding='utf-8')
+        report = run(live, '2026-11-30T15:00:00', morning_feed(**{'401910055': no_box_score}))
+        record = read_live_record(live)
+        assert len(read_rows(live / RESULTS_FILE)) == 13
+    assert report['missing_box_scores'] == ['401910055']
+    assert record['coverage'] == {'games': 11, 'with_pick': 8, 'not_counted': 0}
+
+
+def test_a_pick_that_does_not_count_still_covers_its_game_and_is_reported():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=lambda pick: pick['GAME_ID'] != '401910054')
+        record = read_live_record(live)
+    assert record['coverage'] == {'games': 11, 'with_pick': 8, 'not_counted': 1}
+    assert sum(v['scored_games'] for v in record['model_versions']) == 7
+
+
+def test_there_is_no_coverage_until_a_game_is_over():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+        # The night before was over before Picks began, so none of it is missed.
+        assert len(read_rows(live / RESULTS_FILE)) == 10 and record['today']
+    assert record['coverage'] is None
 
 
 def _logit(p):

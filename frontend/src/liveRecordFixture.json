@@ -2,6 +2,7 @@
   "as_of": "2026-12-05",
   "checked": { "date": "2026-12-05", "games": 3 },
   "home_baseline_probability": 0.541,
+  "coverage": { "games": 25, "with_pick": 23, "not_counted": 0 },
   "model_versions": [
     {
       "model_version": "3f9a1c0e7b2d4a6f8e1c3b5d7f9a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1d3f5a",
