@@ -193,47 +193,62 @@ def _team(competitor, counts, where):
     return None
 
 
-def parse_scoreboard(payload, slate, season):
+def parse_scoreboard(payload, slate, season, today):
     """
     The games on one day's scoreboard. A game ESPN puts in a season other than
     season (a liveFiles.Season) doesn't count. Raises FeedError if the shape is off.
+
+    On today's Slate, one event that can't be read is skipped with a warning if
+    another game to be played can be: it only costs its own Pick (#71). More than
+    one looks like a changed feed. A past one leaves its teams' rest unknown,
+    which would put wrong inputs in a Pick for good, so both still raise.
     """
     where = f'scoreboard {slate:%Y%m%d}'
-    events = _get(payload, 'events', kind=list, where=where)
-    games = []
-    for event in events:
+    games, errors = [], []
+    for event in _get(payload, 'events', kind=list, where=where):
         event_id = str(_get(event, 'id', where=where))
-        here = f'{where} event {event_id}'
-        competition = _get(event, 'competitions', 0, kind=dict, where=here)
-        tip_off = parse_tip_off(_get(event, 'date', kind=str, where=here), here)
-        status_name = _get(event, 'status', 'type', 'name', kind=str, where=here)
-        detail = _get(event, 'status', 'type').get('detail') or ''
-        year = _get(event, 'season', 'year', kind=int, where=here)
-        season_type = _season_type(event, competition, here)
-        if year != season.end_year and season_type in COUNTING_SEASON_TYPES:
-            season_type = f'season-{year}'
-
-        sides = {}
-        for competitor in _get(competition, 'competitors', kind=list, where=here):
-            side = _get(competitor, 'homeAway', kind=str, where=here)
-            sides[side] = competitor
-        if set(sides) != {'home', 'away'} or len(_get(competition, 'competitors')) != 2:
-            raise FeedError(f'{here}: expected one home and one away competitor')
-
-        counts = season_type in COUNTING_SEASON_TYPES
-        games.append(Game(
-            event_id=event_id,
-            tip_off=tip_off,
-            slate=slate,
-            status=STATUSES.get(status_name, status_name),
-            season_type=season_type,
-            home=_team(sides['home'], counts, here),
-            away=_team(sides['away'], counts, here),
-            home_score=_int(_get(sides['home'], 'score', where=here), here),
-            away_score=_int(_get(sides['away'], 'score', where=here), here),
-            overtimes=_overtimes(detail),
-        ))
+        try:
+            games.append(_game(event, event_id, slate, season, f'{where} event {event_id}'))
+        except FeedError as exc:
+            errors.append(exc)
+    if errors:
+        playable = [g for g in games if g.counts and g.status not in UNPLAYED_STATUSES]
+        if slate != today or len(errors) > 1 or not playable:
+            raise errors[0]
+        print(f'WARNING: skipped an event that cannot be read: {errors[0]}')
     return games
+
+
+def _game(event, event_id, slate, season, here):
+    competition = _get(event, 'competitions', 0, kind=dict, where=here)
+    tip_off = parse_tip_off(_get(event, 'date', kind=str, where=here), here)
+    status_name = _get(event, 'status', 'type', 'name', kind=str, where=here)
+    detail = _get(event, 'status', 'type').get('detail') or ''
+    year = _get(event, 'season', 'year', kind=int, where=here)
+    season_type = _season_type(event, competition, here)
+    if year != season.end_year and season_type in COUNTING_SEASON_TYPES:
+        season_type = f'season-{year}'
+
+    sides = {}
+    for competitor in _get(competition, 'competitors', kind=list, where=here):
+        side = _get(competitor, 'homeAway', kind=str, where=here)
+        sides[side] = competitor
+    if set(sides) != {'home', 'away'} or len(_get(competition, 'competitors')) != 2:
+        raise FeedError(f'{here}: expected one home and one away competitor')
+
+    counts = season_type in COUNTING_SEASON_TYPES
+    return Game(
+        event_id=event_id,
+        tip_off=tip_off,
+        slate=slate,
+        status=STATUSES.get(status_name, status_name),
+        season_type=season_type,
+        home=_team(sides['home'], counts, here),
+        away=_team(sides['away'], counts, here),
+        home_score=_int(_get(sides['home'], 'score', where=here), here),
+        away_score=_int(_get(sides['away'], 'score', where=here), here),
+        overtimes=_overtimes(detail),
+    )
 
 
 def _overtimes(detail):

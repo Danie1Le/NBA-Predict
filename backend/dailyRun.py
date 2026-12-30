@@ -35,7 +35,9 @@ One run:
    the changed files are written together.
 
 Every response is fetched and checked before anything is written, so a
-malformed feed fails the run and leaves every file as it was. A box score that
+malformed feed fails the run and leaves every file as it was. One event on
+today's Slate that can't be read is skipped with a warning (espnFeed.py), and
+the next run that can read it makes its Pick. A box score that
 is well-formed but doesn't add up (shooting that doesn't match the score) is
 one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
@@ -127,7 +129,8 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
 
     # 1. Fetch and check every response before touching any file.
     slates = _slates_to_fetch(team_games, season, today, picks, results, now)
-    games = [g for day in slates for g in parse_scoreboard(feed.scoreboard(day), day, season)]
+    games = [g for day in slates
+             for g in parse_scoreboard(feed.scoreboard(day), day, season, today)]
     # Unknown names pass through, but a renamed one would quietly stop Picks or
     # results, so the run log and the bot's commit message say so.
     for game in {g.event_id: g for g in games}.values():

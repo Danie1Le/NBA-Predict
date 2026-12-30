@@ -1265,21 +1265,94 @@ def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
             raise AssertionError('a box score without turnovers was accepted')
         assert file_bytes(live) == before
 
-    no_teams = today_before_tip_off()
-    del no_teams['events'][6]['competitions'][0]['competitors']
+
+def without_scores(event):
+    for competitor in event['competitions'][0]['competitors']:
+        del competitor['score']
+
+
+def without_competitors(event):
+    del event['competitions'][0]['competitors']
+
+
+def with_an_unknown_team(event):
+    event['competitions'][0]['competitors'][0]['team']['id'] = '999'
+
+
+def garbled(board, breaking, *event_ids):
+    """The scoreboard with these events broken."""
+    for event in board['events']:
+        if event['id'] in event_ids:
+            breaking(event)
+    return board
+
+
+def test_one_unreadable_event_today_costs_only_its_own_pick():
+    """
+    One of today's seven games can't be read (#71). It is logged by id, the
+    other six get the Picks they would have had, and the next run that can read
+    it makes its Pick.
+    """
+    def picks_of(live):
+        return {p['GAME_ID']: p for p in read_rows(live / PICKS_FILE)}
+
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
-        early = today_before_tip_off()
-        early['events'] = early['events'][:5]
-        run(live, '2026-11-30T13:00:00', morning_feed(early))
-        before = file_bytes(live)
-        try:
-            run(live, '2026-11-30T15:30:00', morning_feed(no_teams))
-        except FeedError:
-            pass
-        else:
-            raise AssertionError('a scoreboard event without competitors was accepted')
-        assert file_bytes(live) == before
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        clean = picks_of(live)
+    assert set(clean) == set(TODAY)
+
+    bad = TODAY[2]
+    for breaking in (without_scores, without_competitors, with_an_unknown_team):
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            printed = io.StringIO()
+            with redirect_stdout(printed):
+                run(live, '2026-11-30T15:00:00',
+                    morning_feed(garbled(today_before_tip_off(), breaking, bad)))
+            picks = picks_of(live)
+            run(live, '2026-11-30T16:00:00', morning_feed())
+            fixed = picks_of(live)
+        assert picks == {i: p for i, p in clean.items() if i != bad}, breaking.__name__
+        [warning] = [l for l in printed.getvalue().splitlines() if 'WARNING' in l]
+        assert bad in warning, warning
+        assert set(fixed) == set(TODAY), breaking.__name__
+
+
+def test_any_other_unreadable_event_fails_the_run_and_writes_nothing():
+    """
+    Two unreadable games, or a Slate with nothing else to pick, look like a
+    changed feed. An unreadable past game would leave its teams' rest unknown,
+    and a published Pick can't be corrected.
+    """
+    only = today_before_tip_off()
+    only['events'] = only['events'][:1]
+    postponed = today_before_tip_off()
+    postponed['events'] = postponed['events'][:2]
+    postponed['events'][1]['status']['type']['name'] = 'STATUS_POSTPONED'
+    preseason = today_before_tip_off()
+    preseason['events'] = preseason['events'][:2]
+    preseason['events'][1]['season']['type'] = 1
+    boards = {
+        'two today': {'20261130': garbled(today_before_tip_off(), without_scores, *TODAY[:2])},
+        'the only one today': {'20261130': garbled(only, without_scores, *TODAY)},
+        'the only one not postponed': {'20261130': garbled(postponed, without_scores, TODAY[0])},
+        'the only one that counts': {'20261130': garbled(preseason, without_scores, TODAY[0])},
+        'one last night': {
+            '20261130': today_before_tip_off(),
+            '20261129': garbled(recorded('scoreboard_20261129.json'), without_scores, '401910060')},
+    }
+    for name, scoreboards in boards.items():
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            before = file_bytes(live)
+            try:
+                run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards=scoreboards))
+            except FeedError as exc:
+                assert 'missing score' in str(exc), exc
+            else:
+                raise AssertionError(f'{name}: the run went on')
+            assert file_bytes(live) == before, name
 
 
 # ---------------------------------------------------------------- the season boundary
