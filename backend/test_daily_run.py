@@ -1347,6 +1347,23 @@ def test_a_pick_waits_while_its_teams_last_game_is_still_being_played():
     assert (sac['HOME_LATEST_GAME'], float(sac['D_REST'])) == ('2026-11-29', 0)
 
 
+def test_a_postponed_or_older_unfinished_game_holds_no_pick():
+    """
+    A postponed game changes nobody's rest, and one suspended two nights ago
+    can't block its teams' Picks until it is played.
+    """
+    postponed = night_with('401910060', 'STATUS_POSTPONED', 'Postponed')
+    older = night_with('401910060', 'STATUS_SUSPENDED', 'Suspended')
+    older['events'] = [e for e in older['events'] if e['id'] == '401910060']
+    for boards in ({'20261129': postponed}, {'20261128': older, '20261129': {'events': []}}):
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            report = run(live, '2026-11-30T15:00:00', FakeFeed(
+                {'20261130': today_before_tip_off(), **boards}))
+        assert set(boards) <= {day.replace('-', '') for day in report['slates_fetched']}
+        assert set(report['picks_added']) == set(TODAY), boards.keys()
+
+
 def test_any_other_unreadable_event_fails_the_run_and_writes_nothing():
     """
     Two unreadable games, or a Slate with nothing else to pick, look like a
