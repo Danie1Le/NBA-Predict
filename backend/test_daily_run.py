@@ -756,7 +756,9 @@ def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked
         run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={
             '20261129': night, '20261130': today_before_tip_off()}))
         after_postponement = read_live_record(live)
-        run(live, '2026-12-01T15:00:00', FakeFeed(scoreboards={'20261201': makeup_slate}))
+        # 2026-11-30's recording has games still on, which would hold their teams' Picks.
+        run(live, '2026-12-01T15:00:00', FakeFeed(scoreboards={
+            '20261130': {'events': []}, '20261201': makeup_slate}))
         picks = [p['GAME_ID'] for p in read_rows(live / PICKS_FILE)]
         results = {r['GAME_ID']: r for r in read_rows(live / RESULTS_FILE)}
         record = read_live_record(live)
@@ -919,7 +921,9 @@ def test_an_unknown_espn_status_or_season_type_is_warned_about():
     out = printed.getvalue()
     assert 'WARNING: unknown ESPN status STATUS_SUSPENDED for event 401910060' in out, out
     assert 'WARNING: unknown ESPN season type unknown-9 for event 401910054' in out, out
-    assert out.count('WARNING') == 2, out
+    # SAC plays again that day, so its Pick waits for the suspended game.
+    assert 'WARNING: no Pick yet for event 401910067' in out, out
+    assert out.count('WARNING') == 3, out
 
 
 # A small hand-made record. Picks with made-up probabilities for 2026-11-29's
@@ -1317,6 +1321,47 @@ def test_one_unreadable_event_today_costs_only_its_own_pick():
         [warning] = [l for l in printed.getvalue().splitlines() if 'WARNING' in l]
         assert bad in warning, warning
         assert set(fixed) == set(TODAY), breaking.__name__
+
+
+def test_a_pick_waits_while_its_teams_last_game_is_still_being_played():
+    """
+    Just after midnight ET on 2026-11-30, MIN @ SAC (401910060) is still on and
+    SAC hosts NOP later that day (401910067). Its Pick, which can't be corrected,
+    waits until SAC's rest is known; every other game's is made at once.
+    """
+    night = night_with('401910060', 'STATUS_IN_PROGRESS', 'In Progress')
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        printed = io.StringIO()
+        with redirect_stdout(printed):
+            early = run(live, '2026-11-30T05:30:00', FakeFeed(
+                {'20261130': today_before_tip_off(), '20261129': night}))
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        [sac] = [p for p in read_rows(live / PICKS_FILE) if p['GAME_ID'] == '401910067']
+    playing = {'MIN', 'SAC'}
+    waiting = {e['id'] for e in today_before_tip_off()['events']
+               if playing & {c['team']['abbreviation'] for c in e['competitions'][0]['competitors']}}
+    assert '401910067' in waiting
+    assert set(early['picks_added']) == set(TODAY) - waiting
+    assert all(f'WARNING: no Pick yet for event {i}' in printed.getvalue() for i in waiting)
+    assert (sac['HOME_LATEST_GAME'], float(sac['D_REST'])) == ('2026-11-29', 0)
+
+
+def test_a_postponed_or_older_unfinished_game_holds_no_pick():
+    """
+    A postponed game changes nobody's rest, and one suspended two nights ago
+    can't block its teams' Picks until it is played.
+    """
+    postponed = night_with('401910060', 'STATUS_POSTPONED', 'Postponed')
+    older = night_with('401910060', 'STATUS_SUSPENDED', 'Suspended')
+    older['events'] = [e for e in older['events'] if e['id'] == '401910060']
+    for boards in ({'20261129': postponed}, {'20261128': older, '20261129': {'events': []}}):
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            report = run(live, '2026-11-30T15:00:00', FakeFeed(
+                {'20261130': today_before_tip_off(), **boards}))
+        assert set(boards) <= {day.replace('-', '') for day in report['slates_fetched']}
+        assert set(report['picks_added']) == set(TODAY), boards.keys()
 
 
 def test_any_other_unreadable_event_fails_the_run_and_writes_nothing():
