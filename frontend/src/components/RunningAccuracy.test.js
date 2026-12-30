@@ -17,7 +17,7 @@ test('with no scored date it draws nothing', () => {
 test('with one scored date there is no line yet, and it says when one starts', () => {
   render(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
 
-  expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
   expect(screen.getByText('The running-accuracy line starts after a second scored date.')).toBeInTheDocument();
 });
 
