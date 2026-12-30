@@ -4,8 +4,7 @@ ESPN's free public NBA JSON, read and checked (docs/adr/0001).
 Two endpoints, no key: the scoreboard for one US-Eastern day, and the summary
 for one game. The feed is undocumented, so every field the daily run relies on
 is checked here, and a response that does not have it raises FeedError rather
-than being guessed at. One event that can't be read is that event's bad data, not
-a changed feed, so it comes back as an UnreadableEvent and the run goes on (#71).
+than being guessed at.
 
 Box scores come out in the column names of the 2024-25 training export
 (Data/NBA_GAMES.csv), so the existing preprocessing runs on them unchanged.
@@ -17,7 +16,6 @@ import re
 import time
 import urllib.error
 import urllib.request
-from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -104,17 +102,6 @@ class Game:
         return self.season_type in COUNTING_SEASON_TYPES
 
 
-@dataclass(frozen=True)
-class UnreadableEvent:
-    """An event on a scoreboard that can't be read as a Game, and what can still be told of it."""
-    event_id: str
-    slate: date
-    reason: str                # names the scoreboard and the event
-    status: str                # as Game's; None if it can't be read
-    may_count: bool            # False if it is readably preseason, All-Star, postponed or the like
-    nba_ids: frozenset         # its NBA teams that can be read
-
-
 class EspnFeed:
     """The real feed. Retries a failed request a few times, then raises."""
     attempts, pause, timeout = 4, 5.0, 30
@@ -163,7 +150,7 @@ def _get(obj, *path, kind=None, where=''):
 def _int(text, where):
     try:
         return int(text)
-    except (TypeError, ValueError, OverflowError):
+    except (TypeError, ValueError):
         raise FeedError(f'{where}: {text!r} is not a whole number') from None
 
 
@@ -175,27 +162,7 @@ def parse_tip_off(text, where):
         raise FeedError(f'{where}: bad date: {exc}') from None
 
 
-def _status(event, where):
-    name = _get(event, 'status', 'type', 'name', kind=str, where=where)
-    return STATUSES.get(name, name)
-
-
-def _competition(event, where):
-    return _get(event, 'competitions', 0, kind=dict, where=where)
-
-
-def _competitors(event, where):
-    return _get(_competition(event, where), 'competitors', kind=list, where=where)
-
-
-def _season_type(event, season, where):
-    """The event's season type; 'season-<year>' for a counting game ESPN puts in another season."""
-    kind = _espn_season_type(event, _competition(event, where), where)
-    year = _get(event, 'season', 'year', kind=int, where=where)
-    return f'season-{year}' if year != season.end_year and kind in COUNTING_SEASON_TYPES else kind
-
-
-def _espn_season_type(event, competition, where):
+def _season_type(event, competition, where):
     type_id = _get(event, 'season', 'type', kind=int, where=where)
     kind = (competition.get('type') or {}).get('abbreviation', '')
     headlines = [n.get('headline') or '' for n in competition.get('notes') or []
@@ -215,12 +182,8 @@ def _espn_season_type(event, competition, where):
     return f'unknown-{type_id}'
 
 
-def _espn_id(competitor, where):
-    return str(_get(competitor, 'team', 'id', where=where))
-
-
 def _team(competitor, counts, where):
-    espn_id = _espn_id(competitor, where)
+    espn_id = str(_get(competitor, 'team', 'id', where=where))
     _get(competitor, 'team', 'abbreviation', kind=str, where=where)
     if espn_id in ESPN_TEAMS:
         nba_id, abbreviation = ESPN_TEAMS[espn_id]
@@ -230,79 +193,61 @@ def _team(competitor, counts, where):
     return None
 
 
-# What reading a malformed event raises: a missing or wrong field that was
-# checked for, or an optional one of an unexpected type.
-UNREADABLE = (FeedError, AttributeError, TypeError)
-
-
-def parse_scoreboard(payload, slate, season):
+def parse_scoreboard(payload, slate, season, today):
     """
-    One day's scoreboard as (games, unreadable): the games, and an
-    UnreadableEvent for each event that can't be read. A game ESPN puts in a
-    season other than season (a liveFiles.Season) doesn't count. Raises
-    FeedError if the response as a whole is off: it has no events list, an event
-    has no id to log and retry it by, or it looks like a changed feed rather than
-    one bad event, with several games unreadable and none read, or none of the
-    same status (ESPN could change scheduled events and not finished ones).
+    The games on one day's scoreboard. A game ESPN puts in a season other than
+    season (a liveFiles.Season) doesn't count. Raises FeedError if the shape is off.
+
+    On today's Slate, one event that can't be read is skipped with a warning if
+    another counting game can be: it only costs its own Pick (#71). More than
+    one looks like a changed feed. A past one leaves its teams' rest unknown,
+    which would put wrong inputs in a Pick for good, so both still raise.
     """
     where = f'scoreboard {slate:%Y%m%d}'
-    games, unreadable = [], []
+    games, errors = [], []
     for event in _get(payload, 'events', kind=list, where=where):
-        event_id = str(_get(event, 'id', kind=(str, int), where=where))
-        here = f'{where} event {event_id}'
+        event_id = str(_get(event, 'id', where=where))
         try:
-            games.append(_game(event, event_id, slate, season, here))
-        except UNREADABLE as exc:
-            reason = str(exc) if isinstance(exc, FeedError) else f'{here}: {exc}'
-            unreadable.append(_unreadable_event(event, event_id, slate, season, here, reason))
-    lost = Counter(e.status for e in unreadable if e.may_count)
-    read = {g.status for g in games if g.counts}
-    for status, count in lost.items():
-        if count > 1 and status not in read:
-            raise FeedError(f'{where}: none of {count} {status} events can be read; '
-                            f'the first: {next(e.reason for e in unreadable if e.status == status)}')
-    if lost.total() > 1 and not read:
-        raise FeedError(f'{where}: no event can be read; the first: {unreadable[0].reason}')
-    return games, unreadable
+            games.append(_game(event, event_id, slate, season, f'{where} event {event_id}'))
+        except FeedError as exc:
+            errors.append(exc)
+    if errors:
+        if slate != today or len(errors) > 1 or not any(g.counts for g in games):
+            raise errors[0]
+        print(f'WARNING: skipped an event that cannot be read: {errors[0]}')
+    return games
 
 
-def _game(event, event_id, slate, season, where):
-    competitors = _competitors(event, where)
-    sides = {_get(c, 'homeAway', kind=str, where=where): c for c in competitors}
-    if set(sides) != {'home', 'away'} or len(competitors) != 2:
-        raise FeedError(f'{where}: expected one home and one away competitor')
+def _game(event, event_id, slate, season, here):
+    competition = _get(event, 'competitions', 0, kind=dict, where=here)
+    tip_off = parse_tip_off(_get(event, 'date', kind=str, where=here), here)
+    status_name = _get(event, 'status', 'type', 'name', kind=str, where=here)
+    detail = _get(event, 'status', 'type').get('detail') or ''
+    year = _get(event, 'season', 'year', kind=int, where=here)
+    season_type = _season_type(event, competition, here)
+    if year != season.end_year and season_type in COUNTING_SEASON_TYPES:
+        season_type = f'season-{year}'
 
-    season_type = _season_type(event, season, where)
+    sides = {}
+    for competitor in _get(competition, 'competitors', kind=list, where=here):
+        side = _get(competitor, 'homeAway', kind=str, where=here)
+        sides[side] = competitor
+    if set(sides) != {'home', 'away'} or len(_get(competition, 'competitors')) != 2:
+        raise FeedError(f'{here}: expected one home and one away competitor')
+
     counts = season_type in COUNTING_SEASON_TYPES
     return Game(
         event_id=event_id,
-        tip_off=parse_tip_off(_get(event, 'date', kind=str, where=where), where),
+        tip_off=tip_off,
         slate=slate,
-        status=_status(event, where),
+        status=STATUSES.get(status_name, status_name),
         season_type=season_type,
-        home=_team(sides['home'], counts, where),
-        away=_team(sides['away'], counts, where),
-        home_score=_int(_get(sides['home'], 'score', where=where), where),
-        away_score=_int(_get(sides['away'], 'score', where=where), where),
-        overtimes=_overtimes(_get(event, 'status', 'type').get('detail') or ''),
+        home=_team(sides['home'], counts, here),
+        away=_team(sides['away'], counts, here),
+        home_score=_int(_get(sides['home'], 'score', where=here), here),
+        away_score=_int(_get(sides['away'], 'score', where=here), here),
+        overtimes=_overtimes(detail),
     )
-
-
-def _unreadable_event(event, event_id, slate, season, where, reason):
-    """Whatever of the event still reads on its own; nothing is filled in for the rest."""
-    def read(part, *args):
-        try:
-            return part(*args, where)
-        except UNREADABLE:
-            return None
-
-    status, season_type = read(_status, event), read(_season_type, event, season)
-    espn_ids = [read(_espn_id, competitor) for competitor in read(_competitors, event) or []]
-    return UnreadableEvent(
-        event_id=event_id, slate=slate, reason=reason, status=status,
-        may_count=(season_type is None or season_type in COUNTING_SEASON_TYPES)
-        and status not in UNPLAYED_STATUSES,
-        nba_ids=frozenset(ESPN_TEAMS[i][0] for i in espn_ids if i in ESPN_TEAMS))
 
 
 def _overtimes(detail):

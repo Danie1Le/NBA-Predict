@@ -18,7 +18,6 @@ LIVE_DIR = BACKEND_DIR.parent / 'live'
 # file (Season.team_games_file); Picks and results run on across seasons.
 PICKS_FILE = 'picks.csv'
 RESULTS_FILE = 'results.csv'
-SKIPPED_FILE = 'skipped_games.csv'
 LIVE_RECORD_FILE = 'live_record.json'
 # What the static site's predictor reads (browserFiles.py).
 MODEL_FILE = 'model.json'
