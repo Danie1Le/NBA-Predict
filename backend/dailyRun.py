@@ -27,7 +27,7 @@ One run:
    only, so Elo starts at 1500.
 5. Appends one Pick per eligible game, made by the frozen Model Version.
 6. Regenerates the Live Record summary (live_record.json, see liveRecord.py)
-   from the Picks and results files alone, and rebuilds what the static
+   from the Picks and results files and today's check, and rebuilds what the static
    site's predictor reads (model.json and form.json, see browserFiles.py):
    the frozen Model Version and each team's form. Run from the command line,
    the summary scores only Picks committed by the bot before Tip-off
@@ -40,9 +40,9 @@ is well-formed but doesn't add up (shooting that doesn't match the score) is
 one game's bad data: the run prints a warning and treats it as missing. Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
-summary, model.json and form.json are rewritten whole, and each is the same
-for the same files whatever the day, so a day with nothing new leaves every
-file as it was.
+summary, model.json and form.json are rewritten whole. The summary records the
+US-Eastern date checked and its number of games (see _checked), so a day with
+nothing new changes only that, once; in the offseason it changes no file.
 """
 
 import argparse
@@ -96,6 +96,11 @@ NO_RESULT = 'no_result'
 # A Pick is published only for a game at least this far from Tip-off, so the
 # commit still lands before Tip-off if the push has to be retried.
 PUBLISH_MARGIN = timedelta(minutes=10)
+
+# With no game for longer than this the season is over (its longest break is
+# about 10 days), so the run stops recording its checks. Tonight.js uses the
+# same cutoff.
+OFFSEASON_AFTER = timedelta(days=14)
 
 
 def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
@@ -177,7 +182,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     summary = live_record(
         read_csv(picks_after, PICK_COLUMNS, picks_path).to_dict('records'),
         read_csv(results_after, RESULT_COLUMNS, results_path).to_dict('records'),
-        _committed_models(), counted)
+        _committed_models(), _checked(games, team_games, today), counted)
     summary_text = json_text(summary)
 
     # 6. Write. Existing bytes are kept and new rows appended after them.
@@ -220,6 +225,22 @@ def _slates_to_fetch(team_games, season, today, picks, results, now):
         if game_id not in settled and tip_off <= now:
             days.add(tip_off.astimezone(EASTERN).date())
     return sorted(days)
+
+
+def _checked(games, team_games, today):
+    """
+    What Tonight needs to tell a day with no games from one not checked yet:
+    today's date and how many counting games its Slate has, leaving out any
+    postponed, canceled or forfeited. A date with no time, so later runs that
+    day change nothing. None in the offseason, so it brings no daily commit (#63).
+    """
+    count = len({g.event_id for g in games if g.slate == today and g.counts
+                 and g.status not in UNPLAYED_STATUSES})
+    if not count:
+        latest = team_games['GAME_DATE_REAL'].max() if len(team_games) else None
+        if latest is None or today - date.fromisoformat(latest) > OFFSEASON_AFTER:
+            return None
+    return {'date': today.isoformat(), 'games': count}
 
 
 # ---------------------------------------------------------------- results

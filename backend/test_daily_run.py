@@ -609,14 +609,16 @@ def test_the_sites_hand_made_summaries_have_the_daily_runs_shape():
     assert_same_keys(fixture('tonightFixture.json'), [scored_pick], 'tonightFixture')
 
 
-def test_a_quiet_day_leaves_the_live_record_unchanged():
+def test_a_quiet_day_changes_only_the_check():
     """
     The summary is dated by its latest data, not by the run, so a day with
-    nothing to score or pick changes no file and the job makes no commit.
+    nothing to score or pick changes only the Slate it records as checked, and
+    a second run that day changes no file, so the job makes no commit.
     2026-11-29's games are picked, scored the next morning (a day with no
     games), and the morning after that is quiet too.
     """
     no_games = {'events': []}
+    quiet_feed = FakeFeed(scoreboards={'20261130': no_games, '20261201': no_games})
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
         run(live, '2026-11-29T15:00:00',
@@ -624,15 +626,92 @@ def test_a_quiet_day_leaves_the_live_record_unchanged():
         run(live, '2026-11-30T15:00:00', FakeFeed(scoreboards={'20261130': no_games}))
         scored = file_bytes(live)
         record = read_live_record(live)
-        run(live, '2026-12-01T15:00:00',
-            FakeFeed(scoreboards={'20261130': no_games, '20261201': no_games}))
+        run(live, '2026-12-01T15:00:00', quiet_feed)
         quiet = file_bytes(live)
+        quiet_record = read_live_record(live)
+        run(live, '2026-12-01T16:00:00', quiet_feed)
+        again = file_bytes(live)
 
     assert record['as_of'] == '2026-11-29'
     assert record['model_versions'][0]['as_of'] == '2026-11-29'
     assert [p['game_id'] for p in record['today']] == [p['GAME_ID'] for p in
                                                         read_rows_from(scored[PICKS_FILE])]
-    assert quiet == scored, 'a quiet day changed a file'
+    assert record['checked'] == {'date': '2026-11-30', 'games': 0}
+    assert quiet_record == {**record, 'checked': {'date': '2026-12-01', 'games': 0}}
+    assert {k for k in quiet if quiet[k] != scored[k]} == {LIVE_RECORD_FILE}
+    assert again == quiet, 'a second run on a quiet day changed a file'
+
+
+# ---------------------------------------------------------------- the check of today's Slate (#63)
+
+def checked_after(now, feed=None):
+    """What a run at `now` on the starting folder records as checked."""
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, now, feed)
+        return read_live_record(live)['checked']
+
+
+def test_the_summary_records_the_slate_checked_and_its_games_even_with_no_pick():
+    """
+    2026-11-30 has seven games. The morning run counts them with their Picks; a
+    first run at 11 PM ET, after every Tip-off, still counts them without one.
+    """
+    assert checked_after('2026-11-30T15:00:00', morning_feed()) == \
+        {'date': '2026-11-30', 'games': 7}
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        report = run(live, '2026-12-01T04:00:00', morning_feed())
+        record = read_live_record(live)
+    assert report['picks_added'] == []
+    assert record['checked'] == {'date': '2026-11-30', 'games': 7}
+    assert record['as_of'] is None
+
+
+def test_only_counting_games_still_to_be_played_are_checked():
+    """A preseason game doesn't count, and a postponed game is no longer on the Slate."""
+    board = today_before_tip_off()
+    board['events'][0]['season']['type'] = 1
+    status = board['events'][1]['competitions'][0]['status']['type']
+    status.update(name='STATUS_POSTPONED', state='post', description='Postponed')
+    board['events'][1]['status'] = board['events'][1]['competitions'][0]['status']
+    assert checked_after('2026-11-30T15:00:00', morning_feed(board)) == \
+        {'date': '2026-11-30', 'games': 5}
+
+
+def test_the_checked_date_turns_over_at_midnight_eastern_time():
+    """05:00 UTC in winter, 04:00 UTC once clocks go forward on 2027-03-14."""
+    assert checked_after('2026-12-01T04:59:59')['date'] == '2026-11-30'
+    assert checked_after('2026-12-01T05:00:00')['date'] == '2026-12-01'
+
+    sunday = date(2027, 3, 14)
+    feed = season_feed(sunday, moved(today_before_tip_off(), shift_to(sunday), 2027),
+                       moved(recorded('scoreboard_20261129.json'), shift_to(sunday), 2027))
+    assert checked_after('2027-03-14T04:59:59', feed)['date'] == '2027-03-13'
+    assert checked_after('2027-03-14T05:00:00', feed) == {'date': '2027-03-14', 'games': 7}
+    assert checked_after('2027-03-15T03:59:59', feed) == {'date': '2027-03-14', 'games': 7}
+    assert checked_after('2027-03-15T04:00:00', feed) == {'date': '2027-03-15', 'games': 0}
+
+
+def test_the_offseason_records_no_check_so_it_makes_no_daily_commit():
+    """
+    The starting folder's last game is 2026-11-28. With no game for more than
+    14 days (the page's cutoff in Tonight.js) the season is over: the check is
+    cleared once, then a run on a new day changes no file. A new season's
+    October, before its first game, is the same.
+    """
+    off = FakeFeed()
+    off.scoreboards = {}
+    assert checked_after('2026-12-12T15:00:00', off) == {'date': '2026-12-12', 'games': 0}
+    for first, next_day in [('2026-12-13T15:00:00', '2026-12-14T15:00:00'),
+                            ('2027-10-05T15:00:00', '2027-10-06T15:00:00')]:
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            run(live, first, off)
+            assert read_live_record(live)['checked'] is None
+            before = file_bytes(live)
+            run(live, next_day, off)
+            assert file_bytes(live) == before, next_day
 
 
 def read_rows_from(data):
@@ -984,16 +1063,19 @@ def test_listed_picks_carry_their_top_five_contributions():
 
 
 def test_deleting_the_summary_and_rerunning_reproduces_it():
-    """The second run sees an empty feed, so the summary can only come from the files."""
+    """
+    The second run's feed has only today's Slate, already picked, so all but the
+    check can only come from the files.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         live = hand_made_live_folder(tmp)
         run(live, '2026-11-30T15:00:00', morning_feed())
         first = (live / LIVE_RECORD_FILE).read_bytes()
         others = {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE}
         (live / LIVE_RECORD_FILE).unlink()
-        empty = FakeFeed()
-        empty.scoreboards = {}
-        run(live, '2026-11-30T16:00:00', empty)
+        today_only = FakeFeed()
+        today_only.scoreboards = {'20261130': today_before_tip_off()}
+        run(live, '2026-11-30T16:00:00', today_only)
         again = (live / LIVE_RECORD_FILE).read_bytes()
         assert {k: v for k, v in file_bytes(live).items() if k != LIVE_RECORD_FILE} == others
     assert again == first
