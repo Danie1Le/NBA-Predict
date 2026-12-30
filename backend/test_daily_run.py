@@ -939,13 +939,13 @@ HAND_PICKS = [
 ]
 
 
-def hand_made_live_folder(tmp):
-    """The starting fixture plus HAND_PICKS and the earlier game's result (BOS 110, NYK 100)."""
+def hand_made_live_folder(tmp, picks=HAND_PICKS):
+    """The starting fixture plus these Picks and the earlier game's result (BOS 110, NYK 100)."""
     live = starting_live_folder(tmp)
     with open(live / PICKS_FILE, 'w', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, PICK_COLUMNS, lineterminator='\n')
         writer.writeheader()
-        for game_id, tip_off, published, home, away, p, version in HAND_PICKS:
+        for game_id, tip_off, published, home, away, p, version in picks:
             row = {c: '' for c in PICK_COLUMNS}
             row.update({f: '0.0' for f in MODEL_FEATURES})
             row.update(GAME_ID=game_id, SEASON_TYPE='regular-season', TIP_OFF_UTC=tip_off,
@@ -1139,6 +1139,51 @@ def test_there_is_no_coverage_until_a_game_is_over():
         # The night before was over before Picks began, so none of it is missed.
         assert len(read_rows(live / RESULTS_FILE)) == 10 and record['today']
     assert record['coverage'] is None
+
+
+def test_the_listed_scored_picks_hold_a_whole_15_game_slate():
+    """
+    The site counts the latest Slate's results from `recent` and links to them
+    there (#66). Fifteen games is the most a Slate can have, with 30 teams.
+    """
+    earlier = [(f'4018{i:05}', '2026-11-28T00:30:00Z', '2026-11-27T15:00:00Z', 'BOS', 'NYK', 0.6, None)
+               for i in range(10)]
+    full = [(f'4019{i:05}', '2026-11-29T00:30:00Z', '2026-11-28T15:00:00Z', 'BOS', 'NYK', 0.6, None)
+            for i in range(15)]
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp, picks=earlier + full)
+        (live / RESULTS_FILE).write_text(
+            'GAME_ID,STATUS,HOME_POINTS,AWAY_POINTS,HOME_WON\n'
+            + ''.join(f'{pick[0]},final,110,100,1\n' for pick in earlier + full), encoding='utf-8')
+        run(live, '2026-11-29T15:00:00',
+            FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+        recent = read_live_record(live)['recent']
+    assert {p['game_id'] for p in recent if p['slate'] == '2026-11-28'} == {pick[0] for pick in full}
+    assert [p['slate'] for p in recent[:15]] == ['2026-11-28'] * 15
+
+
+def test_the_summary_counts_the_latest_scored_slates_picks_still_waiting_for_a_result():
+    """
+    A run at 12:30am ET on 2026-11-30 publishes that day's Picks while MIN @ SAC
+    (401910060) from the night before is still on. `today` has moved to the new
+    Slate, so only this count tells the site that 2026-11-29 isn't complete (#66).
+    A Pick that ends up void is not waiting.
+    """
+    for status_name, waiting_after in (('STATUS_IN_PROGRESS', 1), ('STATUS_CANCELED', 0)):
+        night = night_with('401910060', status_name, status_name)
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            run(live, '2026-11-29T15:00:00',
+                FakeFeed(scoreboards={'20261129': slate_before_tip_off('20261129')}))
+            assert read_live_record(live)['recent_waiting'] == 0, 'nothing scored yet'
+            run(live, '2026-11-30T05:30:00', FakeFeed(scoreboards={
+                '20261129': night, '20261130': today_before_tip_off()}))
+            record = read_live_record(live)
+            assert {p['slate'] for p in record['today']} == {'2026-11-30'}
+            assert record['recent'][0]['slate'] == '2026-11-29'
+            assert record['recent_waiting'] == waiting_after, status_name
+            run(live, '2026-11-30T15:00:00', morning_feed())
+            assert read_live_record(live)['recent_waiting'] == 0, status_name
 
 
 def _logit(p):

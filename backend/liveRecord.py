@@ -36,6 +36,8 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
         }
       ],
       "today": [<pick>, ...],                # the as_of Slate's Picks, in Tip-off order
+      "recent_waiting": 0,                   # Picks on the latest scored Slate with no result
+                                             # yet: above 0, that Slate isn't complete (#66)
       "recent": [<pick>, ...]                # latest Scored Games' Picks, newest first
     }
 
@@ -71,6 +73,7 @@ from frozenModel import top_contributions
 from liveFiles import parse_utc
 
 HOME_BASELINE_PROBABILITY = 0.541
+# At least a full Slate, 15 games: the site counts the latest Slate's results from these (#66).
 RECENT_PICKS = 20
 Z_95 = 1.959963984540054
 
@@ -115,6 +118,8 @@ def live_record(picks, results, models, checked, counted=every_pick_counts):
         'coverage': _coverage(results, entries),
         'model_versions': versions,
         'today': [_public(e) for e in todays],
+        'recent_waiting': sum(e['slate'] == scored[0]['slate'] and not e['void'] and e['result'] is None
+                              for e in entries) if scored else 0,
         'recent': [_public(e) for e in scored[:RECENT_PICKS]],
     }
 

@@ -1,7 +1,7 @@
 import { ArrowLeftRight } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 import HowItsTested from './components/HowItsTested';
-import LiveRecord, { LiveRecordHeadline } from './components/LiveRecord';
+import LiveRecord, { LatestResults, LiveRecordHeadline } from './components/LiveRecord';
 import PageSection, { Card } from './components/PageSection';
 import PredictionResult, { CourtLayout } from './components/PredictionResult';
 import TeamSelector from './components/TeamSelector';
@@ -74,7 +74,10 @@ function App() {
       <TopBar />
 
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-12 px-4 pb-12 pt-8 sm:px-6">
-        <LiveRecordHeadline summary={liveRecordSummary} />
+        <div className="flex flex-col gap-1">
+          <LiveRecordHeadline summary={liveRecordSummary} />
+          <LatestResults summary={liveRecordSummary} />
+        </div>
 
         <PageSection id="tonight" title="Tonight">
           <Tonight summary={liveRecordSummary} />

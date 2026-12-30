@@ -76,6 +76,8 @@ const Coverage = ({ coverage }) =>
     </p>
   ) : null;
 
+const RECENT_PICKS_ID = 'recent-picks';
+
 // The latest Scored Games' Picks, newest first, each marked right or wrong.
 // Choosing one shows its stored Contributions in Why this pick beside the table.
 const RecentPicks = ({ picks }) => {
@@ -85,7 +87,8 @@ const RecentPicks = ({ picks }) => {
   return (
     <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
       <Card className="self-start">
-        <table className="w-full text-left text-body">
+        {/* Focusable, so the latest-results link moves the keyboard and screen reader here (#66). */}
+        <table id={RECENT_PICKS_ID} tabIndex={-1} className="w-full scroll-mt-8 text-left text-body">
           <caption className="pb-2 text-left text-section font-medium">Recent scored Picks</caption>
           <thead className="text-small text-muted">
             <tr>
@@ -97,26 +100,33 @@ const RecentPicks = ({ picks }) => {
             </tr>
           </thead>
           <tbody>
-            {picks.map((pick) => {
+            {picks.map((pick, i) => {
               const selected = pick === chosen;
               return (
-                // Real table rows keep their rules. taste-skill-ignore
-                <tr key={pick.game_id} className={`border-t border-rule ${selected ? 'bg-raised' : ''}`}>
-                  <td className="hidden pr-3 text-muted sm:table-cell">{formatDate(pick.slate)}</td>
-                  <td className="pr-3">
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => choose(pick)}
-                      className="min-h-11 whitespace-nowrap font-medium underline-offset-2 hover:underline"
-                    >
-                      {gameName(pick)}
-                    </button>
-                  </td>
-                  <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
-                  <td className="whitespace-nowrap pr-3 text-right">{finalScore(pick)}</td>
-                  <td><ResultMark pick={pick} /></td>
-                </tr>
+                <React.Fragment key={pick.game_id}>
+                  {/* A phone has no room for the Date column, so each Slate's date heads its rows. */}
+                  {pick.slate !== picks[i - 1]?.slate && (
+                    <tr className="border-t border-rule sm:hidden" /* taste-skill-ignore: a real table row rule */>
+                      <td colSpan={4} className="pb-1 pt-3 text-small text-muted">{formatDate(pick.slate)}</td>
+                    </tr>
+                  )}
+                  <tr className={`border-t border-rule ${selected ? 'bg-raised' : ''}`} /* taste-skill-ignore: a real table row rule */>
+                    <td className="hidden pr-3 text-muted sm:table-cell">{formatDate(pick.slate)}</td>
+                    <td className="pr-3">
+                      <button
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => choose(pick)}
+                        className="min-h-11 whitespace-nowrap font-medium underline-offset-2 hover:underline"
+                      >
+                        {gameName(pick)}
+                      </button>
+                    </td>
+                    <td className="whitespace-nowrap pr-3 text-right">{pick.picked_winner} {percent(pickedChance(pick))}</td>
+                    <td className="whitespace-nowrap pr-3 text-right">{finalScore(pick)}</td>
+                    <td><ResultMark pick={pick} /></td>
+                  </tr>
+                </React.Fragment>
               );
             })}
           </tbody>
@@ -190,6 +200,27 @@ export const LiveRecordHeadline = ({ summary }) => {
   return (
     <p className="text-section">
       <span className="text-muted">Live Record:</span> {line}
+    </p>
+  );
+};
+
+/**
+ * The latest Slate's results in one line, for under the headline, linking to
+ * its Picks in the Record: 'Dec 28, 2026: 3 of 4 right'. Only Scored Picks
+ * count, and `recent` always holds the whole Slate (RECENT_PICKS in
+ * backend/liveRecord.py). A run can come before the Slate's last game is over;
+ * then `recent_waiting` is above 0 and it says "so far". Nothing before a Pick is scored.
+ */
+export const LatestResults = ({ summary }) => {
+  if (!summary?.recent.length) return null;
+  const { slate } = summary.recent[0];
+  const scored = summary.recent.filter((pick) => pick.slate === slate);
+  const right = scored.filter((pick) => pick.result.correct).length;
+  return (
+    <p className="text-body">
+      <a href={`#${RECENT_PICKS_ID}`} className="text-ink underline underline-offset-2">
+        {formatDate(slate)}: {right} of {scored.length} right{summary.recent_waiting > 0 && ' so far'}
+      </a>
     </p>
   );
 };
