@@ -61,7 +61,7 @@ test('between playoff games, a checked day with no games says so, not that the s
   summary.checked = { date: '2027-06-20', games: 0 };
   render(<App />);
 
-  expect(tonight()).toHaveTextContent('There are no games to pick today.');
+  expect(tonight()).toHaveTextContent('There are no games to pick on Jun 20, 2027.');
   expect(tonight()).not.toHaveTextContent('season is over');
 });
 
@@ -70,6 +70,28 @@ test("a new season's checked Slate with no Picks is not called the offseason", (
   summary.checked = { date: '2027-10-26', games: 2 };
   render(<App />);
 
-  expect(tonight()).toHaveTextContent("Today's Slate has no Picks.");
+  expect(tonight()).toHaveTextContent('The Oct 26, 2027 Slate has no Picks.');
   expect(tonight()).not.toHaveTextContent('season is over');
+});
+
+// The latest Slate stays last June's until the new season's first Pick.
+test.each([
+  ['opening day, before the run', '2027-10-26T14:00:00Z', null],
+  ['the morning after an opening night with no Pick', '2027-10-27T14:00:00Z', { date: '2027-10-26', games: 2 }],
+  ['the first day of the new season, 1 October ET', '2027-10-01T04:00:00Z', null],
+])("on %s, today's Picks aren't out yet", (_, time, checked) => {
+  jest.useFakeTimers().setSystemTime(new Date(time));
+  summary.checked = checked;
+  render(<App />);
+
+  expect(tonight()).toHaveTextContent("Today's Picks aren't out yet, or there are no games today.");
+  expect(tonight()).not.toHaveTextContent('season is over');
+});
+
+test('the offseason lasts through 30 September ET', () => {
+  jest.useFakeTimers().setSystemTime(new Date('2027-10-01T03:59:59Z'));
+  summary.checked = null;
+  render(<App />);
+
+  expect(tonight()).toHaveTextContent('The season is over');
 });

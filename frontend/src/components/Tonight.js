@@ -62,18 +62,20 @@ const OFFSEASON_AFTER_DAYS = 14;
 // viewer's clock against the summary: as_of is its latest Slate, and checked is
 // the last Slate a daily run looked at, with its number of games (#63). Null when
 // today's Picks are out. Until today is checked the page can't tell a day with no
-// games from a late or failed run, so that line holds for both.
+// games from a late or failed run, so that line holds for both. What a check
+// found names its date, so it stays true in a tab left open overnight.
 const noSlateLine = (summary, now) => {
   if (!summary?.as_of) return 'Picks begin with the first daily run.';
   const today = slateDate(now);
   if (summary.as_of === today) return null;
   if (summary.checked?.date === today) {
     return summary.checked.games
-      ? "Today's Slate has no Picks. Picks are only published before Tip-off."
-      : 'There are no games to pick today.';
+      ? `The ${formatDate(today)} Slate has no Picks. Picks are only published before Tip-off.`
+      : `There are no games to pick on ${formatDate(today)}.`;
   }
   const playoffs = summary.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
-  if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
+  const newSeason = today >= `${summary.as_of.slice(0, 4)}-10-01`; // as season_of in backend/liveFiles.py
+  if (playoffs && !newSeason && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
     return 'The season is over, so the Live Record above is final. Picks pause for the offseason.';
   }
   return "Today's Picks aren't out yet, or there are no games today. The daily run can start hours late, so check back.";

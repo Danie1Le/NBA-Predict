@@ -33,8 +33,7 @@ test('finished games show their final score, winner first, and whether the Pick 
 });
 
 const NOT_CHECKED = "Today's Picks aren't out yet, or there are no games today.";
-const NO_GAMES = 'There are no games to pick today.';
-const NO_PICKS = "Today's Slate has no Picks. Picks are only published before Tip-off.";
+const NO_GAMES = 'There are no games to pick on';
 
 /** Renders the page at a time, with what the last daily run checked, and gives Tonight's text. */
 const tonightAt = (time, checked) => {
@@ -50,13 +49,13 @@ const tonightAt = (time, checked) => {
 
 test('on a checked day with no games, Tonight says so and promises no Picks', () => {
   const text = tonightAt('2026-12-05T12:00:00Z', { date: '2026-12-05', games: 0 });
-  expect(text).toContain(NO_GAMES);
+  expect(text).toContain('There are no games to pick on Dec 5, 2026.');
   expect(text).not.toMatch(/aren't out|check back|has no Picks/);
 });
 
 test('on a checked day whose games got no Pick, Tonight says so and does not say one is coming', () => {
   const text = tonightAt('2026-12-06T03:30:00Z', { date: '2026-12-05', games: 1 });
-  expect(text).toContain(NO_PICKS);
+  expect(text).toContain('The Dec 5, 2026 Slate has no Picks. Picks are only published before Tip-off.');
   expect(text).not.toMatch(/yet|check back|no games/);
 });
 
