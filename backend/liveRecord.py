@@ -71,6 +71,7 @@ from frozenModel import top_contributions
 from liveFiles import parse_utc
 
 HOME_BASELINE_PROBABILITY = 0.541
+# At least a full Slate, 15 games: the site counts the latest Slate's results from these (#66).
 RECENT_PICKS = 20
 Z_95 = 1.959963984540054
 
