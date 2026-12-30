@@ -31,10 +31,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dailyRun import LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, daily_run
+from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, _slates_to_fetch,
+                      daily_run)
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
-from liveFiles import FORM_FILE
+from liveFiles import FORM_FILE, season_of
 
 warnings.filterwarnings('ignore')
 ESPN = Path(__file__).resolve().parent / 'test_data' / 'espn'
@@ -476,7 +477,7 @@ def test_a_box_score_that_does_not_add_up_is_treated_as_missing():
     LAL @ MEM on 2026-11-29 (401910051) is served with one more field goal for
     each team than ESPN recorded, so shooting no longer adds up to the score.
     That game's box score is left out with a warning; the run goes on, and
-    the next run's catch-up moves past that Slate rather than retrying it.
+    the next run tries it again, as its Slate is still the latest recorded.
     """
     summary = recorded('summary_401910051.json')
     for team in summary['boxscore']['teams']:
@@ -777,9 +778,8 @@ def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked
 def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
     """
     MIN @ SAC on 2026-11-29 (401910060) is still being played when the next
-    morning's run looks: the other nine finals move the team games on to
-    2026-11-29, so the run after that would start from 2026-11-30. Its Pick
-    must still be scored once ESPN shows it final (MIN won 116-98).
+    morning's run looks. Its Pick must still be scored once ESPN shows it
+    final (MIN won 116-98).
     """
     in_progress = recorded('scoreboard_20261130.json')['events'][0]['status']
     night = recorded('scoreboard_20261129.json')
@@ -805,6 +805,25 @@ def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
     [version] = record['model_versions']
     assert version['scored_games'] == 10
     assert '401910060' in [p['game_id'] for p in record['recent']]
+
+
+def test_an_unscored_picks_slate_is_fetched_until_it_has_a_result():
+    """
+    A Pick from 2026-11-29 with later Slates already recorded, through
+    2026-12-04: only the Pick itself makes a run go back for its game, and only
+    until that game has a result.
+    """
+    team_games = pd.DataFrame({'GAME_DATE_REAL': ['2026-11-29', '2026-12-04']})
+    picks = pd.DataFrame({'GAME_ID': ['401910060'], 'TIP_OFF_UTC': ['2026-11-30T02:00:00Z']})
+    today = date(2026, 12, 5)
+
+    def fetched(settled):
+        days = _slates_to_fetch(team_games, season_of(today), today, picks,
+                                pd.DataFrame({'GAME_ID': settled}), utc('2026-12-05T15:00:00'))
+        return [d.isoformat() for d in days]
+
+    assert fetched([]) == ['2026-11-29', '2026-12-04', '2026-12-05']
+    assert fetched(['401910060']) == ['2026-12-04', '2026-12-05']
 
 
 def night_with(game_id, status_name, description):
