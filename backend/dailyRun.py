@@ -12,7 +12,7 @@ One run:
    liveFiles.season_of), and each has its own team-games file, so a new season
    starts from no form and Elo 1500, as 2026-27 did. Its counting games are
    the ones ESPN puts in that season; any other season's are never picked.
-2. Fetches every Slate from the day after the latest recorded game (at the
+2. Fetches every Slate from that of the latest recorded game (at the
    latest, yesterday) through today. Normally that is yesterday and today; after
    a missed day it catches up, and with no team games yet it starts from the
    beginning of the season. It also refetches the Slate of any Pick past its
@@ -214,8 +214,9 @@ def _slates_to_fetch(team_games, season, today, picks, results, now):
     """
     yesterday = today - timedelta(days=1)
     if len(team_games):
-        start = min(yesterday, date.fromisoformat(team_games['GAME_DATE_REAL'].max())
-                    + timedelta(days=1))
+        # From the latest recorded Slate itself: a late run may have recorded it
+        # while a game with no Pick, which nothing else goes back for, was still on.
+        start = min(yesterday, date.fromisoformat(team_games['GAME_DATE_REAL'].max()))
     else:
         start = min(yesterday, season.first_slate)
     days = {start + timedelta(days=i) for i in range((today - start).days + 1)}
