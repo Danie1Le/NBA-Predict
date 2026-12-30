@@ -40,7 +40,8 @@ available up to that point.
   this, and CI runs them on every pull request and every push to `master`.
 - Accuracy is quoted against the Home Baseline (always pick the home team),
   with calibration and a stated ceiling.
-- Halfcourt, a static React site on GitHub Pages, has four sections: Tonight
+- Halfcourt, a static React site on GitHub Pages, opens with the Live Record and
+  the latest Slate's results in one line each. It has four sections: Tonight
   (today's Picks), Record (the Live Record against the Home Baseline), Matchup
   (any two teams, predicted in your browser by the frozen model from the
   current form the daily run publishes, so there's no server to wake) and How

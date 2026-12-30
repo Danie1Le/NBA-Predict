@@ -36,6 +36,13 @@ test('with zero Scored Games the headline says so and gives the start date, with
   expect(headline()).not.toHaveTextContent('%');
 });
 
+test("before any Pick is scored there is no line of the latest Slate's results", () => {
+  render(<App />);
+
+  expect(headline().nextElementSibling).toBeNull();
+  expect(screen.queryByRole('link', { name: /\d right/ })).not.toBeInTheDocument();
+});
+
 test('with zero Scored Games the Record shows a dash for accuracy and Brier, and a count of 0', () => {
   render(<App />);
 

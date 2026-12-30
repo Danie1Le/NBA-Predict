@@ -21,6 +21,45 @@ test('the Live Record headline sits under the page title, before the first secti
   expect(headline.compareDocumentPosition(tonight) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
+describe("the latest Slate's results, under the headline (#66)", () => {
+  const { recent, today } = summary;
+  afterEach(() => { Object.assign(summary, { recent, today }); });
+  const results = () => screen.queryByRole('link', { name: /\d right/ });
+
+  test('one line names the Slate by its date, just after the headline', () => {
+    render(<App />);
+    expect(results()).toHaveTextContent(/^Dec 4, 2026: 2 of 3 right$/);
+    const headline = screen.getByText((_, el) => el.tagName === 'P' && el.textContent.startsWith('Live Record:'));
+    expect(headline.nextElementSibling).toContainElement(results());
+  });
+
+  test('it links to the table of those Picks, which can take focus', () => {
+    render(<App />);
+    const table = screen.getByRole('table', { name: 'Recent scored Picks' });
+    expect(results().getAttribute('href')).toBe(`#${table.id}`);
+    expect(table).toHaveAttribute('tabindex', '-1');
+  });
+
+  test('a night with none right still shows, and earlier Slates are not counted in it', () => {
+    const wrong = recent.slice(0, 2).map((pick) => ({ ...pick, result: { ...pick.result, correct: false } }));
+    summary.recent = [...wrong, { ...recent[2], slate: '2026-12-03' }];
+    render(<App />);
+    expect(results()).toHaveTextContent(/^Dec 4, 2026: 0 of 2 right$/);
+  });
+
+  test('while Picks of that Slate still wait for a result it says "so far", but not for a Void Pick', () => {
+    const waiting = { ...recent[0], game_id: 'waiting', result: null, scored: false };
+    summary.today = [...recent, waiting];
+    const { unmount } = render(<App />);
+    expect(results()).toHaveTextContent(/^Dec 4, 2026: 2 of 3 right so far$/);
+    unmount();
+
+    summary.today = [...recent, { ...waiting, void: true, void_reason: 'postponed' }];
+    render(<App />);
+    expect(results()).toHaveTextContent(/^Dec 4, 2026: 2 of 3 right$/);
+  });
+});
+
 const liveRecord = () => screen.getByRole('region', { name: 'Live Record' });
 // A figure's label with its value and notes, as one run of text.
 const figure = (label) => within(liveRecord()).getByText(label, { selector: 'dt' }).parentElement.textContent;
@@ -141,12 +180,13 @@ test('recent scored Picks are listed newest first, each marked right or wrong', 
   within(table).getAllByRole('columnheader').forEach((header) => expect(header).toHaveAttribute('scope', 'col'));
   // The Pick's probability is the picked team's: DEN at LAL had LAL at 38.4% to win at home.
   expect(rows.map(cellsOf)).toEqual([
+    ['Dec 4, 2026'], // the Slate's date, shown only on phones, in place of the Date column
     ['Dec 4, 2026', 'DEN at LAL', 'DEN 62%', 'LAL 118–112', 'wrong'],
     ['Dec 4, 2026', 'NYK at BOS', 'BOS 62%', 'BOS 121–109', 'right'],
     ['Dec 4, 2026', 'CHI at MIA', 'MIA 57%', 'MIA 104–99', 'right'],
   ]);
   // Each mark is drawn as a check or a cross beside its words.
-  rows.forEach((row) => expect(within(row).getAllByRole('cell').at(-1).querySelector('svg')).not.toBeNull());
+  rows.slice(1).forEach((row) => expect(within(row).getAllByRole('cell').at(-1).querySelector('svg')).not.toBeNull());
 });
 
 const whyThisPick = () => within(liveRecord()).getByRole('region', { name: 'Why this pick' });
