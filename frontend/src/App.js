@@ -61,7 +61,7 @@ function App() {
     const params = new URLSearchParams(window.location.search);
     params.set('away', awayTeam.abbreviation);
     params.set('home', homeTeam.abbreviation);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params}`);
+    window.history.replaceState(null, '', `${window.location.pathname}?${params}${window.location.hash}`);
   }, [awayTeam.abbreviation, homeTeam.abbreviation]);
 
   const swapTeams = () => {
