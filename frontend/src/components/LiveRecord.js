@@ -62,6 +62,16 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
   );
 };
 
+// How many games since Picks began had a Pick (#64). Nothing before a game is
+// over, or in a summary made before the daily run counted them.
+const Coverage = ({ coverage }) =>
+  coverage ? (
+    <p className="text-body text-muted">
+      {coverage.with_pick} of {coverage.games} games had a Pick
+      {coverage.not_counted > 0 && `, ${coverage.not_counted} of them not counted`}.
+    </p>
+  ) : null;
+
 // The latest Scored Games' Picks, newest first, each marked right or wrong.
 // Choosing one shows its stored Contributions in Why this pick beside the table.
 const RecentPicks = ({ picks }) => {
@@ -142,6 +152,7 @@ const LiveRecord = ({ summary }) => {
               homeBaselineProbability={summary.home_baseline_probability}
             />
           ))}
+          <Coverage coverage={summary.coverage} />
           <RecentPicks picks={summary.recent} />
           <p className="text-body text-muted">
             Every Pick is committed before Tip-off and never edited.{' '}
