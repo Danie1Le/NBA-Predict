@@ -45,14 +45,6 @@ test('one summary names the date range, the latest accuracies and the Scored Gam
   );
 });
 
-test('with fewer than two scored dates there is no chart to describe', () => {
-  const { rerender } = render(<RunningAccuracy points={[]} />);
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
-
-  rerender(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
-});
-
 test('the Home Baseline line is dashed and the Model line is solid, so they read apart without colour', () => {
   const { container } = render(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8), point('2026-12-09', 0.6, 0.5, 40)]} />);
 

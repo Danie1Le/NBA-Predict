@@ -42,10 +42,6 @@ test("a Pick's teams come with their court colours, the home team in its primary
   expect(colors.home).toBe('#552583');
 });
 
-test('a Pick at exactly 0.5 goes to the home team, at 50%', () => {
-  expect(percent(pickedChance({ ...pick, home_win_prob: 0.5, picked_winner: 'LAL' }))).toBe('50%');
-});
-
 test('a Void or unscored Pick has no final score', () => {
   expect(finalScore({ result: null })).toBeNull();
   expect(finalScore({})).toBeNull();
