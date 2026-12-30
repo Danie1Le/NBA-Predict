@@ -5,6 +5,7 @@ Prediction service for NBA Game Predictor - Fixed version
 import pandas as pd
 from typing import Dict, Optional
 
+from confidence import confidence_label
 from liveForm import prediction_row
 
 
@@ -141,9 +142,6 @@ class PredictionService:
                 away_win_prob = float(y_proba[0][0])  # Class 0: away team wins
                 home_win_prob = float(y_proba[0][1])  # Class 1: home team wins
             
-            # Determine confidence (adjusted for more realistic thresholds)
-            confidence = "High" if abs(home_win_prob - away_win_prob) > 0.3 else "Medium" if abs(home_win_prob - away_win_prob) > 0.15 else "Low"
-            
             # Get team names
             home_team_name = self.data_loader.team_map.get(home_team_id, f"Team {home_team_id}")
             away_team_name = self.data_loader.team_map.get(away_team_id, f"Team {away_team_id}")
@@ -156,7 +154,7 @@ class PredictionService:
                 "away_team_name": away_team_name,
                 "home_win_probability": home_win_prob,
                 "away_win_probability": away_win_prob,
-                "confidence": confidence,
+                "confidence": confidence_label(home_win_prob),
                 "model_used": model_to_use,
                 "model_version": (self.data_loader.model_cache.model_version
                                   if model_to_use == 'logreg' else None),
