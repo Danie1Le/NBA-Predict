@@ -12,9 +12,8 @@ One run:
    liveFiles.season_of), and each has its own team-games file, so a new season
    starts from no form and Elo 1500, as 2026-27 did. Its counting games are
    the ones ESPN puts in that season; any other season's are never picked.
-2. Fetches every Slate from that of the latest recorded game (at the
-   latest, yesterday) through today. Normally that is yesterday and today; after
-   a missed day it catches up, and with no team games yet it starts from the
+2. Fetches every Slate of the last week through today. After a longer gap it
+   starts from the latest recorded game's, and with no team games yet from the
    beginning of the season. It also refetches the Slate of any Pick past its
    Tip-off that has no result yet, until that game is final or void (at most
    RESULT_CUTOFF, 7 days, after Tip-off).
@@ -43,7 +42,9 @@ games of which none can be read are a changed feed, and fail the run.
   the score), is treated as missing: the result counts, the form leaves it out.
 - A scoreboard event that can't be read is skipped: no Pick, result or team-game
   row. A past one goes in the skipped games file, so it counts as a game without
-  a Pick and its Slate is refetched, for 7 days, until ESPN fixes it.
+  a Pick unless ESPN fixes it within the week that every run fetches.
+- A Pick waits while either team's last game isn't known, because it is garbled
+  or still being played: its rest days would be wrong for good.
 Running again on
 the same day only adds Picks for games that still have none. Existing rows are
 never rewritten: new rows are appended to the files' existing bytes. Only the
@@ -66,7 +67,7 @@ import numpy as np
 import pandas as pd
 
 from browserFiles import form_file, model_file
-from espnFeed import (EASTERN, STATUSES, UNPLAYED_STATUSES, EspnFeed, FeedError,
+from espnFeed import (EASTERN, ESPN_TEAMS, STATUSES, UNPLAYED_STATUSES, EspnFeed, FeedError,
                       InconsistentBoxScore, parse_box_score, parse_scoreboard, parse_tip_off)
 from featureEngineering import MODEL_FEATURES, pick_features
 from frozenModel import PICKING_MODEL_PATH, load_picking_model, model_version
@@ -100,7 +101,7 @@ SKIPPED_COLUMNS = ['GAME_ID', 'SLATE']
 
 # A Pick with no result this long after its Tip-off (the game was suspended,
 # say, or ESPN shows a status we don't know) is recorded as NO_RESULT, a Void
-# Pick, and its Slate is no longer refetched. Nor is a skipped game's after as long.
+# Pick, and its Slate is no longer refetched.
 RESULT_CUTOFF = timedelta(days=7)
 NO_RESULT = 'no_result'
 
@@ -139,7 +140,7 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     skipped = read_csv(skipped_text, SKIPPED_COLUMNS, skipped_path)
 
     # 1. Fetch and check every response before touching any file.
-    slates = _slates_to_fetch(team_games, season, today, picks, results, skipped, now)
+    slates = _slates_to_fetch(team_games, season, today, picks, results, now)
     games, unreadable = [], []
     for day in slates:
         on_slate, not_read = parse_scoreboard(feed.scoreboard(day), day, season)
@@ -147,8 +148,6 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
         unreadable += not_read
     for event in unreadable:
         print(f'WARNING: skipped an event that cannot be read: {event.reason}')
-    if unreadable and not games:
-        raise FeedError(f'no event on the fetched Slates can be read: {unreadable[0].reason}')
     # Unknown names pass through, but a renamed one would quietly stop Picks or
     # results, so the run log and the bot's commit message say so.
     for game in {g.event_id: g for g in games}.values():
@@ -197,12 +196,15 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     state, latest = team_state(team_games, season)
 
     # 4. Pick today's eligible games.
-    played = _last_played_by_schedule(games, unreadable, latest, today)
+    played, unsure = _last_played_by_schedule(games, unreadable, latest, today)
     picked = set(picks['GAME_ID'])
     eligible = sorted({g.event_id: g for g in games if g.slate == today and g.counts
                        and g.status == 'scheduled' and g.tip_off - now >= PUBLISH_MARGIN
                        and g.event_id not in picked}.values(),
                       key=lambda g: (g.tip_off, g.event_id))
+    for game in [g for g in eligible if unsure & {g.home.nba_id, g.away.nba_id}]:
+        print(f'WARNING: no Pick yet for event {game.event_id}: a team\'s last game is not known')
+        eligible.remove(game)
     model, version = load_picking_model(), model_version()
     new_picks = [_pick_row(game, state, latest, played, model, version, now)
                  for game in eligible]
@@ -240,31 +242,24 @@ def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
 
 # ---------------------------------------------------------------- reading
 
-def _slates_to_fetch(team_games, season, today, picks, results, skipped, now):
+def _slates_to_fetch(team_games, season, today, picks, results, now):
     """
-    The catch-up window, plus the Slate of every Pick whose game has tipped off
-    but has no result yet (it was still being played, say), so no Pick is left
-    unscored, and of every skipped game with none, in case ESPN has fixed it.
-    Such a Slate is fetched again each run until the game is final or void, at
-    the latest RESULT_CUTOFF after it was played.
+    The last REST_CAP days, or from the latest recorded Slate after a longer
+    gap. A week tells how long each team has rested, even after a game with no
+    box score, and picks up what was missed, garbled or still being played (#71).
+    Also the Slate of any older Pick with no result, so no Pick is left unscored.
     """
-    yesterday = today - timedelta(days=1)
     if len(team_games):
-        # From the latest recorded Slate itself: a late run may have recorded it
-        # while a game with no Pick, which nothing else goes back for, was still on.
-        start = min(yesterday, date.fromisoformat(team_games['GAME_DATE_REAL'].max()))
+        start = date.fromisoformat(team_games['GAME_DATE_REAL'].max())
     else:
-        start = min(yesterday, season.first_slate)
+        start = season.first_slate
+    start = min(start, today - timedelta(days=REST_CAP))
     days = {start + timedelta(days=i) for i in range((today - start).days + 1)}
     settled = set(results['GAME_ID'])
     for game_id, tip_off_text in zip(picks['GAME_ID'], picks['TIP_OFF_UTC']):
         tip_off = parse_tip_off(tip_off_text, f'{PICKS_FILE} {game_id}')
         if game_id not in settled and tip_off <= now:
             days.add(tip_off.astimezone(EASTERN).date())
-    for game_id, slate_text in zip(skipped['GAME_ID'], skipped['SLATE']):
-        slate = date.fromisoformat(slate_text)
-        if game_id not in settled and today - slate <= RESULT_CUTOFF:
-            days.add(slate)
     return sorted(days)
 
 
@@ -397,19 +392,28 @@ def _export_date(day):
 
 def _last_played_by_schedule(games, unreadable, latest, today):
     """
-    The latest day each team played before today, from the recorded team games
-    and the fetched Slates. A finished game counts here even when its box score
-    is missing: the team still played, so its rest is still known. So does a
-    skipped event that can still be read as final, for each team it names.
+    (played, unsure): the latest day each team played before today, from the
+    recorded team games and the fetched Slates, and the teams for which that may
+    be wrong. A finished game counts even when its box score is missing, or its
+    event can't be read but still says it is final and who played. Any other
+    past game that may have been played (still on, or garbled) leaves its teams
+    unsure; if it doesn't say who they are, every team not seen elsewhere on
+    that Slate is. A later game settles it. A Pick is permanent, so theirs wait.
     """
-    finals = [(g.slate, (g.home, g.away)) for g in games if g.counts and g.status == 'final']
-    finals += [(e.slate, e.played_by) for e in unreadable]
-    played = dict(latest)
-    for slate, teams in finals:
-        for team in teams:
-            if slate < today and (team.nba_id not in played or played[team.nba_id] < slate):
-                played[team.nba_id] = slate
-    return played
+    past = [(g.slate, g.status, {g.home.nba_id, g.away.nba_id})
+            for g in games if g.counts and g.slate < today]
+    seen = {(slate, team) for slate, _, teams in past for team in teams}
+    past += [(e.slate, e.status, e.nba_ids) for e in unreadable if e.may_count and e.slate < today]
+    played, open_games = dict(latest), []
+    for slate, status, teams in past:
+        if status == 'final' and len(teams) == 2:
+            for team in teams:
+                played[team] = max(slate, played.get(team, slate))
+        elif status not in UNPLAYED_STATUSES:
+            open_games.append((slate, teams if len(teams) == 2 else
+                               {t for t, _ in ESPN_TEAMS.values() if (slate, t) not in seen}))
+    return played, {team for slate, teams in open_games for team in teams
+                    if team not in played or played[team] < slate}
 
 
 # ---------------------------------------------------------------- Picks
