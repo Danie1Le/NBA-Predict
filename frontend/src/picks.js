@@ -39,16 +39,6 @@ const ET = 'America/New_York';
 export const slateDate = (now) => now.toLocaleDateString('en-CA', { timeZone: ET });
 
 /**
- * The hour the page says Picks publish from on the US-Eastern day of `now`, in
- * ET: '8am' in winter, '9am' in summer, from 13:00 UTC. The run itself is tried
- * hourly from 11:07 UTC (.github/workflows/daily-picks.yml); #63 replaces this copy.
- */
-export const publishHour = (now) => {
-  return new Date(`${slateDate(now)}T13:00:00Z`)
-    .toLocaleTimeString('en-US', { timeZone: ET, hour: 'numeric' }).replace(/\s/g, '').toLowerCase();
-};
-
-/**
  * The Pick a list has chosen, the first non-void one until another is chosen
  * (the first of all if every Pick is void), and the function that chooses one
  * by its game: Tonight and the Record each keep one.
