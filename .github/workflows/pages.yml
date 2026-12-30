@@ -3,8 +3,8 @@ name: Pages
 # Builds the static site and deploys it to GitHub Pages (docs/adr/0005). The
 # build bundles live/ as committed, so the site shows the latest Picks, Live
 # Record and form with nothing fetched at runtime. It runs on every push to
-# master, after every Daily Picks run (the bot's pushes use the workflow token,
-# which doesn't trigger push workflows), and by hand.
+# master, by hand, and after a Daily Picks run (the bot's pushes use the workflow
+# token, which doesn't trigger push workflows) if the live site is behind master.
 on:
   push:
     branches: [master]
@@ -22,8 +22,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Most Daily Picks runs push nothing, so after one, deploy only if the live site
+  # wasn't built from master's tip (#62). That also repairs a deploy that failed or
+  # was dropped. If the check fails, it deploys.
+  check:
+    name: Check whether the live site is current
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      current: ${{ steps.live.outputs.current }}
+    steps:
+      - id: live
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        run: |
+          live=$(curl -fsS --max-time 30 https://danie1le.github.io/NBA-Predict/commit.txt)
+          echo "Live site: $live, master: $GITHUB_SHA"
+          if [ "$live" = "$GITHUB_SHA" ]; then echo current=true >> "$GITHUB_OUTPUT"; fi
+
   build:
     name: Build the static site
+    needs: check
+    if: needs.check.outputs.current != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,6 +65,8 @@ jobs:
       # The full film is served next to the site, at /NBA-Predict/media/, as
       # video/mp4 with range requests, so it plays from a link.
       - run: mkdir -p frontend/build/media && cp docs/media/halfcourt.mp4 docs/media/halfcourt.jpg frontend/build/media/
+      # The next check reads this to learn which commit the live site was built from.
+      - run: echo "$GITHUB_SHA" > frontend/build/commit.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/build

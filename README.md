@@ -142,8 +142,8 @@ NBA-Predict/
 
 The site is a static build on GitHub Pages (`docs/adr/0005`) with no server
 behind it. `.github/workflows/pages.yml` builds `frontend/` with the base path
-`/NBA-Predict` and deploys it on every push to `master`, after every Daily Picks
-run, and by hand. The build bundles these files that the daily run commits to
+`/NBA-Predict` and deploys it on every push to `master`, by hand, and after a
+Daily Picks run if the live site is behind `master`. The build bundles these files that the daily run commits to
 `live/`:
 
 - `live_record.json`: the Live Record summary;
