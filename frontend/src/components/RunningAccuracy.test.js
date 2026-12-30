@@ -17,7 +17,7 @@ test('with no scored date it draws nothing', () => {
 test('with one scored date there is no line yet, and it says when one starts', () => {
   render(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
 
-  expect(screen.queryByRole('figure')).not.toBeInTheDocument();
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
   expect(screen.getByText('The running-accuracy line starts after a second scored date.')).toBeInTheDocument();
 });
 
@@ -43,14 +43,6 @@ test('one summary names the date range, the latest accuracies and the Scored Gam
   expect(screen.getByRole('img')).toHaveAccessibleName(
     'Running accuracy from Dec 2, 2026 to Dec 9, 2026: Model 60%, Home Baseline 50%, over 40 Scored Games.',
   );
-});
-
-test('with fewer than two scored dates there is no chart to describe', () => {
-  const { rerender } = render(<RunningAccuracy points={[]} />);
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
-
-  rerender(<RunningAccuracy points={[point('2026-12-02', 0.75, 0.625, 8)]} />);
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
 test('the Home Baseline line is dashed and the Model line is solid, so they read apart without colour', () => {
