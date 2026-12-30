@@ -66,6 +66,40 @@ describe('the games with no Pick (#64)', () => {
   );
 });
 
+describe('accuracy by confidence, beside the 2024-25 Backtest (#65)', () => {
+  const [version] = summary.model_versions;
+  const { by_confidence: measured } = version;
+  afterEach(() => { version.by_confidence = measured; });
+  const table = () => within(liveRecord()).queryByRole('table', { name: 'Accuracy by confidence' });
+  const rows = () =>
+    within(table()).getAllByRole('row').map((row) => [...row.children].map((cell) => cell.textContent));
+
+  test('each band shows its accuracy with its games, live and in the Backtest', () => {
+    render(<App />);
+    expect(rows()).toEqual([
+      ['Confidence', 'Live Record', '2024-25 Backtest'],
+      ['Clear favorites', '80% (8 of 10)', '74% (317 of 427)'],
+      ['Favors', '63% (5 of 8)', '61% (107 of 176)'],
+      ['Close games', '40% (2 of 5)', '53% (88 of 166)'],
+    ]);
+    expect(within(table()).getAllByRole('columnheader')).toHaveLength(3);
+    expect(within(table()).getAllByRole('rowheader')).toHaveLength(3);
+  });
+
+  test('a band with no Scored Games says so and shows no live percentage', () => {
+    version.by_confidence = [{ confidence: 'High', scored_games: 0, correct: 0 }, ...measured.slice(1)];
+    render(<App />);
+    expect(rows()[1]).toEqual(['Clear favorites', '0 Scored Games', '74% (317 of 427)']);
+  });
+
+  test('a summary from before the bands were counted shows no table', () => {
+    delete version.by_confidence;
+    render(<App />);
+    expect(table()).not.toBeInTheDocument();
+    expect(figure('Accuracy')).toMatch(/^Accuracy65%/);
+  });
+});
+
 // A line's points as [x, y] pairs in the plot's 0-100 box, y down.
 const pointsOf = (line) => line.getAttribute('points').split(' ').map((p) => p.split(',').map(Number));
 

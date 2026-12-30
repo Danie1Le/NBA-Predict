@@ -64,10 +64,10 @@ const useCountUp = (target, duration = 700) => {
 // "an 82%", "an 11%", "a 64%"
 const withArticle = (pct) => `${/^(8|11|18)/.test(String(pct)) ? 'an' : 'a'} ${pct}%`;
 
-// How sure the model is, from the gap between the two teams' chances: the
-// confidence labels' thresholds, whose accuracy backend/evaluate.py reports.
+// How sure the model is, from the gap between the two teams' chances. The edges
+// and the sum are backend/confidence.py's, so both round the same way at an edge.
 const summarize = (homeWinProbability, favorite, favoriteIsHome, favoritePct) => {
-  const gap = Math.abs(2 * homeWinProbability - 1);
+  const gap = Math.abs(homeWinProbability - (1 - homeWinProbability));
   const venue = favoriteIsHome ? 'at home' : 'on the road';
   const chance = `with ${withArticle(favoritePct)} chance to win`;
   if (gap > 0.3) return `The model makes the ${favorite.nickname} clear favorites ${venue}, ${chance}.`;

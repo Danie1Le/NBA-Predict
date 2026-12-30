@@ -1,6 +1,8 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import BACKTEST from './backtest.json';
+import BACKTEST_CONFIDENCE from './backtestConfidence.json';
+import { percent } from './picks';
 
 const readme = readFileSync(join(__dirname, '..', '..', 'README.md'), 'utf8');
 
@@ -30,4 +32,17 @@ test("the README's Backtest table matches backtest.json row for row", () => {
       ...[row.accuracy, row.auc, row.logLoss].map((figure) => figure ?? '–'),
     ]),
   );
+});
+
+// The Record shows the Backtest's accuracy by confidence beside the live one (#65).
+test("the README's accuracy by confidence is backtestConfidence.json's, and its games are the Backtest's 769", () => {
+  const text = readme.replace(/\s+/g, ' ');
+  const [high, medium, low] = BACKTEST_CONFIDENCE.map((band) => percent(band.correct / band.scored_games));
+  expect(text).toContain(`it was right ${high} of the time`);
+  expect(text).toContain(`Between 15 and 30 points ("favors") it was right ${medium} of the time`);
+  expect(text).toContain(`at 15 points or less ("a close game") ${low}`);
+
+  const total = (key) => BACKTEST_CONFIDENCE.reduce((sum, band) => sum + band[key], 0);
+  expect(total('scored_games')).toBe(769);
+  expect(`${((total('correct') / 769) * 100).toFixed(1)}%`).toBe(BACKTEST[0].accuracy);
 });

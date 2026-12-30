@@ -26,6 +26,9 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
           "accuracy_ci95": [0.397, 0.892],   # Wilson score interval; null until scored
           "brier": 0.21,
           "home_baseline": {"accuracy": 0.5, "brier": 0.249},
+          "by_confidence": [                 # always High, Medium, Low (confidence.py)
+            {"confidence": "High", "scored_games": 6, "correct": 5}
+          ],
           "running_accuracy": [              # one point per Slate with a Scored Game
             {"date": "2026-11-29", "scored_games": 10,
              "accuracy": 0.7, "home_baseline_accuracy": 0.5}
@@ -61,6 +64,7 @@ from the values the Pick stored, never from rebuilt team state (ADR-0004).
 
 import math
 
+from confidence import CONFIDENCE_LABELS, confidence_label
 from espnFeed import EASTERN
 from featureEngineering import MODEL_FEATURES
 from frozenModel import top_contributions
@@ -237,8 +241,16 @@ def _version_record(version, entries, as_of):
             'accuracy': home_wins / n if n else None,
             'brier': _mean([(HOME_BASELINE_PROBABILITY - e['home_won']) ** 2 for e in scored]),
         },
+        'by_confidence': [_confidence_record(label, scored) for label in CONFIDENCE_LABELS],
         'running_accuracy': running,
     }
+
+
+def _confidence_record(label, scored):
+    """How many of the scored entries have this confidence label, and how many were right."""
+    correct = [e['result']['correct'] for e in scored
+               if confidence_label(e['home_win_prob']) == label]
+    return {'confidence': label, 'scored_games': len(correct), 'correct': sum(correct)}
 
 
 def _mean(values):

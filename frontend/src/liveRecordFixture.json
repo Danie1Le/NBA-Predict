@@ -14,6 +14,11 @@
       "accuracy_ci95": [0.44890335377263, 0.8118872406120227],
       "brier": 0.22137,
       "home_baseline": { "accuracy": 0.5217391304347826, "brier": 0.2498983913043478 },
+      "by_confidence": [
+        { "confidence": "High", "scored_games": 10, "correct": 8 },
+        { "confidence": "Medium", "scored_games": 8, "correct": 5 },
+        { "confidence": "Low", "scored_games": 5, "correct": 2 }
+      ],
       "running_accuracy": [
         { "date": "2026-12-02", "scored_games": 8, "accuracy": 0.75, "home_baseline_accuracy": 0.625 },
         { "date": "2026-12-03", "scored_games": 14, "accuracy": 0.6428571428571429, "home_baseline_accuracy": 0.5714285714285714 },

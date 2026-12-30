@@ -16,6 +16,7 @@ import pandas as pd
 from sklearn.metrics import (accuracy_score, brier_score_loss, log_loss,
                              roc_auc_score)
 
+from confidence import CONFIDENCE_LABELS, confidence_label
 from featureEngineering import MODEL_FEATURES, create_features
 from preprocessing import load_and_clean_data
 from trainModel import MODEL_TYPES, build_model
@@ -93,13 +94,11 @@ def main(csv_path='Data/NBA_GAMES.csv'):
            .agg(games=('y', 'size'), predicted=('p', 'mean'), actual=('y', 'mean')))
     print(cal.to_string(float_format=lambda v: f'{v:.3f}'))
 
-    # Same thresholds predictionService uses to label a prediction.
     print("\nAccuracy by the app's confidence label:")
-    edge = np.abs(p - (1 - p))
-    label = np.where(edge > 0.30, 'High', np.where(edge > 0.15, 'Medium', 'Low'))
-    buckets = (pd.DataFrame({'label': label, 'correct': (p >= .5).astype(int) == y_held})
+    buckets = (pd.DataFrame({'label': [confidence_label(x) for x in p],
+                             'correct': (p >= .5).astype(int) == y_held})
                .groupby('label').agg(games=('correct', 'size'), accuracy=('correct', 'mean'))
-               .reindex(['High', 'Medium', 'Low']))
+               .reindex(CONFIDENCE_LABELS))
     buckets['share'] = buckets['games'] / buckets['games'].sum()
     print(buckets.to_string(float_format=lambda v: f'{v:.3f}'))
 

@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { formatDate } from '../formatDate';
 import { finalScore, gameName, percent, pickedChance, scoredGames, useChosenPick } from '../picks';
+import AccuracyByConfidence from './AccuracyByConfidence';
 import { Card, Placeholder } from './PageSection';
 import ResultMark from './ResultMark';
 import RunningAccuracy from './RunningAccuracy';
@@ -58,6 +59,9 @@ const VersionRecord = ({ record, homeBaselineProbability }) => {
       </dl>
 
       <RunningAccuracy points={record.running_accuracy} />
+
+      {/* Absent from a summary made before the daily run counted it (#65). */}
+      {scored && record.by_confidence && <AccuracyByConfidence bands={record.by_confidence} />}
     </Card>
   );
 };

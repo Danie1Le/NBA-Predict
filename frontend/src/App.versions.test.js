@@ -19,6 +19,11 @@ jest.mock(
       accuracy_ci95: [0.3006, 0.9544],
       brier: 0.19,
       home_baseline: { accuracy: 0.5, brier: 0.25 },
+      by_confidence: [
+        { confidence: 'High', scored_games: 0, correct: 0 },
+        { confidence: 'Medium', scored_games: 3, correct: 2 },
+        { confidence: 'Low', scored_games: 1, correct: 1 },
+      ],
     });
     return summary;
   },
@@ -43,6 +48,16 @@ test('each Model Version has its own named card of figures, oldest first', () =>
   expect(second).toHaveTextContent('75%');
   expect(second).toHaveTextContent('3 right, since Dec 6, 2026');
   expect(second).not.toHaveTextContent('65%');
+});
+
+test('each Model Version has its own accuracy by confidence, beside the same Backtest', () => {
+  render(<App />);
+
+  const [first, second] = screen.getAllByRole('table', { name: 'Accuracy by confidence' });
+  const row = (table, name) => within(table).getByRole('row', { name: new RegExp(`^${name}`) }).textContent;
+  expect(row(first, 'Clear favorites')).toBe('Clear favorites80% (8 of 10)74% (317 of 427)');
+  expect(row(second, 'Clear favorites')).toBe('Clear favorites0 Scored Games74% (317 of 427)');
+  expect(row(second, 'Favors')).toBe('Favors67% (2 of 3)61% (107 of 176)');
 });
 
 test('the headline reports the latest Model Version only', () => {

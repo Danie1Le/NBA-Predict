@@ -31,6 +31,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from confidence import confidence_label
 from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, _slates_to_fetch,
                       daily_run)
 from espnFeed import FeedError
@@ -1004,6 +1005,37 @@ def test_live_record_matches_hand_computed_values():
     assert close(newer['home_baseline']['brier'], 0.210681)
     low, high = newer['accuracy_ci95']
     assert close(low, 0.09453, 1e-4) and close(high, 0.90547, 1e-4), (low, high)
+
+
+def test_each_model_versions_scored_games_are_split_by_confidence():
+    """
+    Counted by hand from HAND_PICKS, by the gap between the two teams' chances
+    (#65). Frozen: .70 (wrong), .65 and .30 are High (.65's gap is a hair over
+    .30 in floating point), .62 and .40 Medium, .55 Low. Newer: .60 is Medium,
+    .45 (wrong) is Low, and none is High.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        frozen, newer = read_live_record(live)['model_versions']
+
+    assert frozen['by_confidence'] == [
+        {'confidence': 'High', 'scored_games': 3, 'correct': 2},
+        {'confidence': 'Medium', 'scored_games': 2, 'correct': 2},
+        {'confidence': 'Low', 'scored_games': 1, 'correct': 1}]
+    assert newer['by_confidence'] == [
+        {'confidence': 'High', 'scored_games': 0, 'correct': 0},
+        {'confidence': 'Medium', 'scored_games': 1, 'correct': 1},
+        {'confidence': 'Low', 'scored_games': 1, 'correct': 0}]
+
+
+def test_the_confidence_labels_change_past_gaps_of_30_and_15_points():
+    """The edges the 2024-25 Backtest's 74% / 61% / 53% were measured with (README)."""
+    labels = {0.651: 'High', 0.649: 'Medium', 0.576: 'Medium', 0.574: 'Low', 0.5: 'Low',
+              0.426: 'Low', 0.424: 'Medium', 0.351: 'Medium', 0.349: 'High',
+              # At the edges as floats round them; PredictionResult.test.js has the same.
+              0.65: 'High', 0.35: 'High', 0.575: 'Low', 0.425: 'Low'}
+    assert {p: confidence_label(p) for p in labels} == labels
 
 
 def test_the_running_accuracy_has_a_point_per_scored_date():
