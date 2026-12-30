@@ -45,6 +45,8 @@ ESPN_TEAMS = {
 STATUSES = {
     'STATUS_SCHEDULED': 'scheduled',
     'STATUS_IN_PROGRESS': 'in_progress',
+    'STATUS_HALFTIME': 'in_progress',
+    'STATUS_END_PERIOD': 'in_progress',   # between periods; not yet seen on the feed
     'STATUS_FINAL': 'final',
     'STATUS_POSTPONED': 'postponed',
     # Not yet seen on the feed (explore notes), but ESPN's names for a game

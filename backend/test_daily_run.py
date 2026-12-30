@@ -301,9 +301,17 @@ def test_a_second_run_only_adds_picks_for_games_without_one():
     Hourly runs on one Slate (#61): the 11:07 UTC run picks the five games
     ESPN lists, the 12:07 run adds the two listed late, and later runs that
     day, one at 01:07 UTC with games in progress included, change nothing.
+    That run knows ESPN's names for a break in play, so it warns about nothing.
     """
     early = today_before_tip_off()
     early['events'] = early['events'][:5]   # ESPN listed two games late
+    evening = recorded('scoreboard_20261130.json')   # four games in progress
+    playing = [e for e in evening['events']
+               if e['status']['type']['name'] == 'STATUS_IN_PROGRESS']
+    for event, name in zip(playing, ('STATUS_HALFTIME', 'STATUS_END_PERIOD')):
+        event['status']['type']['name'] = name
+        event['competitions'][0]['status']['type']['name'] = name
+    printed = io.StringIO()
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
         run(live, '2026-11-30T11:07:00', morning_feed(early))
@@ -312,7 +320,8 @@ def test_a_second_run_only_adds_picks_for_games_without_one():
         second = file_bytes(live)
         run(live, '2026-11-30T13:07:00', morning_feed())
         third = file_bytes(live)
-        run(live, '2026-12-01T01:07:00', FakeFeed())   # as recorded: four in progress
+        with redirect_stdout(printed):
+            run(live, '2026-12-01T01:07:00', FakeFeed(scoreboards={'20261130': evening}))
         night = file_bytes(live)
         picks = read_rows(live / PICKS_FILE)
 
@@ -323,6 +332,7 @@ def test_a_second_run_only_adds_picks_for_games_without_one():
     assert second[TEAM_GAMES_FILE] == first[TEAM_GAMES_FILE], 'yesterday was added twice'
     assert third == second, 'a run with nothing new changed a file'
     assert night == second, 'a run during the games changed a file'
+    assert 'WARNING' not in printed.getvalue(), printed.getvalue()
 
 
 def test_a_game_postponed_before_tip_off_gets_no_pick():

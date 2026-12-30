@@ -15,7 +15,7 @@ const VOID_LABELS = {
 };
 
 // Tip-off until the game starts, then its final score or why it never counted.
-// No live scores: a result arrives with the next morning's daily run. Only a
+// No live scores: a result arrives with the first daily run after the game. Only a
 // Pick the Live Record counts (scored) gets a right or wrong mark. A summary
 // written before Picks carried `scored` leaves it unknown until the next run (#49).
 const Status = ({ pick, now }) => {

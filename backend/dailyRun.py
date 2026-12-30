@@ -100,7 +100,7 @@ PUBLISH_MARGIN = timedelta(minutes=10)
 
 def daily_run(clock, feed, live_dir=LIVE_DIR, counted=every_pick_counts):
     """
-    One morning cycle. clock() returns the current time (timezone-aware); feed
+    One daily run. clock() returns the current time (timezone-aware); feed
     has scoreboard(day) and summary(event_id) returning ESPN JSON. counted(pick
     row) decides which Picks the Live Record may score: the seam for the
     commit-time rule. Returns a short report of what changed. Raises FeedError,

@@ -35,13 +35,17 @@ def test_daily_picks_runs_hourly_through_the_game_day_one_run_at_a_time():
     """
     #61: tried at minute 7 of every hour from 11:00 to 03:59 UTC (6am ET to
     the last late Tip-off), so the next try catches a run GitHub delays or
-    skips. One run at a time, and a run in progress is never cancelled.
+    skips. One run at a time, and a run in progress is never cancelled. A run
+    that waited its turn starts from master's tip, not the commit it was queued on.
     """
     _, daily = load('daily-picks.yml')
 
     assert daily['on']['schedule'] == [{'cron': '7 0-3,11-23 * * *'}]
     assert 'workflow_dispatch' in daily['on']
     assert daily['concurrency'] == {'group': 'daily-picks', 'cancel-in-progress': False}
+    [checkout] = [step for step in daily['jobs']['publish']['steps']
+                  if step.get('uses', '').startswith('actions/checkout@')]
+    assert checkout['with']['ref'] == '${{ github.ref }}'
 
 
 def test_it_has_least_privilege_and_no_secrets():
