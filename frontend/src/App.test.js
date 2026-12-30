@@ -51,6 +51,27 @@ test("choosing teams shows the frozen model's prediction with no network request
   expect(XMLHttpRequest.prototype.open).not.toHaveBeenCalled();
 });
 
+// Dropping the #fragment also stops the browser scrolling to the section a link names (#68).
+test("a link's #fragment stays in the URL on load, on choosing teams and on swapping", async () => {
+  const teams = (away, home) => `?away=${teamOf(away).abbreviation}&home=${teamOf(home).abbreviation}#live-record`;
+  const urlNow = () => window.location.search + window.location.hash;
+  window.history.replaceState(null, '', `/${teams(first.away, first.home)}`);
+  render(<App />);
+  expect(urlNow()).toBe(teams(first.away, first.home));
+
+  await userEvent.selectOptions(within(matchupSection()).getByLabelText('Away'), teamOf(second.away).name);
+  expect(urlNow()).toBe(teams(second.away, first.home));
+
+  await userEvent.click(within(matchupSection()).getByRole('button', { name: 'Swap home and away teams' }));
+  expect(urlNow()).toBe(teams(first.home, second.away));
+});
+
+test('a link with a #fragment and no teams keeps it beside the default matchup', () => {
+  window.history.replaceState(null, '', '/#live-record');
+  render(<App />);
+  expect(window.location.search + window.location.hash).toBe('?away=IND&home=OKC#live-record');
+});
+
 test('the Matchup section offers one model, from 2026-27 form, with no predict button', () => {
   render(<App />);
   const matchup = matchupSection();
