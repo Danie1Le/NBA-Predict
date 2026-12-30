@@ -293,14 +293,16 @@ the "List each Pick's commit time" step.
 hour from 11:07 to 03:07 UTC (about 6am to 10pm ET, or 7am to 11pm in summer).
 GitHub can start a scheduled run hours late or skip it, so Picks have no fixed
 publish time, and a game that tips off before a run gets to it has no Pick.
-A later run that day only picks games that still have none. You can also start
+A later run that day only picks games that still have none, and a game missed
+for good is counted in the Record ("N of M games had a Pick"). You can also start
 it by hand from the Actions tab (Run workflow). Each run, in
 `.github/scripts/publish-picks.sh`:
 
 1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
    API key) into `live/`: last night's results, this season's team games, today's
    Picks and the Live Record summary, which records the Eastern date it checked
-   and how many games that Slate has, so the site can say when there are none;
+   and how many games that Slate has, so the site can say when there are none,
+   and how many games since Picks began had a Pick;
 2. runs the append-only guard (`python backend/picksGuard.py check --base HEAD`)
    and fails without pushing if any existing Pick was changed. Pushes made with
    the workflow's own token don't trigger CI, so this is the check on the bot's

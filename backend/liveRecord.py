@@ -11,6 +11,11 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
       "checked": {"date": "2026-11-30",      # the last Slate the daily run checked and
                   "games": 7},               # its counting games; null in the offseason
       "home_baseline_probability": 0.541,    # fixed before Picks began (ADR-0002)
+      "coverage": {                          # the games played since Picks began (#64);
+        "games": 11,                         # null until one is final
+        "with_pick": 8,                      # had a Pick, whether or not it counts
+        "not_counted": 0                     # of those, left out by the commit-time rule
+      },
       "model_versions": [                    # one Live Record per Model Version,
         {                                    # oldest start first
           "model_version": "<sha256 of the model file>",
@@ -103,6 +108,7 @@ def live_record(picks, results, models, checked, counted=every_pick_counts):
         'as_of': as_of,
         'checked': checked,
         'home_baseline_probability': HOME_BASELINE_PROBABILITY,
+        'coverage': _coverage(results, entries),
         'model_versions': versions,
         'today': [_public(e) for e in todays],
         'recent': [_public(e) for e in scored[:RECENT_PICKS]],
@@ -113,6 +119,25 @@ def _as_of(entries):
     """The latest Slate a Pick was published on or a Scored Game was played on; None before any."""
     dates = [e['published_slate'] for e in entries] + [e['slate'] for e in entries if e['scored']]
     return max(dates, default=None)
+
+
+def _coverage(results, entries):
+    """
+    How many games played since Picks began had a Pick (#64). The results file
+    is the one that has every counting game, picked or not, even one whose box
+    score is missing from the team games. It has no dates, but the daily run
+    appends to it in Slate order, so the count starts at the first game with a
+    Pick. A game postponed, canceled or not final yet is not in it as final, so
+    it is neither covered nor missed.
+    """
+    picked = {e['game_id']: e for e in entries}
+    start = next((i for i, r in enumerate(results) if r['GAME_ID'] in picked), len(results))
+    final = [r['GAME_ID'] for r in results[start:] if r['STATUS'] == 'final']
+    if not final:
+        return None
+    with_pick = [picked[game_id] for game_id in final if game_id in picked]
+    return {'games': len(final), 'with_pick': len(with_pick),
+            'not_counted': sum(not e['scored'] for e in with_pick)}
 
 
 # ---------------------------------------------------------------- one Pick

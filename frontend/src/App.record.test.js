@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
+import summary from './generated/liveRecord.json';
 
 // The whole page on a hand-made Live Record summary: 15 of 23 Scored Games
 // right (65.2%) against the Home Baseline's 12 of 23 (52.2%).
@@ -36,6 +37,33 @@ test('the Record shows each figure from the summary, each next to its Home Basel
   expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
   expect(liveRecord()).toHaveTextContent('Model Version 3f9a1c0e7b2d');
   expect(liveRecord()).toHaveTextContent('as of Dec 5, 2026');
+});
+
+describe('the games with no Pick (#64)', () => {
+  const { coverage } = summary;
+  afterEach(() => { summary.coverage = coverage; });
+  const line = () => within(liveRecord()).queryByText(/had a Pick/)?.textContent;
+
+  test('the Record says how many games had a Pick', () => {
+    render(<App />);
+    expect(line()).toBe('23 of 25 games had a Pick.');
+  });
+
+  test('a Pick that is not counted is named, so the line agrees with the Scored Games', () => {
+    summary.coverage = { games: 25, with_pick: 24, not_counted: 1 };
+    render(<App />);
+    expect(line()).toBe('24 of 25 games had a Pick, 1 of them not counted.');
+  });
+
+  test.each([['before a game is over', null], ['in a summary from before it was counted', undefined]])(
+    'there is no line %s',
+    (_, missing) => {
+      summary.coverage = missing;
+      render(<App />);
+      expect(line()).toBeUndefined();
+      expect(figure('Scored Games')).toBe('Scored Games2315 right, since Dec 2, 2026');
+    },
+  );
 });
 
 // A line's points as [x, y] pairs in the plot's 0-100 box, y down.

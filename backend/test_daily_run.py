@@ -31,10 +31,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from dailyRun import LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, daily_run
+from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, _slates_to_fetch,
+                      daily_run)
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
-from liveFiles import FORM_FILE
+from liveFiles import FORM_FILE, season_of
 
 warnings.filterwarnings('ignore')
 ESPN = Path(__file__).resolve().parent / 'test_data' / 'espn'
@@ -476,7 +477,7 @@ def test_a_box_score_that_does_not_add_up_is_treated_as_missing():
     LAL @ MEM on 2026-11-29 (401910051) is served with one more field goal for
     each team than ESPN recorded, so shooting no longer adds up to the score.
     That game's box score is left out with a warning; the run goes on, and
-    the next run's catch-up moves past that Slate rather than retrying it.
+    the next run tries it again, as its Slate is still the latest recorded.
     """
     summary = recorded('summary_401910051.json')
     for team in summary['boxscore']['teams']:
@@ -505,7 +506,8 @@ def test_a_box_score_that_does_not_add_up_is_treated_as_missing():
     lal = next(p for p in picks if p['AWAY_TEAM'] == 'LAL')   # LAL @ HOU tonight
     lal_rows = [r for r in fixture_rows() if r['Team_ID'] == '1610612747']
     assert int(lal['AWAY_GAMES_PLAYED']) == len(lal_rows)
-    assert '2026-11-29' not in later['slates_fetched'], later['slates_fetched']
+    # Its Slate is still the latest recorded, so the box score ESPN has fixed by then is added.
+    assert later['team_games_added'] == 1, later
 
 
 # ---------------------------------------------------------------- scoring and the Live Record
@@ -768,15 +770,16 @@ def test_a_postponed_game_becomes_a_void_pick_and_its_rescheduled_game_is_picked
         [version] = summary['model_versions']
         assert version['scored_games'] == 9
         assert '401910052' not in [p['game_id'] for p in summary['recent']]
+    # Never played, so it is neither covered nor missed.
+    assert after_postponement['coverage'] == {'games': 9, 'with_pick': 9, 'not_counted': 0}
     assert '401910152' in [p['game_id'] for p in record['today']]
 
 
 def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
     """
     MIN @ SAC on 2026-11-29 (401910060) is still being played when the next
-    morning's run looks: the other nine finals move the team games on to
-    2026-11-29, so the run after that would start from 2026-11-30. Its Pick
-    must still be scored once ESPN shows it final (MIN won 116-98).
+    morning's run looks. Its Pick must still be scored once ESPN shows it
+    final (MIN won 116-98).
     """
     in_progress = recorded('scoreboard_20261130.json')['events'][0]['status']
     night = recorded('scoreboard_20261129.json')
@@ -804,6 +807,25 @@ def test_a_pick_still_in_progress_at_one_run_is_scored_at_a_later_one():
     assert '401910060' in [p['game_id'] for p in record['recent']]
 
 
+def test_an_unscored_picks_slate_is_fetched_until_it_has_a_result():
+    """
+    A Pick from 2026-11-29 with later Slates already recorded, through
+    2026-12-04: only the Pick itself makes a run go back for its game, and only
+    until that game has a result.
+    """
+    team_games = pd.DataFrame({'GAME_DATE_REAL': ['2026-11-29', '2026-12-04']})
+    picks = pd.DataFrame({'GAME_ID': ['401910060'], 'TIP_OFF_UTC': ['2026-11-30T02:00:00Z']})
+    today = date(2026, 12, 5)
+
+    def fetched(settled):
+        days = _slates_to_fetch(team_games, season_of(today), today, picks,
+                                pd.DataFrame({'GAME_ID': settled}), utc('2026-12-05T15:00:00'))
+        return [d.isoformat() for d in days]
+
+    assert fetched([]) == ['2026-11-29', '2026-12-04', '2026-12-05']
+    assert fetched(['401910060']) == ['2026-12-04', '2026-12-05']
+
+
 def night_with(game_id, status_name, description):
     """2026-11-29's recorded finals with one game given another ESPN status, scores 0."""
     status = {'clock': 0.0, 'displayClock': '0.0', 'period': 0, 'type': {
@@ -823,7 +845,7 @@ def test_a_canceled_or_forfeited_game_becomes_a_void_pick():
     """
     ESPN showed neither status on the recorded days (explore notes list them
     as unverified), so SA-BOS (401910052) is given each name in turn. Either
-    way the game is over without being played: a Void Pick, never refetched.
+    way the game is over without being played: a Void Pick, recorded once.
     """
     for status_name, description, recorded_as in (
             ('STATUS_CANCELED', 'Canceled', 'canceled'),
@@ -844,14 +866,14 @@ def test_a_canceled_or_forfeited_game_becomes_a_void_pick():
             void
         [version] = record['model_versions']
         assert version['scored_games'] == 9, status_name
-        assert '2026-11-29' not in later['slates_fetched'], (status_name, later)
+        assert later['results_added'] == [], (status_name, later)
 
 
 def test_a_pick_with_no_result_a_week_after_tip_off_becomes_void():
     """
     MIN @ SAC (401910060, Tip-off 2026-11-30T02:00Z) never shows a result:
     ESPN keeps it suspended. Its Slate is refetched for 7 days after Tip-off,
-    then the Pick is recorded with no result, void, and no longer refetched.
+    then the Pick is recorded with no result, void, once.
     """
     suspended = night_with('401910060', 'STATUS_SUSPENDED', 'Suspended')
     no_games = {'events': []}
@@ -877,7 +899,7 @@ def test_a_pick_with_no_result_a_week_after_tip_off_becomes_void():
     listed = next(p for p in record['today'] if p['game_id'] == '401910060')
     assert (listed['void'], listed['void_reason'], listed['result']) == (True, 'no_result', None)
     assert record['model_versions'][0]['scored_games'] == 9
-    assert '2026-11-29' not in day_eight['slates_fetched']
+    assert day_eight['results_added'] == [], day_eight
 
 
 def test_an_unknown_espn_status_or_season_type_is_warned_about():
@@ -1015,6 +1037,76 @@ def test_a_pick_the_record_may_not_count_is_left_unscored():
     frozen = record['model_versions'][0]
     assert (frozen['scored_games'], frozen['correct']) == (5, 5)
     assert '401910054' not in [p['game_id'] for p in record['recent']]
+
+
+# ---------------------------------------------------------------- games with no Pick (#64)
+
+def test_the_summary_counts_the_games_over_since_picks_began_and_those_with_a_pick():
+    """
+    HAND_PICKS has Picks for 2026-11-28's game and 7 of 2026-11-29's ten, so 8
+    of 11 games had one. Two results from before the first Pick, and
+    2026-11-30's seven games still to be played, are not among them. One of the
+    three missed games (401910055) has no box score, so only its result is known.
+    """
+    no_box_score = recorded('summary_401910055.json')
+    no_box_score['header']['competitions'][0].update(boxscoreAvailable=False, boxscoreSource='none')
+    for team in no_box_score['boxscore']['teams']:
+        team['statistics'] = []
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        results = live / RESULTS_FILE
+        header, first_picked = results.read_text(encoding='utf-8').splitlines()
+        results.write_text('\n'.join([header, '401899998,final,99,98,1', '401899999,final,90,98,0',
+                                      first_picked]) + '\n', encoding='utf-8')
+        report = run(live, '2026-11-30T15:00:00', morning_feed(**{'401910055': no_box_score}))
+        record = read_live_record(live)
+        assert len(read_rows(live / RESULTS_FILE)) == 13
+    assert report['missing_box_scores'] == ['401910055']
+    assert record['coverage'] == {'games': 11, 'with_pick': 8, 'not_counted': 0}
+
+
+def test_a_pick_that_does_not_count_still_covers_its_game_and_is_reported():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        daily_run(lambda: utc('2026-11-30T15:00:00'), morning_feed(), live,
+                  counted=lambda pick: pick['GAME_ID'] != '401910054')
+        record = read_live_record(live)
+    assert record['coverage'] == {'games': 11, 'with_pick': 8, 'not_counted': 1}
+    assert sum(v['scored_games'] for v in record['model_versions']) == 7
+
+
+def test_a_missed_game_still_on_at_a_late_run_is_counted_even_after_a_day_with_no_run():
+    """
+    A run at 10:30pm ET on 2026-11-29 records nine finals, every one with a Pick,
+    while MIN @ SAC (401910060), which has none, is still being played. No run
+    lands on 2026-11-30 (a day off here). The next must go back for the missed
+    game, so 9 of 10 games had a Pick.
+    """
+    night = recorded('scoreboard_20261129.json')
+    on_now = recorded('scoreboard_20261130.json')['events'][0]['status']
+    event = next(e for e in night['events'] if e['id'] == '401910060')
+    event['status'] = copy.deepcopy(on_now)
+    event['competitions'][0]['status'] = copy.deepcopy(on_now)
+    before = slate_before_tip_off('20261129')
+    before['events'] = [e for e in before['events'] if e['id'] != '401910060']
+
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-29T15:00:00', FakeFeed(scoreboards={'20261129': before}))
+        run(live, '2026-11-30T03:30:00', FakeFeed(scoreboards={'20261129': night}))
+        assert read_live_record(live)['coverage'] == {'games': 9, 'with_pick': 9, 'not_counted': 0}
+        run(live, '2026-12-01T15:00:00', FakeFeed(scoreboards={'20261130': {'events': []}}))
+        assert read_live_record(live)['coverage'] == {'games': 10, 'with_pick': 9, 'not_counted': 0}
+
+
+def test_there_is_no_coverage_until_a_game_is_over():
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        record = read_live_record(live)
+        # The night before was over before Picks began, so none of it is missed.
+        assert len(read_rows(live / RESULTS_FILE)) == 10 and record['today']
+    assert record['coverage'] is None
 
 
 def _logit(p):
