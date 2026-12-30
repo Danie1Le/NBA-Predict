@@ -209,15 +209,17 @@ test("How it's tested shows the 2024-25 Backtest with the README's figures", () 
 });
 
 test("How it's tested says how to check the Picks, what the model can't see, and where the source is", () => {
-  // In daylight time the 13:00 UTC daily run is at 9am ET, as Tonight says.
-  jest.useFakeTimers().setSystemTime(new Date('2027-06-05T20:00:00Z'));
   render(<App />);
-  jest.useRealTimers();
 
   const section = screen.getByRole('region', { name: "How it's tested" });
 
   const checking = within(section).getByRole('region', { name: 'How Picks are timestamped' });
-  expect(checking).toHaveTextContent(/^How Picks are timestampedEvery morning at 9am ET the daily run makes a Pick/);
+  // The hourly window of .github/workflows/daily-picks.yml, with no fixed time
+  // and no Pick promised for every game (#63).
+  expect(checking).toHaveTextContent(/tried every hour from about 6am to 10pm ET \(7am to 11pm in summer\)/);
+  expect(checking).toHaveTextContent(/GitHub can start a run hours late or skip it/);
+  expect(checking).toHaveTextContent(/a game that tips off first gets no Pick/);
+  expect(checking).not.toHaveTextContent(/morning|each game|every game/);
   expect(checking).toHaveTextContent(/before its Tip-off/);
   expect(checking).toHaveTextContent(/never edited or deleted/);
   expect(within(checking).getByRole('link', { name: /git history/ })).toHaveAttribute(

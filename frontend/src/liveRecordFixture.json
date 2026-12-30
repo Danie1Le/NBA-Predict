@@ -1,5 +1,6 @@
 {
   "as_of": "2026-12-05",
+  "checked": { "date": "2026-12-05", "games": 3 },
   "home_baseline_probability": 0.541,
   "model_versions": [
     {

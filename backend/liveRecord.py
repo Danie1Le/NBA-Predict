@@ -1,13 +1,15 @@
 """
 The Live Record summary, derived only from the committed Picks and results
-files (and the committed model files, for Contributions). The daily run
-regenerates it as live/live_record.json.
+files (and the committed model files, for Contributions), plus the Slate the
+daily run last checked. The daily run regenerates it as live/live_record.json.
 
 Shape (dates are US-Eastern Slate dates, times are UTC):
 
     {
       "as_of": "2026-11-30",                 # latest Slate with a published Pick or a
                                              # Scored Game; null before the first Pick
+      "checked": {"date": "2026-11-30",      # the last Slate the daily run checked and
+                  "games": 7},               # its counting games; null in the offseason
       "home_baseline_probability": 0.541,    # fixed before Picks began (ADR-0002)
       "model_versions": [                    # one Live Record per Model Version,
         {                                    # oldest start first
@@ -73,14 +75,15 @@ def every_pick_counts(pick):
     return True
 
 
-def live_record(picks, results, models, counted=every_pick_counts):
+def live_record(picks, results, models, checked, counted=every_pick_counts):
     """
     The summary as a JSON-ready dict. picks and results are lists of row dicts
     as read from the files; models maps Model Version -> fitted pipeline;
-    counted(pick_row) says whether a Pick may be scored.
+    checked is the daily run's {"date", "games"} for today's Slate, passed
+    through as it is; counted(pick_row) says whether a Pick may be scored.
 
-    It depends on nothing but its inputs, not even the date it is made: it is
-    dated by its latest data, so a day that adds nothing leaves it unchanged.
+    It depends on nothing but its inputs, not even the date it is made: as_of
+    is its latest data's date, so a day that adds nothing changes only checked.
     """
     outcome = {r['GAME_ID']: r for r in results}
     entries = [_entry(p, outcome.get(p['GAME_ID']), models, counted) for p in picks]
@@ -98,6 +101,7 @@ def live_record(picks, results, models, counted=every_pick_counts):
                     key=lambda e: (e['tip_off_utc'], e['game_id']), reverse=True)
     return {
         'as_of': as_of,
+        'checked': checked,
         'home_baseline_probability': HOME_BASELINE_PROBABILITY,
         'model_versions': versions,
         'today': [_public(e) for e in todays],

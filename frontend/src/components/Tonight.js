@@ -1,6 +1,6 @@
 import React from 'react';
 import { formatDate } from '../formatDate';
-import { finalScore, gameName, percent, pickedChance, pickTeams, publishHour, slateDate, tipOff, useChosenPick } from '../picks';
+import { finalScore, gameName, percent, pickedChance, pickTeams, slateDate, tipOff, useChosenPick } from '../picks';
 import { Card, Placeholder } from './PageSection';
 import PredictionResult, { Court, CourtLayout } from './PredictionResult';
 import ResultMark from './ResultMark';
@@ -54,27 +54,31 @@ const PickRow = ({ pick, now, selected, onSelect }) => (
 
 const DAY = 24 * 60 * 60 * 1000;
 // The playoffs' longest break, before the Finals, is about 10 days; a playoff
-// Slate older than this was the season's last.
+// Slate older than this was the season's last. The daily run stops recording its
+// checks after as long (OFFSEASON_AFTER in backend/dailyRun.py).
 const OFFSEASON_AFTER_DAYS = 14;
 
 // What Tonight says when the latest Slate isn't today's, judged by the
-// viewer's clock against the summary (which is dated by its own data, not by
-// the day it was made). Null when today's Picks are out. The page can't tell a
-// day with no games from a late or failed run, so each line holds for both.
+// viewer's clock against the summary: as_of is its latest Slate, and checked is
+// the last Slate a daily run looked at, with its number of games (#63). Null when
+// today's Picks are out. Until today is checked the page can't tell a day with no
+// games from a late or failed run, so that line holds for both. What a check
+// found names its date, so it stays true in a tab left open overnight.
 const noSlateLine = (summary, now) => {
   if (!summary?.as_of) return 'Picks begin with the first daily run.';
   const today = slateDate(now);
   if (summary.as_of === today) return null;
+  if (summary.checked?.date === today) {
+    return summary.checked.games
+      ? `The ${formatDate(today)} Slate has no Picks. Picks are only published before Tip-off.`
+      : `There are no games to pick on ${formatDate(today)}.`;
+  }
   const playoffs = summary.today.length && summary.today.every((pick) => pick.season_type === 'playoffs');
-  if (playoffs && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
+  const newSeason = today >= `${summary.as_of.slice(0, 4)}-10-01`; // as season_of in backend/liveFiles.py
+  if (playoffs && !newSeason && Date.parse(today) - Date.parse(summary.as_of) > OFFSEASON_AFTER_DAYS * DAY) {
     return 'The season is over, so the Live Record above is final. Picks pause for the offseason.';
   }
-  // Runs start late and the site redeploys after each, so only from 16:00 UTC,
-  // after several hourly tries, is a missing Slate called missing.
-  // shortcut: the next Slate's date isn't in the Picks or results, so a day
-  // with no games names the next publish instead; add the date if the summary gains it.
-  const publish = `Picks publish from ${publishHour(now)} ET on game days.`;
-  return now < new Date(`${today}T16:00:00Z`) ? publish : `No Picks published today. ${publish}`;
+  return "Today's Picks aren't out yet, or there are no games today. The daily run can start hours late, so check back.";
 };
 
 /**

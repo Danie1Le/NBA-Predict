@@ -5,7 +5,6 @@ import { PICKS_HISTORY_URL, SOURCE_URL } from './TopBar';
 // the page (no runtime data or network calls). readme.test.js holds the README's
 // table to the same file (#31).
 import BACKTEST from '../backtest.json';
-import { publishHour } from '../picks';
 
 // A value the row doesn't have is a grey dash, never a zero.
 const Figure = ({ value }) => (value == null ? <span className="text-muted">–</span> : value);
@@ -91,10 +90,14 @@ const HowItsTested = () => (
 
     <Part id="timestamps-heading" title="How Picks are timestamped">
       <p>
-        Every morning at {publishHour(new Date())} ET the daily run makes a Pick for each game on the Slate and
-        commits it to the repo. A Pick counts toward the Live Record only if the commit that added it reached GitHub
-        before its Tip-off. Picks are only ever appended, never edited or deleted: a check in CI and in the daily run
-        itself fails on any change to an existing row, and the main branch can't be force-pushed.
+        The daily run is tried every hour from about 6am to 10pm ET (7am to 11pm in summer). It makes Picks for the
+        day's Slate and commits them to the repo. GitHub can start a run hours late or skip it, so Picks have no fixed
+        time, and a game that tips off first gets no Pick.
+      </p>
+      <p>
+        A Pick counts toward the Live Record only if the commit that added it reached GitHub before its Tip-off. Picks
+        are only ever appended, never edited or deleted: a check in CI and in the daily run itself fails on any change
+        to an existing row, and the main branch can't be force-pushed.
       </p>
       <p>To check a Pick yourself:</p>
       <ol className="list-decimal space-y-1 pl-5">
@@ -103,8 +106,8 @@ const HowItsTested = () => (
           and compare its time with the game's Tip-off.
         </li>
         <li>
-          Open that morning's daily run in the <TextLink href={`${SOURCE_URL}/actions`}>Actions logs</TextLink> to see the
-          Pick made and pushed.
+          Open the daily run that made it in the <TextLink href={`${SOURCE_URL}/actions`}>Actions logs</TextLink> to see
+          the Pick made and pushed.
         </li>
         <li>Hash the committed model file and match it to the Model Version stamped on the Pick.</li>
       </ol>

@@ -13,8 +13,8 @@ The 20-second video shows the bot's commit of the Dec 1 Picks, the half-court fo
 [Watch the full film](https://danie1le.github.io/NBA-Predict/media/halfcourt.mp4) (84 s): the Dec 1 Picks on an hour grid, why one Pick was made, and the 2024-25 Backtest.
 
 Halfcourt predicts NBA games from team-level form. The model is trained on the
-2024-25 season, and each season it publishes a timestamped Pick for every
-game before Tip-off.
+2024-25 season, and during the season it publishes timestamped Picks before
+Tip-off.
 
 In a 2024-25 Backtest (walk-forward) it is right 66.6% of the time, against
 54.1% for the Home Baseline. [Model performance](#model-performance) explains
@@ -96,7 +96,7 @@ NBA-Predict/
 │
 ├── live/                     # the daily run's committed files: Picks, results, team games, summary
 ├── .github/workflows/ci.yml  # tests, append-only Picks check + frontend build on every PR and push to master
-├── .github/workflows/daily-picks.yml  # 13:00 + 15:30 UTC: daily run, guard, bot commit of live/
+├── .github/workflows/daily-picks.yml  # tried hourly, 11:07 to 03:07 UTC: daily run, guard, bot commit of live/
 ├── .github/workflows/pages.yml  # builds the static site and deploys it to GitHub Pages
 ├── .github/scripts/publish-picks.sh  # the job's run, check, commit and push step
 ├── docs/adr/                 # architecture decision records
@@ -289,14 +289,18 @@ the "List each Pick's commit time" step.
 
 ## How Picks get published
 
-`.github/workflows/daily-picks.yml` starts the daily run every morning at
-13:00 UTC (8am ET in winter, 9am in summer) and again at 15:30 UTC as a retry,
-which only picks games the first run missed. You can also start it by hand from
-the Actions tab (Run workflow). Each run, in `.github/scripts/publish-picks.sh`:
+`.github/workflows/daily-picks.yml` tries the daily run at minute 7 of every
+hour from 11:07 to 03:07 UTC (about 6am to 10pm ET, or 7am to 11pm in summer).
+GitHub can start a scheduled run hours late or skip it, so Picks have no fixed
+publish time, and a game that tips off before a run gets to it has no Pick.
+A later run that day only picks games that still have none. You can also start
+it by hand from the Actions tab (Run workflow). Each run, in
+`.github/scripts/publish-picks.sh`:
 
 1. runs `cd backend && python dailyRun.py` against ESPN's free public feed (no
    API key) into `live/`: last night's results, this season's team games, today's
-   Picks and the Live Record summary;
+   Picks and the Live Record summary, which records the Eastern date it checked
+   and how many games that Slate has, so the site can say when there are none;
 2. runs the append-only guard (`python backend/picksGuard.py check --base HEAD`)
    and fails without pushing if any existing Pick was changed. Pushes made with
    the workflow's own token don't trigger CI, so this is the check on the bot's

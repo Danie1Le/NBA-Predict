@@ -44,7 +44,7 @@ test.each(['2026-12-01T12:00:00Z', '2026-12-01T18:00:00Z'])(
     const tonight = screen.getByRole('region', { name: 'Tonight' });
 
     expect(tonight).toHaveTextContent('Picks begin with the first daily run.');
-    expect(tonight).not.toHaveTextContent(/No games|published today|publish from/);
+    expect(tonight).not.toHaveTextContent(/no games|aren't out|no Picks/);
     expect(within(tonight).queryByRole('list')).not.toBeInTheDocument();
   },
 );
