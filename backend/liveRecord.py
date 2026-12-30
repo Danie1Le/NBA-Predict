@@ -1,6 +1,6 @@
 """
-The Live Record summary, derived only from the committed Picks and results
-files (and the committed model files, for Contributions), plus the Slate the
+The Live Record summary, derived only from the committed Picks, results and
+skipped games files (and the committed model files, for Contributions), plus the Slate the
 daily run last checked. The daily run regenerates it as live/live_record.json.
 
 Shape (dates are US-Eastern Slate dates, times are UTC):
@@ -12,7 +12,8 @@ Shape (dates are US-Eastern Slate dates, times are UTC):
                   "games": 7},               # its counting games; null in the offseason
       "home_baseline_probability": 0.541,    # fixed before Picks began (ADR-0002)
       "coverage": {                          # the games played since Picks began (#64);
-        "games": 11,                         # null until one is final
+        "games": 11,                         # null until one is final; a past game the
+                                             # feed garbled counts as one with no Pick (#71)
         "with_pick": 8,                      # had a Pick, whether or not it counts
         "not_counted": 0                     # of those, left out by the commit-time rule
       },
@@ -87,10 +88,10 @@ def every_pick_counts(pick):
     return True
 
 
-def live_record(picks, results, models, checked, counted=every_pick_counts):
+def live_record(picks, results, skipped, models, checked, counted=every_pick_counts):
     """
-    The summary as a JSON-ready dict. picks and results are lists of row dicts
-    as read from the files; models maps Model Version -> fitted pipeline;
+    The summary as a JSON-ready dict. picks, results and skipped are lists of
+    row dicts as read from the files; models maps Model Version -> fitted pipeline;
     checked is the daily run's {"date", "games"} for today's Slate, passed
     through as it is; counted(pick_row) says whether a Pick may be scored.
 
@@ -115,7 +116,7 @@ def live_record(picks, results, models, checked, counted=every_pick_counts):
         'as_of': as_of,
         'checked': checked,
         'home_baseline_probability': HOME_BASELINE_PROBABILITY,
-        'coverage': _coverage(results, entries),
+        'coverage': _coverage(results, skipped, entries),
         'model_versions': versions,
         'today': [_public(e) for e in todays],
         'recent_waiting': sum(e['slate'] == scored[0]['slate'] and not e['void'] and e['result'] is None
@@ -130,14 +131,15 @@ def _as_of(entries):
     return max(dates, default=None)
 
 
-def _coverage(results, entries):
+def _coverage(results, skipped, entries):
     """
     How many games played since Picks began had a Pick (#64). The results file
     is the one that has every counting game, picked or not, even one whose box
     score is missing from the team games. It has no dates, but the daily run
     appends to it in Slate order, so the count starts at the first game with a
     Pick. A game postponed, canceled or not final yet is not in it as final, so
-    it is neither covered nor missed.
+    it is neither covered nor missed. A past game skipped because the feed garbled
+    it (#71) has no result either, but with no Pick it is known to be missed.
     """
     picked = {e['game_id']: e for e in entries}
     start = next((i for i, r in enumerate(results) if r['GAME_ID'] in picked), len(results))
@@ -145,7 +147,10 @@ def _coverage(results, entries):
     if not final:
         return None
     with_pick = [picked[game_id] for game_id in final if game_id in picked]
-    return {'games': len(final), 'with_pick': len(with_pick),
+    first_slate = min(e['slate'] for e in entries)
+    known = picked.keys() | {r['GAME_ID'] for r in results}
+    missed = [s for s in skipped if s['GAME_ID'] not in known and s['SLATE'] >= first_slate]
+    return {'games': len(final) + len(missed), 'with_pick': len(with_pick),
             'not_counted': sum(not e['scored'] for e in with_pick)}
 
 

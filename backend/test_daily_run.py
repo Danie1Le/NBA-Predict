@@ -36,7 +36,7 @@ from dailyRun import (LIVE_RECORD_FILE, PICK_COLUMNS, PICKS_FILE, RESULTS_FILE, 
                       daily_run)
 from espnFeed import FeedError
 from featureEngineering import MODEL_FEATURES
-from liveFiles import FORM_FILE, season_of
+from liveFiles import FORM_FILE, SKIPPED_FILE, season_of
 
 warnings.filterwarnings('ignore')
 ESPN = Path(__file__).resolve().parent / 'test_data' / 'espn'
@@ -820,7 +820,9 @@ def test_an_unscored_picks_slate_is_fetched_until_it_has_a_result():
 
     def fetched(settled):
         days = _slates_to_fetch(team_games, season_of(today), today, picks,
-                                pd.DataFrame({'GAME_ID': settled}), utc('2026-12-05T15:00:00'))
+                                pd.DataFrame({'GAME_ID': settled}),
+                                pd.DataFrame({'GAME_ID': [], 'SLATE': []}),   # none skipped
+                                utc('2026-12-05T15:00:00'))
         return [d.isoformat() for d in days]
 
     assert fetched([]) == ['2026-11-29', '2026-12-04', '2026-12-05']
@@ -1250,36 +1252,274 @@ def test_deleting_the_summary_and_rerunning_reproduces_it():
     assert again == first
 
 
-def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
-    no_turnovers = recorded('summary_401910055.json')
-    for team in no_turnovers['boxscore']['teams']:
-        team['statistics'] = [s for s in team['statistics'] if s['name'] != 'turnovers']
-    with tempfile.TemporaryDirectory() as tmp:
-        live = starting_live_folder(tmp)
-        before = file_bytes(live)
-        try:
-            run(live, '2026-11-30T15:00:00', morning_feed(**{'401910055': no_turnovers}))
-        except FeedError as exc:
-            assert 'turnovers' in str(exc), exc
-        else:
-            raise AssertionError('a box score without turnovers was accepted')
-        assert file_bytes(live) == before
+# ---------------------------------------------------------------- records ESPN garbles (#71)
 
-    no_teams = today_before_tip_off()
-    del no_teams['events'][6]['competitions'][0]['competitors']
+def event_of(board, game_id):
+    return next(e for e in board['events'] if e['id'] == game_id)
+
+
+def without_competitors(event):
+    del event['competitions'][0]['competitors']
+
+
+def without_scores(event):
+    for competitor in event['competitions'][0]['competitors']:
+        del competitor['score']
+
+
+def with_an_unknown_home_team(event):
+    home = next(c for c in event['competitions'][0]['competitors'] if c['homeAway'] == 'home')
+    home['team']['id'] = '999'
+
+
+def without_a_date(event):
+    del event['date']
+
+
+def with_a_garbled_type(event):
+    event['competitions'][0]['type'] = 'STD'
+
+
+def garbled(board, breaking, *game_ids):
+    """The board with these events broken by `breaking`."""
+    for game_id in game_ids:
+        breaking(event_of(board, game_id))
+    return board
+
+
+def run_printing(live, now, feed):
+    """A run's report and what it printed."""
+    printed = io.StringIO()
+    with redirect_stdout(printed):
+        report = run(live, now, feed)
+    return report, printed.getvalue()
+
+
+def assert_fails_and_writes_nothing(live, now, feed, message):
+    before = file_bytes(live)
+    try:
+        run(live, now, feed)
+    except FeedError as exc:
+        assert message in str(exc), exc
+    else:
+        raise AssertionError(f'a feed that should fail with "{message}" was accepted')
+    assert file_bytes(live) == before
+
+
+def test_one_unreadable_event_is_skipped_and_the_other_games_are_picked():
+    """
+    401910063 cannot be read on today's Slate, in any of these ways. It gets no
+    Pick and is logged by id; the other six Picks are the ones a clean feed
+    gives. Once ESPN fixes it, the next run that day picks it.
+    """
     with tempfile.TemporaryDirectory() as tmp:
         live = starting_live_folder(tmp)
-        early = today_before_tip_off()
-        early['events'] = early['events'][:5]
-        run(live, '2026-11-30T13:00:00', morning_feed(early))
-        before = file_bytes(live)
-        try:
-            run(live, '2026-11-30T15:30:00', morning_feed(no_teams))
-        except FeedError:
-            pass
-        else:
-            raise AssertionError('a scoreboard event without competitors was accepted')
-        assert file_bytes(live) == before
+        run(live, '2026-11-30T15:00:00', morning_feed())
+        clean = read_rows(live / PICKS_FILE)
+    for breaking in (without_competitors, without_scores, with_an_unknown_home_team,
+                     without_a_date, with_a_garbled_type):
+        with tempfile.TemporaryDirectory() as tmp:
+            live = starting_live_folder(tmp)
+            board = garbled(today_before_tip_off(), breaking, '401910063')
+            report, printed = run_printing(live, '2026-11-30T15:00:00', morning_feed(board))
+            picks = read_rows(live / PICKS_FILE)
+            files = {p.name for p in live.iterdir()}
+            checked = read_live_record(live)['checked']
+            if breaking is with_a_garbled_type:   # the last; once is enough
+                fixed = run(live, '2026-11-30T16:00:00', morning_feed())
+
+        name = breaking.__name__
+        assert picks == [p for p in clean if p['GAME_ID'] != '401910063'], name
+        assert report['skipped_events'] == ['401910063'], name
+        assert 'WARNING' in printed and '401910063' in printed, printed
+        assert checked == {'date': '2026-11-30', 'games': 7}, name
+        assert SKIPPED_FILE not in files, 'a game still to be played has not been lost'
+    assert fixed['picks_added'] == ['401910063']
+
+
+def without_turnovers(game_id):
+    """A recorded summary whose box score has no turnovers, which the features need."""
+    summary = recorded(f'summary_{game_id}.json')
+    for team in summary['boxscore']['teams']:
+        team['statistics'] = [s for s in team['statistics'] if s['name'] != 'turnovers']
+    return summary
+
+
+def test_a_malformed_feed_response_fails_the_run_and_writes_nothing():
+    """
+    A response malformed as a whole looks like a changed feed: no events list,
+    an event with no id to log it by, a Slate of several events or a night of
+    several box scores where none can be read. The other Slate reading fine
+    doesn't excuse it.
+    """
+    no_id = today_before_tip_off()
+    del no_id['events'][2]['id']
+    no_event_reads = garbled(today_before_tip_off(), without_scores, *TODAY)
+    no_box_score_reads = {game_id: without_turnovers(game_id) for game_id in YESTERDAY}
+    for feed, message in ((morning_feed({'leagues': []}), 'missing events'),
+                          (morning_feed({'events': {}}), 'events is dict'),
+                          (morning_feed(no_id), 'missing id'),
+                          (morning_feed(no_event_reads), 'none of the 7 events'),
+                          (morning_feed(**no_box_score_reads), 'none of 10 box scores')):
+        with tempfile.TemporaryDirectory() as tmp:
+            assert_fails_and_writes_nothing(starting_live_folder(tmp), '2026-11-30T15:00:00',
+                                            feed, message)
+
+
+def test_a_day_whose_only_event_is_unreadable_is_not_reported_as_having_no_games():
+    """
+    With other Slates readable that is one bad event, so last night is still
+    recorded. With nothing readable at all, the feed itself may have changed.
+    """
+    only = garbled(today_before_tip_off(), without_scores, '401910061')
+    only['events'] = only['events'][:1]
+    assert only['events'][0]['id'] == '401910061'
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        report = run(live, '2026-11-30T15:00:00', morning_feed(only))
+        checked = read_live_record(live)['checked']
+    assert report['team_games_added'] == 10
+    assert report['picks_added'] == []
+    assert checked == {'date': '2026-11-30', 'games': 1}
+
+    nothing_else = FakeFeed()
+    nothing_else.scoreboards = {'20261130': only}
+    with tempfile.TemporaryDirectory() as tmp:
+        assert_fails_and_writes_nothing(starting_live_folder(tmp), '2026-11-30T15:00:00',
+                                        nothing_else, 'no event')
+
+
+def test_an_unreadable_event_that_would_not_count_is_not_taken_for_a_game():
+    """Readably preseason, or readably postponed, though its scores are missing."""
+    for days_ago, game_id in ((0, '401910061'), (1, '401910051')):
+        for change in ('preseason', 'postponed'):
+            boards = {0: today_before_tip_off(), 1: recorded('scoreboard_20261129.json')}
+            event = event_of(garbled(boards[days_ago], without_scores, game_id), game_id)
+            if change == 'preseason':
+                event['season']['type'] = 1
+            else:
+                event['status']['type']['name'] = 'STATUS_POSTPONED'
+            with tempfile.TemporaryDirectory() as tmp:
+                live = starting_live_folder(tmp)
+                report = run(live, '2026-11-30T15:00:00', FakeFeed(
+                    scoreboards={'20261130': boards[0], '20261129': boards[1]}))
+                checked = read_live_record(live)['checked']
+                assert not (live / SKIPPED_FILE).exists(), change
+            assert report['skipped_events'] == [game_id]
+            assert checked['games'] == 7 - (days_ago == 0), change
+
+
+def a_later_slate(day):
+    """MIA @ CLE again under a new id as the only game on another day, with its box score."""
+    event = event_of(recorded('scoreboard_20261129.json'), '401910054')
+    event.update(id='401919999', date=f'{day:%Y-%m-%d}T20:30Z')
+    summary = recorded('summary_401910054.json')
+    summary['header']['id'] = '401919999'
+    return {day.strftime('%Y%m%d'): {'events': [event]}}, {'401919999': summary}
+
+
+def test_a_skipped_past_game_is_recorded_once_espn_fixes_it():
+    """
+    MIN @ SAC on 2026-11-29 (401910060), which had no Pick, is final with no
+    scores. It gets no result and no team-game rows, and counts as a game
+    without a Pick. SAC's Pick the next day has the form of the games before,
+    says so, and still knows SAC is on a back-to-back, as with a missing box
+    score. ESPN fixes it once a newer Slate is the latest recorded: it is
+    recorded then, and its Slate is not fetched again.
+    """
+    night = garbled(recorded('scoreboard_20261129.json'), without_scores, '401910060')
+    boards, summaries = a_later_slate(date(2026, 12, 1))
+    no_games = {'20261130': {'events': []}}
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        feed = FakeFeed({'20261130': today_before_tip_off(), '20261129': night})
+        report = run(live, '2026-11-30T15:00:00', feed)
+        results = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        team_games = {r['Game_ID'] for r in read_rows(live / TEAM_GAMES_FILE)}
+        picks = read_rows(live / PICKS_FILE)
+        coverage = read_live_record(live)['coverage']
+        skipped = (live / SKIPPED_FILE).read_text(encoding='utf-8')
+
+        run(live, '2026-12-02T15:00:00', FakeFeed({**no_games, **boards, '20261129': night},
+                                                  summaries))
+        coverage_later = read_live_record(live)['coverage']
+        skipped_later = (live / SKIPPED_FILE).read_text(encoding='utf-8')
+        fixed_feed = FakeFeed({**no_games, **boards}, summaries)
+        fixed = run(live, '2026-12-03T15:00:00', fixed_feed)
+        result = [r for r in read_rows(live / RESULTS_FILE) if r['GAME_ID'] == '401910060']
+        rows = [r for r in read_rows(live / TEAM_GAMES_FILE) if r['Game_ID'] == '401910060']
+        coverage_fixed = read_live_record(live)['coverage']
+        after = run(live, '2026-12-03T16:00:00', fixed_feed)
+
+    assert report['skipped_events'] == ['401910060']
+    assert '401910060' not in results and '401910060' not in team_games
+    assert len(team_games & set(YESTERDAY)) == 9
+    assert skipped == skipped_later == 'GAME_ID,SLATE\n401910060,2026-11-29\n'
+    # One game on 11-28 and ten on 11-29; HAND_PICKS has eight of them.
+    assert coverage == {'games': 11, 'with_pick': 8, 'not_counted': 0}
+
+    sac = next(p for p in picks if 'SAC' in (p['HOME_TEAM'], p['AWAY_TEAM']))
+    side, other = ('HOME', 'AWAY') if sac['HOME_TEAM'] == 'SAC' else ('AWAY', 'HOME')
+    sac_rows = [r for r in fixture_rows() if r['Team_ID'] == sac[f'{side}_TEAM_ID']]
+    assert int(sac[f'{side}_GAMES_PLAYED']) == len(sac_rows)
+    assert sac[f'{side}_LATEST_GAME'] == max(r['GAME_DATE_REAL'] for r in sac_rows) < '2026-11-29'
+    # Its opponent also played on 11-29, so both are on a back-to-back.
+    assert sac[f'{other}_LATEST_GAME'] == '2026-11-29'
+    assert float(sac['D_B2B']) == 0 and float(sac['D_REST']) == 0
+
+    assert coverage_later == {'games': 12, 'with_pick': 8, 'not_counted': 0}
+    assert '2026-11-29' in fixed['slates_fetched'], fixed
+    assert [r['STATUS'] for r in result] == ['final'] and len(rows) == 2
+    assert coverage_fixed == coverage_later, 'still one missed game, now with its result'
+    assert '2026-11-29' not in after['slates_fetched'], after
+
+
+def test_a_skipped_game_espn_never_fixes_stays_missed_or_becomes_a_void_pick():
+    """
+    Two of 2026-11-29's games stay unreadable: 401910060 has no Pick, 401910054
+    has one. After seven days neither is fetched again. The first still counts
+    as a game without a Pick; the second's Pick is void, as any Pick with no
+    result by then is.
+    """
+    night = garbled(recorded('scoreboard_20261129.json'), without_scores, '401910060', '401910054')
+    boards, summaries = a_later_slate(date(2026, 12, 1))
+    feed = FakeFeed({'20261129': night, '20261130': {'events': []}, **boards}, summaries)
+    with tempfile.TemporaryDirectory() as tmp:
+        live = hand_made_live_folder(tmp)
+        run(live, '2026-12-02T15:00:00', feed)
+        waiting = read_live_record(live)['coverage']
+        day_seven = run(live, '2026-12-06T15:00:00', feed)
+        run(live, '2026-12-07T15:00:00', feed)   # voids the second's Pick
+        after = run(live, '2026-12-08T15:00:00', feed)
+        kept = read_live_record(live)['coverage']
+        statuses = {r['GAME_ID']: r['STATUS'] for r in read_rows(live / RESULTS_FILE)}
+    # Final: one on 11-28, eight on 11-29 and one on 12-01, seven with a Pick.
+    assert waiting == {'games': 11, 'with_pick': 7, 'not_counted': 0}
+    assert day_seven['skipped_events'] == ['401910054', '401910060'], day_seven
+    assert '2026-11-29' not in after['slates_fetched'] and after['skipped_events'] == []
+    assert statuses['401910054'] == 'no_result' and '401910060' not in statuses
+    assert kept == waiting
+
+
+def test_malformed_box_scores_among_readable_ones_are_treated_as_missing():
+    """
+    As one that doesn't add up is: the results count, the form leaves them out,
+    and they are logged. An hour later only these two are still to be fetched;
+    that neither fails the run nor takes them for a changed feed.
+    """
+    broken = {game_id: without_turnovers(game_id) for game_id in ('401910055', '401910056')}
+    with tempfile.TemporaryDirectory() as tmp:
+        live = starting_live_folder(tmp)
+        report, printed = run_printing(live, '2026-11-30T15:00:00', morning_feed(**broken))
+        results = {r['GAME_ID'] for r in read_rows(live / RESULTS_FILE)}
+        team_games = {r['Game_ID'] for r in read_rows(live / TEAM_GAMES_FILE)}
+        again = run(live, '2026-11-30T16:00:00', morning_feed(**broken))
+    assert sorted(report['missing_box_scores']) == sorted(broken)
+    assert all(f'box score left out as missing: summary {game_id}' in printed for game_id in broken), printed
+    assert set(broken) <= results
+    assert team_games & set(YESTERDAY) == set(YESTERDAY) - set(broken)
+    assert report['picks_added'] == TODAY
+    assert sorted(again['missing_box_scores']) == sorted(broken)
 
 
 # ---------------------------------------------------------------- the season boundary
