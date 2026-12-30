@@ -209,18 +209,17 @@ export const LiveRecordHeadline = ({ summary }) => {
  * its Picks in the Record: 'Dec 28, 2026: 3 of 4 right'. Only Scored Picks
  * count, and `recent` always holds the whole Slate (RECENT_PICKS in
  * backend/liveRecord.py). A run can come before the Slate's last game is over;
- * then it says "so far". Nothing before a Pick is scored.
+ * then `recent_waiting` is above 0 and it says "so far". Nothing before a Pick is scored.
  */
 export const LatestResults = ({ summary }) => {
   if (!summary?.recent.length) return null;
   const { slate } = summary.recent[0];
   const scored = summary.recent.filter((pick) => pick.slate === slate);
   const right = scored.filter((pick) => pick.result.correct).length;
-  const waiting = summary.today.some((pick) => pick.slate === slate && !pick.void && !pick.result);
   return (
     <p className="text-body">
       <a href={`#${RECENT_PICKS_ID}`} className="text-ink underline underline-offset-2">
-        {formatDate(slate)}: {right} of {scored.length} right{waiting && ' so far'}
+        {formatDate(slate)}: {right} of {scored.length} right{summary.recent_waiting > 0 && ' so far'}
       </a>
     </p>
   );

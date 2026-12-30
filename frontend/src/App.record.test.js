@@ -22,8 +22,8 @@ test('the Live Record headline sits under the page title, before the first secti
 });
 
 describe("the latest Slate's results, under the headline (#66)", () => {
-  const { recent, today } = summary;
-  afterEach(() => { Object.assign(summary, { recent, today }); });
+  const { recent, recent_waiting } = summary;
+  afterEach(() => { Object.assign(summary, { recent, recent_waiting }); });
   const results = () => screen.queryByRole('link', { name: /\d right/ });
 
   test('one line names the Slate by its date, just after the headline', () => {
@@ -47,17 +47,15 @@ describe("the latest Slate's results, under the headline (#66)", () => {
     expect(results()).toHaveTextContent(/^Dec 4, 2026: 0 of 2 right$/);
   });
 
-  test('while Picks of that Slate still wait for a result it says "so far", but not for a Void Pick', () => {
-    const waiting = { ...recent[0], game_id: 'waiting', result: null, scored: false };
-    summary.today = [...recent, waiting];
-    const { unmount } = render(<App />);
-    expect(results()).toHaveTextContent(/^Dec 4, 2026: 2 of 3 right so far$/);
-    unmount();
-
-    summary.today = [...recent, { ...waiting, void: true, void_reason: 'postponed' }];
-    render(<App />);
-    expect(results()).toHaveTextContent(/^Dec 4, 2026: 2 of 3 right$/);
-  });
+  // The fixture's `today` is already the next Slate, as after a run past midnight ET.
+  test.each([[1, 'right so far'], [0, 'right'], [undefined, 'right']])(
+    'with %s of that Slate\'s Picks waiting for a result it ends "%s"',
+    (waiting, end) => {
+      summary.recent_waiting = waiting;
+      render(<App />);
+      expect(results()).toHaveTextContent(new RegExp(`^Dec 4, 2026: 2 of 3 ${end}$`));
+    },
+  );
 });
 
 const liveRecord = () => screen.getByRole('region', { name: 'Live Record' });
