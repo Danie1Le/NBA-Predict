@@ -1,37 +1,37 @@
 {
-  "as_of": "2027-01-01",
+  "as_of": "2027-01-02",
   "checked": {
-    "date": "2027-01-01",
-    "games": 6
+    "date": "2027-01-02",
+    "games": 10
   },
   "home_baseline_probability": 0.541,
   "coverage": {
-    "games": 204,
-    "with_pick": 196,
+    "games": 209,
+    "with_pick": 201,
     "not_counted": 0
   },
   "model_versions": [
     {
       "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
       "start_date": "2026-12-01",
-      "as_of": "2027-01-01",
-      "scored_games": 196,
-      "correct": 127,
-      "accuracy": 0.6479591836734694,
+      "as_of": "2027-01-02",
+      "scored_games": 201,
+      "correct": 131,
+      "accuracy": 0.6517412935323383,
       "accuracy_ci95": [
-        0.5788360471454973,
-        0.7113940199400316
+        0.5835915337789244,
+        0.7141997451505804
       ],
-      "brier": 0.21524224402529177,
+      "brier": 0.2122465756008746,
       "home_baseline": {
-        "accuracy": 0.5051020408163265,
-        "brier": 0.2512626326530612
+        "accuracy": 0.5024875621890548,
+        "brier": 0.25147701990049753
       },
       "by_confidence": [
         {
           "confidence": "High",
-          "scored_games": 95,
-          "correct": 69
+          "scored_games": 99,
+          "correct": 73
         },
         {
           "confidence": "Medium",
@@ -40,7 +40,7 @@
         },
         {
           "confidence": "Low",
-          "scored_games": 46,
+          "scored_games": 47,
           "correct": 25
         }
       ],
@@ -215,284 +215,547 @@
         },
         {
           "date": "2027-01-01",
-          "scored_games": 196,
-          "accuracy": 0.6479591836734694,
-          "home_baseline_accuracy": 0.5051020408163265
+          "scored_games": 201,
+          "accuracy": 0.6517412935323383,
+          "home_baseline_accuracy": 0.5024875621890548
         }
       ]
     }
   ],
   "today": [
     {
-      "game_id": "401910235",
-      "slate": "2027-01-01",
-      "tip_off_utc": "2027-01-01T22:00:00Z",
-      "published_utc": "2027-01-01T08:05:44Z",
+      "game_id": "401910241",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-02T18:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
       "season_type": "regular-season",
       "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "WAS",
-      "away_team": "SAS",
-      "home_win_prob": 0.22378245499881771,
-      "picked_winner": "SAS",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 101,
-        "away_points": 120,
-        "winner": "SAS",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.3331692686956439,
-          "contribution": -0.8287521506688128,
-          "toward": "away",
-          "team": "SAS"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": -397.18473459021243,
-          "contribution": -0.7576252330122412,
-          "toward": "away",
-          "team": "SAS"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": -20.08085574930423,
-          "contribution": -0.5055139923270067,
-          "toward": "away",
-          "team": "SAS"
-        },
-        {
-          "feature": "D_B2B",
-          "feature_value": -1.0,
-          "contribution": 0.4238276767514841,
-          "toward": "home",
-          "team": "WAS"
-        },
-        {
-          "feature": "D_OPP_EFG_r10",
-          "feature_value": 0.06816544463958346,
-          "contribution": 0.3044145054333566,
-          "toward": "home",
-          "team": "WAS"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910236",
-      "slate": "2027-01-01",
-      "tip_off_utc": "2027-01-02T00:30:00Z",
-      "published_utc": "2027-01-01T08:05:44Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "DET",
-      "away_team": "ORL",
-      "home_win_prob": 0.6806326603451384,
-      "picked_winner": "DET",
+      "home_team": "CHA",
+      "away_team": "CLE",
+      "home_win_prob": 0.5252203430434557,
+      "picked_winner": "CHA",
       "void": false,
       "void_reason": null,
       "result": null,
       "contributions": [
         {
-          "feature": "D_B2B",
-          "feature_value": -1.0,
-          "contribution": 0.4238276767514841,
-          "toward": "home",
-          "team": "DET"
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": -0.04742889188803534,
+          "contribution": -0.210587986138767,
+          "toward": "away",
+          "team": "CLE"
         },
         {
           "feature": "D_NET_RTG_r10",
-          "feature_value": -6.178705522707105,
-          "contribution": -0.15761632407122936,
-          "toward": "away",
-          "team": "ORL"
+          "feature_value": 4.295167879552576,
+          "contribution": 0.10448961456846992,
+          "toward": "home",
+          "team": "CHA"
         },
         {
-          "feature": "D_OPP_EFG_r10",
-          "feature_value": 0.03507645311670016,
-          "contribution": 0.1569945401496576,
-          "toward": "home",
-          "team": "DET"
+          "feature": "D_TOV_RATE_r10",
+          "feature_value": 0.015595792769401928,
+          "contribution": -0.06701321960860993,
+          "toward": "away",
+          "team": "CLE"
         },
         {
           "feature": "D_OREB_PCT_r10",
-          "feature_value": -0.06152294642186967,
-          "contribution": 0.13182268337656858,
+          "feature_value": 0.03196212880206317,
+          "contribution": -0.06423573954264505,
+          "toward": "away",
+          "team": "CLE"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 32.00976340509078,
+          "contribution": 0.055767131680727715,
           "toward": "home",
-          "team": "DET"
+          "team": "CHA"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910242",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-02T22:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "DEN",
+      "away_team": "NYK",
+      "home_win_prob": 0.7611806328010529,
+      "picked_winner": "DEN",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": 12.570688386387076,
+          "contribution": 0.31158234777908644,
+          "toward": "home",
+          "team": "DEN"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 162.06777482894904,
+          "contribution": 0.302247908935414,
+          "toward": "home",
+          "team": "DEN"
+        },
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.7263368550023257,
+          "contribution": 0.26712547133521836,
+          "toward": "home",
+          "team": "DEN"
         },
         {
           "feature": "D_MARGIN_r10",
-          "feature_value": -6.6,
-          "contribution": -0.08351282988364252,
-          "toward": "away",
-          "team": "ORL"
-        }
-      ],
-      "scored": false
-    },
-    {
-      "game_id": "401910237",
-      "slate": "2027-01-01",
-      "tip_off_utc": "2027-01-02T00:30:00Z",
-      "published_utc": "2027-01-01T08:05:44Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "TOR",
-      "away_team": "LAC",
-      "home_win_prob": 0.7971841978277415,
-      "picked_winner": "TOR",
-      "void": false,
-      "void_reason": null,
-      "result": null,
-      "contributions": [
-        {
-          "feature": "D_B2B",
-          "feature_value": -1.0,
-          "contribution": 0.4238276767514841,
+          "feature_value": 12.6,
+          "contribution": 0.15514662682503746,
           "toward": "home",
-          "team": "TOR"
-        },
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.7627715423185033,
-          "contribution": 0.3686800243684082,
-          "toward": "home",
-          "team": "TOR"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": 153.65989236506198,
-          "contribution": 0.28631362405686817,
-          "toward": "home",
-          "team": "TOR"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": 6.0085104010416925,
-          "contribution": 0.14736556242070653,
-          "toward": "home",
-          "team": "TOR"
-        },
-        {
-          "feature": "D_OREB_PCT_r10",
-          "feature_value": 0.06743067095860544,
-          "contribution": -0.1386209440450539,
-          "toward": "away",
-          "team": "LAC"
-        }
-      ],
-      "scored": false
-    },
-    {
-      "game_id": "401910238",
-      "slate": "2027-01-01",
-      "tip_off_utc": "2027-01-02T01:00:00Z",
-      "published_utc": "2027-01-01T08:05:44Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "MIL",
-      "away_team": "PHI",
-      "home_win_prob": 0.1560848228443872,
-      "picked_winner": "PHI",
-      "void": false,
-      "void_reason": null,
-      "result": null,
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.350926748152756,
-          "contribution": -0.7792566555211887,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": -248.47347928931754,
-          "contribution": -0.47579356888177876,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_B2B",
-          "feature_value": 1.0,
-          "contribution": -0.43049687701507944,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": -10.60620812849242,
-          "contribution": -0.26841341715703165,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_MARGIN_r10",
-          "feature_value": -11.200000000000001,
-          "contribution": -0.14069165805343042,
-          "toward": "away",
-          "team": "PHI"
-        }
-      ],
-      "scored": false
-    },
-    {
-      "game_id": "401910239",
-      "slate": "2027-01-01",
-      "tip_off_utc": "2027-01-02T01:30:00Z",
-      "published_utc": "2027-01-01T08:05:44Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "HOU",
-      "away_team": "DAL",
-      "home_win_prob": 0.5210978029292814,
-      "picked_winner": "HOU",
-      "void": false,
-      "void_reason": null,
-      "result": null,
-      "contributions": [
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": -8.200316710219717,
-          "contribution": -0.20820661455089012,
-          "toward": "away",
-          "team": "DAL"
-        },
-        {
-          "feature": "D_OREB_PCT_r10",
-          "feature_value": -0.06506907633997955,
-          "contribution": 0.13925968481819842,
-          "toward": "home",
-          "team": "HOU"
+          "team": "DEN"
         },
         {
           "feature": "D_EFG_r10",
-          "feature_value": -0.053022148331126506,
-          "contribution": 0.11554091597330336,
+          "feature_value": 0.037002736768598,
+          "contribution": -0.07981282836286221,
+          "toward": "away",
+          "team": "NYK"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910243",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T00:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "IND",
+      "away_team": "MIN",
+      "home_win_prob": 0.5868286125743208,
+      "picked_winner": "IND",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": -0.0733699602942181,
+          "contribution": 0.1566684338939736,
           "toward": "home",
-          "team": "HOU"
+          "team": "IND"
         },
         {
-          "feature": "D_MARGIN_r10",
-          "feature_value": -7.8999999999999995,
-          "contribution": -0.09967206393162605,
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.5817262439762663,
+          "contribution": -0.1359482764690387,
+          "toward": "away",
+          "team": "MIN"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -50.47425699529572,
+          "contribution": -0.10055330745870333,
+          "toward": "away",
+          "team": "MIN"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": 2.8306353030712073,
+          "contribution": 0.06784007042329723,
+          "toward": "home",
+          "team": "IND"
+        },
+        {
+          "feature": "D_TOV_RATE_r10",
+          "feature_value": -0.013939226934738425,
+          "contribution": 0.05709301956331044,
+          "toward": "home",
+          "team": "IND"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910244",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T00:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "NOP",
+      "away_team": "MIA",
+      "home_win_prob": 0.3224927760839284,
+      "picked_winner": "MIA",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.3864967683601039,
+          "contribution": -0.6801121926583271,
+          "toward": "away",
+          "team": "MIA"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -192.52492444053837,
+          "contribution": -0.36976209004837407,
+          "toward": "away",
+          "team": "MIA"
+        },
+        {
+          "feature": "D_EFG_r10",
+          "feature_value": -0.06622571093504459,
+          "contribution": 0.14419260922895255,
+          "toward": "home",
+          "team": "NOP"
+        },
+        {
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": -0.017743973963037174,
+          "contribution": -0.07833404401042274,
+          "toward": "away",
+          "team": "MIA"
+        },
+        {
+          "feature": "ELO_EXP_HOME",
+          "feature_value": 0.2935915608447249,
+          "contribution": 0.06987042496683928,
+          "toward": "home",
+          "team": "NOP"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910245",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T00:30:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "ATL",
+      "away_team": "DAL",
+      "home_win_prob": 0.6060845096293944,
+      "picked_winner": "ATL",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "D_B2B",
+          "feature_value": -1.0,
+          "contribution": 0.4238276767514841,
+          "toward": "home",
+          "team": "ATL"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -12.65095566784352,
+          "contribution": -0.3195826887817211,
           "toward": "away",
           "team": "DAL"
         },
         {
           "feature": "D_ELO_PRE",
-          "feature_value": -47.43005373564324,
-          "contribution": -0.09478405435890738,
+          "feature_value": -106.9225810384587,
+          "contribution": -0.2075319290181199,
           "toward": "away",
           "team": "DAL"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": -0.09392717008201973,
+          "contribution": 0.19978134920116475,
+          "toward": "home",
+          "team": "ATL"
+        },
+        {
+          "feature": "D_TOV_RATE_r10",
+          "feature_value": -0.04089605144812179,
+          "contribution": 0.17036567500374183,
+          "toward": "home",
+          "team": "ATL"
         }
       ],
       "scored": false
     },
+    {
+      "game_id": "401910246",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T01:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "CHI",
+      "away_team": "LAL",
+      "home_win_prob": 0.39567638955498846,
+      "picked_winner": "LAL",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.4287878259762795,
+          "contribution": -0.562234154725925,
+          "toward": "away",
+          "team": "LAL"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -95.37629073600397,
+          "contribution": -0.1856498582636902,
+          "toward": "away",
+          "team": "LAL"
+        },
+        {
+          "feature": "D_WIN_PCT_std",
+          "feature_value": -0.3707664884135472,
+          "contribution": 0.06558880597430816,
+          "toward": "home",
+          "team": "CHI"
+        },
+        {
+          "feature": "D_TOV_RATE_r10",
+          "feature_value": -0.009575947312311595,
+          "contribution": 0.038758505829467924,
+          "toward": "home",
+          "team": "CHI"
+        },
+        {
+          "feature": "ELO_EXP_HOME",
+          "feature_value": 0.42097515872167784,
+          "contribution": 0.035210060143160776,
+          "toward": "home",
+          "team": "CHI"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910247",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T01:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "OKC",
+      "away_team": "UTA",
+      "home_win_prob": 0.8331075159655751,
+      "picked_winner": "OKC",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.8007871555440722,
+          "contribution": 0.4746410986573886,
+          "toward": "home",
+          "team": "OKC"
+        },
+        {
+          "feature": "D_B2B",
+          "feature_value": -1.0,
+          "contribution": 0.4238276767514841,
+          "toward": "home",
+          "team": "OKC"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 191.50626660755233,
+          "contribution": 0.35803856923659677,
+          "toward": "home",
+          "team": "OKC"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": 12.70891291422463,
+          "contribution": 0.3150413803853117,
+          "toward": "home",
+          "team": "OKC"
+        },
+        {
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": -0.04547356836515182,
+          "contribution": -0.20187651707925997,
+          "toward": "away",
+          "team": "UTA"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910248",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T01:30:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "GSW",
+      "away_team": "BKN",
+      "home_win_prob": 0.545080569879949,
+      "picked_winner": "GSW",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.6831995021831643,
+          "contribution": 0.1468885513208176,
+          "toward": "home",
+          "team": "GSW"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -5.246533018659539,
+          "contribution": -0.13428895130626986,
+          "toward": "away",
+          "team": "BKN"
+        },
+        {
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": 0.029757691347375936,
+          "contribution": 0.13329808887389757,
+          "toward": "home",
+          "team": "GSW"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": -5.3,
+          "contribution": -0.06735359583565897,
+          "toward": "away",
+          "team": "BKN"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": 0.016671509992233713,
+          "contribution": -0.032168004643432446,
+          "toward": "away",
+          "team": "BKN"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910249",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T02:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "PHX",
+      "away_team": "SAC",
+      "home_win_prob": 0.8610535675607449,
+      "picked_winner": "PHX",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 314.8701999903419,
+          "contribution": 0.5918329956813441,
+          "toward": "home",
+          "team": "PHX"
+        },
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.8425176886829564,
+          "contribution": 0.5909567844207845,
+          "toward": "home",
+          "team": "PHX"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": 16.828043830124198,
+          "contribution": 0.41812155269852025,
+          "toward": "home",
+          "team": "PHX"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": 17.4,
+          "contribution": 0.21481149100220742,
+          "toward": "home",
+          "team": "PHX"
+        },
+        {
+          "feature": "D_EFG_r10",
+          "feature_value": 0.045353617960288195,
+          "contribution": -0.09793421677114504,
+          "toward": "away",
+          "team": "SAC"
+        }
+      ],
+      "scored": false
+    },
+    {
+      "game_id": "401910250",
+      "slate": "2027-01-02",
+      "tip_off_utc": "2027-01-03T03:00:00Z",
+      "published_utc": "2027-01-02T07:41:09Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "POR",
+      "away_team": "BOS",
+      "home_win_prob": 0.2704703356606418,
+      "picked_winner": "BOS",
+      "void": false,
+      "void_reason": null,
+      "result": null,
+      "contributions": [
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -280.7427330228311,
+          "contribution": -0.536948976800049,
+          "toward": "away",
+          "team": "BOS"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -20.469890642317687,
+          "contribution": -0.5152494886310662,
+          "toward": "away",
+          "team": "BOS"
+        },
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.4688211788169764,
+          "contribution": -0.45064902655187944,
+          "toward": "away",
+          "team": "BOS"
+        },
+        {
+          "feature": "D_B2B",
+          "feature_value": -1.0,
+          "contribution": 0.4238276767514841,
+          "toward": "home",
+          "team": "POR"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": -21.0,
+          "contribution": -0.2625074224151525,
+          "toward": "away",
+          "team": "BOS"
+        }
+      ],
+      "scored": false
+    }
+  ],
+  "recent_waiting": 0,
+  "recent": [
     {
       "game_id": "401910240",
       "slate": "2027-01-01",
@@ -506,7 +769,12 @@
       "picked_winner": "BOS",
       "void": false,
       "void_reason": null,
-      "result": null,
+      "result": {
+        "home_points": 107,
+        "away_points": 121,
+        "winner": "BOS",
+        "correct": true
+      },
       "contributions": [
         {
           "feature": "ELO_EXP_SLOW",
@@ -544,11 +812,240 @@
           "team": "BOS"
         }
       ],
-      "scored": false
-    }
-  ],
-  "recent_waiting": 5,
-  "recent": [
+      "scored": true
+    },
+    {
+      "game_id": "401910239",
+      "slate": "2027-01-01",
+      "tip_off_utc": "2027-01-02T01:30:00Z",
+      "published_utc": "2027-01-01T08:05:44Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "HOU",
+      "away_team": "DAL",
+      "home_win_prob": 0.5210978029292814,
+      "picked_winner": "HOU",
+      "void": false,
+      "void_reason": null,
+      "result": {
+        "home_points": 104,
+        "away_points": 114,
+        "winner": "DAL",
+        "correct": false
+      },
+      "contributions": [
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -8.200316710219717,
+          "contribution": -0.20820661455089012,
+          "toward": "away",
+          "team": "DAL"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": -0.06506907633997955,
+          "contribution": 0.13925968481819842,
+          "toward": "home",
+          "team": "HOU"
+        },
+        {
+          "feature": "D_EFG_r10",
+          "feature_value": -0.053022148331126506,
+          "contribution": 0.11554091597330336,
+          "toward": "home",
+          "team": "HOU"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": -7.8999999999999995,
+          "contribution": -0.09967206393162605,
+          "toward": "away",
+          "team": "DAL"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -47.43005373564324,
+          "contribution": -0.09478405435890738,
+          "toward": "away",
+          "team": "DAL"
+        }
+      ],
+      "scored": true
+    },
+    {
+      "game_id": "401910238",
+      "slate": "2027-01-01",
+      "tip_off_utc": "2027-01-02T01:00:00Z",
+      "published_utc": "2027-01-01T08:05:44Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "MIL",
+      "away_team": "PHI",
+      "home_win_prob": 0.1560848228443872,
+      "picked_winner": "PHI",
+      "void": false,
+      "void_reason": null,
+      "result": {
+        "home_points": 101,
+        "away_points": 113,
+        "winner": "PHI",
+        "correct": true
+      },
+      "contributions": [
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.350926748152756,
+          "contribution": -0.7792566555211887,
+          "toward": "away",
+          "team": "PHI"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": -248.47347928931754,
+          "contribution": -0.47579356888177876,
+          "toward": "away",
+          "team": "PHI"
+        },
+        {
+          "feature": "D_B2B",
+          "feature_value": 1.0,
+          "contribution": -0.43049687701507944,
+          "toward": "away",
+          "team": "PHI"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -10.60620812849242,
+          "contribution": -0.26841341715703165,
+          "toward": "away",
+          "team": "PHI"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": -11.200000000000001,
+          "contribution": -0.14069165805343042,
+          "toward": "away",
+          "team": "PHI"
+        }
+      ],
+      "scored": true
+    },
+    {
+      "game_id": "401910237",
+      "slate": "2027-01-01",
+      "tip_off_utc": "2027-01-02T00:30:00Z",
+      "published_utc": "2027-01-01T08:05:44Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "TOR",
+      "away_team": "LAC",
+      "home_win_prob": 0.7971841978277415,
+      "picked_winner": "TOR",
+      "void": false,
+      "void_reason": null,
+      "result": {
+        "home_points": 130,
+        "away_points": 95,
+        "winner": "TOR",
+        "correct": true
+      },
+      "contributions": [
+        {
+          "feature": "D_B2B",
+          "feature_value": -1.0,
+          "contribution": 0.4238276767514841,
+          "toward": "home",
+          "team": "TOR"
+        },
+        {
+          "feature": "ELO_EXP_SLOW",
+          "feature_value": 0.7627715423185033,
+          "contribution": 0.3686800243684082,
+          "toward": "home",
+          "team": "TOR"
+        },
+        {
+          "feature": "D_ELO_PRE",
+          "feature_value": 153.65989236506198,
+          "contribution": 0.28631362405686817,
+          "toward": "home",
+          "team": "TOR"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": 6.0085104010416925,
+          "contribution": 0.14736556242070653,
+          "toward": "home",
+          "team": "TOR"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": 0.06743067095860544,
+          "contribution": -0.1386209440450539,
+          "toward": "away",
+          "team": "LAC"
+        }
+      ],
+      "scored": true
+    },
+    {
+      "game_id": "401910236",
+      "slate": "2027-01-01",
+      "tip_off_utc": "2027-01-02T00:30:00Z",
+      "published_utc": "2027-01-01T08:05:44Z",
+      "season_type": "regular-season",
+      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
+      "home_team": "DET",
+      "away_team": "ORL",
+      "home_win_prob": 0.6806326603451384,
+      "picked_winner": "DET",
+      "void": false,
+      "void_reason": null,
+      "result": {
+        "home_points": 119,
+        "away_points": 104,
+        "winner": "DET",
+        "correct": true
+      },
+      "contributions": [
+        {
+          "feature": "D_B2B",
+          "feature_value": -1.0,
+          "contribution": 0.4238276767514841,
+          "toward": "home",
+          "team": "DET"
+        },
+        {
+          "feature": "D_NET_RTG_r10",
+          "feature_value": -6.178705522707105,
+          "contribution": -0.15761632407122936,
+          "toward": "away",
+          "team": "ORL"
+        },
+        {
+          "feature": "D_OPP_EFG_r10",
+          "feature_value": 0.03507645311670016,
+          "contribution": 0.1569945401496576,
+          "toward": "home",
+          "team": "DET"
+        },
+        {
+          "feature": "D_OREB_PCT_r10",
+          "feature_value": -0.06152294642186967,
+          "contribution": 0.13182268337656858,
+          "toward": "home",
+          "team": "DET"
+        },
+        {
+          "feature": "D_MARGIN_r10",
+          "feature_value": -6.6,
+          "contribution": -0.08351282988364252,
+          "toward": "away",
+          "team": "ORL"
+        }
+      ],
+      "scored": true
+    },
     {
       "game_id": "401910235",
       "slate": "2027-01-01",
@@ -1415,296 +1912,6 @@
           "contribution": 0.08099038986195979,
           "toward": "home",
           "team": "TOR"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910220",
-      "slate": "2026-12-30",
-      "tip_off_utc": "2026-12-31T00:00:00Z",
-      "published_utc": "2026-12-30T20:12:01Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "DET",
-      "away_team": "NOP",
-      "home_win_prob": 0.785152092288876,
-      "picked_winner": "DET",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 115,
-        "away_points": 97,
-        "winner": "DET",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.8338561643526206,
-          "contribution": 0.566814482215194,
-          "toward": "home",
-          "team": "DET"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": 259.58156076726414,
-          "contribution": 0.4870521627294552,
-          "toward": "home",
-          "team": "DET"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": 6.1056389087364025,
-          "contribution": 0.14979617788647134,
-          "toward": "home",
-          "team": "DET"
-        },
-        {
-          "feature": "D_EFG_r10",
-          "feature_value": 0.05522394432824418,
-          "contribution": -0.11935279688556816,
-          "toward": "away",
-          "team": "NOP"
-        },
-        {
-          "feature": "ELO_EXP_HOME",
-          "feature_value": 0.8487114207579302,
-          "contribution": -0.08117458542803614,
-          "toward": "away",
-          "team": "NOP"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910219",
-      "slate": "2026-12-29",
-      "tip_off_utc": "2026-12-30T03:30:00Z",
-      "published_utc": "2026-12-29T20:35:21Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "LAL",
-      "away_team": "HOU",
-      "home_win_prob": 0.5423916167460301,
-      "picked_winner": "LAL",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 131,
-        "away_points": 113,
-        "winner": "LAL",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": -5.359486244500538,
-          "contribution": -0.1371155761989337,
-          "toward": "away",
-          "team": "HOU"
-        },
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.6795903871944964,
-          "contribution": 0.13682885034578515,
-          "toward": "home",
-          "team": "LAL"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": -51.69562120212231,
-          "contribution": -0.10286798839003464,
-          "toward": "away",
-          "team": "HOU"
-        },
-        {
-          "feature": "D_OPP_EFG_r10",
-          "feature_value": 0.022367339103456563,
-          "contribution": 0.10037216937346653,
-          "toward": "home",
-          "team": "LAL"
-        },
-        {
-          "feature": "D_MARGIN_r10",
-          "feature_value": -5.6000000000000005,
-          "contribution": -0.0710826498467321,
-          "toward": "away",
-          "team": "HOU"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910218",
-      "slate": "2026-12-29",
-      "tip_off_utc": "2026-12-30T03:00:00Z",
-      "published_utc": "2026-12-29T20:35:21Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "SAC",
-      "away_team": "PHI",
-      "home_win_prob": 0.22995056470159173,
-      "picked_winner": "PHI",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 85,
-        "away_points": 128,
-        "winner": "PHI",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.347725246136971,
-          "contribution": -0.7881802151891083,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": -238.87069499646714,
-          "contribution": -0.45759475351932377,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_OREB_PCT_r10",
-          "feature_value": 0.052242070725871115,
-          "contribution": -0.10676716416792183,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_TOV_RATE_r10",
-          "feature_value": 0.024258921683344134,
-          "contribution": -0.10341571264030311,
-          "toward": "away",
-          "team": "PHI"
-        },
-        {
-          "feature": "D_WIN_PCT_std",
-          "feature_value": -0.5229166666666667,
-          "contribution": 0.09239317679451453,
-          "toward": "home",
-          "team": "SAC"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910217",
-      "slate": "2026-12-29",
-      "tip_off_utc": "2026-12-30T03:00:00Z",
-      "published_utc": "2026-12-29T20:35:21Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "POR",
-      "away_team": "BKN",
-      "home_win_prob": 0.5415953732137813,
-      "picked_winner": "POR",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 132,
-        "away_points": 118,
-        "winner": "POR",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.7109082903990891,
-          "contribution": 0.22412137008883046,
-          "toward": "home",
-          "team": "POR"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": -7.3246591603813975,
-          "contribution": -0.18629351371297137,
-          "toward": "away",
-          "team": "BKN"
-        },
-        {
-          "feature": "D_MARGIN_r10",
-          "feature_value": -7.8999999999999995,
-          "contribution": -0.09967206393162605,
-          "toward": "away",
-          "team": "BKN"
-        },
-        {
-          "feature": "D_EFG_r10",
-          "feature_value": -0.027807157146738537,
-          "contribution": 0.06082445689849283,
-          "toward": "home",
-          "team": "POR"
-        },
-        {
-          "feature": "D_WIN_PCT_std",
-          "feature_value": 0.15625,
-          "contribution": -0.027255944823807166,
-          "toward": "away",
-          "team": "BKN"
-        }
-      ],
-      "scored": true
-    },
-    {
-      "game_id": "401910216",
-      "slate": "2026-12-29",
-      "tip_off_utc": "2026-12-30T01:00:00Z",
-      "published_utc": "2026-12-29T20:35:21Z",
-      "season_type": "regular-season",
-      "model_version": "995116f8ff1e0ad2810fd8987e561b0c322767583e5198800519b4de92484d05",
-      "home_team": "OKC",
-      "away_team": "MIL",
-      "home_win_prob": 0.8373062704994706,
-      "picked_winner": "OKC",
-      "void": false,
-      "void_reason": null,
-      "result": {
-        "home_points": 116,
-        "away_points": 104,
-        "winner": "OKC",
-        "correct": true
-      },
-      "contributions": [
-        {
-          "feature": "ELO_EXP_SLOW",
-          "feature_value": 0.8351230752160591,
-          "contribution": 0.5703457480485711,
-          "toward": "home",
-          "team": "OKC"
-        },
-        {
-          "feature": "D_ELO_PRE",
-          "feature_value": 300.1783243594316,
-          "contribution": 0.5639895365572899,
-          "toward": "home",
-          "team": "OKC"
-        },
-        {
-          "feature": "D_NET_RTG_r10",
-          "feature_value": 21.670426969809395,
-          "contribution": 0.5393009224822353,
-          "toward": "home",
-          "team": "OKC"
-        },
-        {
-          "feature": "D_MARGIN_r10",
-          "feature_value": 21.6,
-          "contribution": 0.2670182471572312,
-          "toward": "home",
-          "team": "OKC"
-        },
-        {
-          "feature": "D_OPP_EFG_r10",
-          "feature_value": -0.048049954929552,
-          "contribution": -0.21335498168035236,
-          "toward": "away",
-          "team": "MIL"
         }
       ],
       "scored": true
